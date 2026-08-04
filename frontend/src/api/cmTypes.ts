@@ -1,0 +1,83 @@
+/* ===== Customer Management types (match backend /api/cm entities) ===== */
+
+export type IntakeStage = 'INTAKE' | 'DIAGNOSIS' | 'REPAIR' | 'READY' | 'DELIVERED';
+
+export interface Intake {
+  id?: number;
+  jobNo?: string;
+  dateIn: string | null;
+  timeIn: string | null;
+  customerName: string; company: string; contactNo: string; email: string;
+  productType: string; brandModel: string; serial: string; invoice: string;
+  warranty: string;
+  reportedIssue: string;
+  adapterReceived: boolean; sealsIntact: boolean; visibleDamage: boolean; powersOn: boolean;
+  accPower: boolean; accUsb: boolean; accNetwork: boolean;
+  accDriver: boolean; accTray: boolean; accOther: boolean;
+  damageNotes: string; collectedBy: string; customerSign: string;
+  stage?: IntakeStage;
+  createdAt?: string;
+}
+
+export interface ReplacedPart { id?: number; partName: string; quantity: string; }
+
+export interface Diagnosis {
+  id?: number;
+  jobNo: string;
+  dateReceived: string | null;
+  technician: string;
+  verSerial: boolean; verInvoice: boolean; verWarranty: boolean; verModel: boolean;
+  customerName: string; deviceModel: string; serial: string; warrantyType: string;
+  itemLocation: string; supplierName: string; sourcingStatus: string;
+  supplierPo: string; supplierWarranty: string; actionPlan: string;
+  problemFound: string; partsRequired: string;
+  estCost: string; quoteDate: string | null; quoteVia: string;
+  customerApproved: boolean; approvalDate: string | null;
+  finalInvoice: string; billingDate: string | null;
+  partsCost: string; laborFee: string; workPerformed: string;
+  parts: ReplacedPart[];
+  qcDiagnostics: boolean; qcInspection: boolean;
+  techOfficer: string; signOffDate: string | null;
+  accountsDept: string; acctApprovalDate: string | null;
+  createdAt?: string;
+}
+
+export interface Delivery {
+  id?: number;
+  jobNo: string;
+  deliveryDate: string | null; deliveryTime: string | null;
+  scRepair: boolean; scTested: boolean; scDelivered: boolean;
+  cvCondition: boolean; cvResolved: boolean; cvAccessories: boolean; cvBenchmark: boolean;
+  remarks: string; customerName: string; deliveredBy: string;
+  customerSign: string; employeeSign: string;
+  createdAt?: string;
+}
+
+export interface Installation {
+  id?: number;
+  jobNo?: string;
+  dateIn: string | null; timeIn: string | null;
+  company: string; contactPerson: string; contactNo: string; email: string;
+  productType: string; brandModel: string; serial: string; invoice: string;
+  warranty: string;
+  adapterReceived: boolean; sealsIntact: boolean; visibleDamage: boolean; powersOn: boolean;
+  accPower: boolean; accUsb: boolean; accNetwork: boolean;
+  accToner: boolean; accDriver: boolean; accTray: boolean;
+  damageNotes: string;
+  reportedIssue: string; troubleshooting: string; installDetails: string; remarks: string;
+  cvCondition: boolean; cvResolved: boolean; cvAccessories: boolean;
+  cvInstalled: boolean; cvBenchmark: boolean;
+  customerName: string; deliveredBy: string;
+  createdAt?: string;
+}
+
+export interface CmOverview {
+  intakesTotal: number;
+  stageIntake: number; stageDiagnosis: number; stageRepair: number;
+  stageReady: number; stageDelivered: number;
+  diagnosisRecords: number; deliveryRecords: number; installationSheets: number;
+  recentIntakes: Intake[];
+}
+
+/** '' → null for optional date/time/number fields before sending to the API */
+export const nn = (v: string | null | undefined) => (v === '' || v === undefined ? null : v);

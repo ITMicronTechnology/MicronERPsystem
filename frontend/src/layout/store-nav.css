@@ -1,0 +1,168 @@
+/* ============================================================
+   Stock expandable navigation
+   Only controls the Stock group/submenu.
+   ============================================================ */
+
+/* Stock button should behave like the existing .nav > a */
+.nav .nav-group-btn {
+  width: 56%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 5px 12px;
+
+  font: inherit;
+  color: inherit;
+
+  background: transparent;
+  border: none;
+
+  cursor: pointer;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+/* Stock label takes remaining space */
+.nav-group-btn > span:not(.nav-chevron-wrap) {
+  flex: 1;
+  text-align: left;
+}
+
+/* Chevron */
+.nav-chevron-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  transition: transform .18s ease;
+  opacity: .7;
+}
+
+.nav-chevron-wrap.open {
+  transform: rotate(90deg);
+  opacity: 1;
+}
+
+
+/* ============================================================
+   Stock submenu
+   ============================================================ */
+
+.nav-sub {
+  display: block;
+  max-height: 0;
+  overflow: hidden;
+
+  transition: max-height .2s ease;
+}
+
+.nav-sub.open {
+  max-height: 220px;
+}
+
+
+/* ============================================================
+   Submenu links
+   ============================================================ */
+
+.nav-sub a {
+  padding-left: 38px;
+  font-size: 13px;
+}
+
+
+/* Bullet */
+.nav-sub-dot {
+  width: 4px;
+  height: 4px;
+
+  border-radius: 50%;
+
+  background: currentColor;
+  opacity: .6;
+
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   MOBILE VIEW
+   ============================================================ */
+
+@media (max-width: 768px) {
+
+  /* Stock button */
+  .nav .nav-group-btn {
+    width: 56%;
+    min-height: 42px;
+
+    display: flex;
+    align-items: center;
+
+    gap: 12px;
+
+    padding: 7px 14px;
+
+    box-sizing: border-box;
+
+    text-align: left;
+  }
+
+  /* Stock text */
+  .nav-group-btn > span:not(.nav-chevron-wrap) {
+    flex: 1;
+    text-align: left;
+  }
+
+  /* Chevron */
+  .nav-chevron-wrap {
+    margin-left: auto;
+
+    width: 18px;
+    height: 18px;
+
+    flex-shrink: 0;
+  }
+
+  /* Stock submenu */
+  .nav-sub {
+    width: 100%;
+
+    max-height: 0;
+
+    overflow: hidden;
+
+    transition: max-height .2s ease;
+  }
+
+  .nav-sub.open {
+    max-height: 220px;
+  }
+
+  /* Mobile submenu links */
+  .nav-sub a {
+    width: 100%;
+    min-height: 38px;
+
+    display: flex;
+    align-items: center;
+
+    padding: 6px 14px 6px 42px;
+
+    box-sizing: border-box;
+
+    font-size: 13px;
+  }
+
+  /* Bullet */
+  .nav-sub-dot {
+    width: 4px;
+    height: 4px;
+
+    flex: 0 0 4px;
+
+    margin-right: 10px;
+  }
+}

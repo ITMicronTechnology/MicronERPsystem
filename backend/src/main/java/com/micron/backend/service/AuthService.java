@@ -1,0 +1,59 @@
+package com.micron.backend.service;
+
+import com.micron.backend.dto.LoginRequest;
+import com.micron.backend.dto.LoginResponse;
+import com.micron.backend.entity.Employee;
+import com.micron.backend.entity.User;
+import com.micron.backend.repository.UserRepository;
+import com.micron.backend.security.JwtUtil;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+public class AuthService {
+
+    private final UserRepository userRepo;
+    private final PasswordEncoder encoder;
+    private final JwtUtil jwtUtil;
+
+    public LoginResponse login(LoginRequest req) {
+        User user = userRepo.findByUsername(req.username().trim())
+                .orElseThrow(() -> new BadCredentialsException("Invalid username or password"));
+        if (!encoder.matches(req.password(), user.getPassword()))
+            throw new BadCredentialsException("Invalid username or password");
+
+        String roleName = user.getRole() != null ? user.getRole().getRoleName() : "UNASSIGNED";
+        Employee emp = user.getEmployee();
+        String dept = emp != null && emp.getDepartment() != null
+                ? emp.getDepartment().getDepartmentName() : null;
+        return new LoginResponse(
+                jwtUtil.generateToken(user.getUsername(), roleName),
+                roleName,
+                dept,
+                emp != null ? emp.getId() : null,
+                emp != null ? emp.getFullName() : user.getUsername(),
+                emp != null ? emp.getDesignation() : null,
+                emp != null ? emp.getImage() : null);
+    }
+
+    public User currentUser() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !(auth.getPrincipal() instanceof String username)
+                || "anonymousUser".equals(username)) {
+            throw new BadCredentialsException("Not logged in");
+        }
+        return userRepo.findByUsername(username)
+                .orElseThrow(() -> new BadCredentialsException("User not found"));
+    }
+
+    public Employee currentEmployee() {
+        Employee emp = currentUser().getEmployee();
+        if (emp == null) throw new RuntimeException("No employee record linked to this account");
+        return emp;
+    }
+}

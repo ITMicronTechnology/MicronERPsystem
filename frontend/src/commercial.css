@@ -1,0 +1,240 @@
+/* =====================================================================
+   PHASE 3 + 4 — Procurement & Sales commercial module
+   Professional, clean UI matching the uploaded mockups. No emoji.
+   Reuses the Phase 1/2 design tokens from index.css.
+   FIXED BUILD — see "FIXES" note below for what changed and why.
+   ===================================================================== */
+
+/* -----------------------------------------------------------------------
+   FIXES
+
+   1. .row-sel relied on `!important` to beat `.dtable tbody tr:hover`
+      (which is a heavier selector: table.class + tbody + tr + :hover).
+      !important is a dead end the moment you need to override it again
+      later. Replaced with `.dtable tbody tr.row-sel`, a selector that
+      legitimately matches/outweighs the hover rule, so the same result
+      is achieved without !important.
+
+   2. KPI trend indicators (.kpi-tile .delta) were hardcoded to
+      var(--accent) for every value, positive or negative — so a KPI
+      that's trending down would still render in the "good" accent
+      color. The totals strip elsewhere in this same file already has
+      the right pattern (`.totals .t.pos` / `.totals .t.neg`, green vs
+      red) — this just extends that existing pattern to the KPI tiles
+      so a down trend actually reads as a down trend.
+
+   3. Several interactive, cursor:pointer elements (breadcrumb links,
+      record tabs, segmented filter buttons, quick-action cards, the
+      clickable document number in tables) had no :focus-visible state,
+      so keyboard users get no visible focus indicator on them. Added a
+      consistent focus ring matching the rest of the system, plus
+      missing hover/transition on the segmented filter, so all
+      "button-like" elements in this file behave consistently.
+
+   No structural/layout rules were touched — this is fixes + a11y/state
+   polish only, not a redesign.
+   ----------------------------------------------------------------------- */
+
+/* ---- breadcrumb ---- */
+.crumbs { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); margin-bottom:16px; }
+.crumbs a { color:var(--muted); text-decoration:none; border-radius:4px; }
+.crumbs a:hover { color:var(--accent); }
+.crumbs a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.crumbs .sep { color:var(--faint); }
+.crumbs .here { color:var(--text); font-weight:600; }
+
+/* ---- section header (title + actions) ---- */
+.sec-head { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px; flex-wrap:wrap; }
+.sec-head h1 { margin:0; font-size:22px; font-weight:700; color:var(--text); }
+.sec-head .actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+
+/* ---- KPI icon tiles (dashboard) ---- */
+.kpi-row { display:grid; grid-template-columns:repeat(4,1fr); gap:18px; margin-bottom:20px; }
+.kpi-tile { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); }
+.kpi-tile .top { display:flex; align-items:flex-start; justify-content:space-between; }
+.kpi-tile .ico { width:52px; height:52px; border-radius:12px; background:var(--accent-soft); color:var(--accent);
+  display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.kpi-tile .ico svg { width:26px; height:26px; }
+.kpi-tile .lbl { font-size:14px; color:var(--muted); font-weight:600; }
+.kpi-tile .val { font-size:34px; font-weight:800; color:var(--text); line-height:1.1; margin:6px 0 4px; }
+/* .delta defaults to the neutral/accent trend color; add .pos / .neg to
+   match direction, same pattern already used by .totals .t.pos/.neg below. */
+.kpi-tile .delta { display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--accent); font-weight:600; }
+.kpi-tile .delta svg { width:15px; height:15px; }
+.kpi-tile .delta.pos { color:var(--green); }
+.kpi-tile .delta.neg { color:var(--red); }
+
+/* ---- generic dashboard grid ---- */
+.dash-2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:18px; }
+.dash-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:18px; }
+.panel { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); }
+.panel-head { display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--line); }
+.panel-head h2 { margin:0; font-size:16px; font-weight:700; }
+.panel-head .link { font-size:13px; color:var(--accent); text-decoration:none; font-weight:600; }
+.panel-body { padding:8px 20px 18px; }
+
+/* ---- data tables ---- */
+.dtable { width:100%; border-collapse:collapse; font-size:13.5px; }
+.dtable th { text-align:left; padding:12px 14px; color:var(--muted); font-weight:600; font-size:12px;
+  text-transform:uppercase; letter-spacing:.03em; border-bottom:1px solid var(--line); white-space:nowrap; }
+.dtable td { padding:13px 14px; border-bottom:1px solid var(--line); vertical-align:middle; }
+.dtable tr:last-child td { border-bottom:none; }
+.dtable tbody tr:hover { background:#FAFAFA; }
+.dtable .doc { color:var(--accent); font-weight:700; font-family:ui-monospace,monospace; cursor:pointer; border-radius:4px; }
+.dtable .doc:hover { text-decoration:underline; }
+.dtable .doc:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.dtable .muted { color:var(--muted); font-size:12px; }
+.row-click { cursor:pointer; }
+/* was `.row-sel { background:...!important; }` — swapped the !important
+   band-aid for a selector that legitimately outweighs the hover rule above. */
+.dtable tbody tr.row-sel { background:var(--accent-soft); }
+
+/* ---- status pills ---- */
+.pill { display:inline-flex; align-items:center; padding:4px 12px; border-radius:999px; font-size:12px; font-weight:600; white-space:nowrap; }
+.pill-green  { background:var(--green-bg); color:var(--green); }
+.pill-amber  { background:var(--amber-bg); color:var(--amber); }
+.pill-blue   { background:var(--blue-bg);  color:var(--blue); }
+.pill-red    { background:var(--red-bg);   color:var(--red); }
+.pill-soft   { background:var(--accent-soft); color:var(--accent); }
+
+/* ---- record tabs (detail form) ---- */
+.rtabs { display:flex; gap:2px; border-bottom:1px solid var(--line); overflow-x:auto; }
+.rtabs button { appearance:none; background:none; border:none; padding:13px 18px; font-size:14px; font-weight:600;
+  color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap; transition:.12s; }
+.rtabs button:hover { color:var(--text); }
+.rtabs button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.rtabs button.on { color:var(--accent); border-bottom-color:var(--accent); }
+
+/* ---- sub-cards (grouped fieldsets) ---- */
+.subcards { display:grid; grid-template-columns:1fr 1fr; gap:18px; padding:20px 0; }
+.subcards.one { grid-template-columns:1fr; }
+.subcard { border:1px solid var(--line); border-radius:10px; padding:18px 18px 6px; }
+.subcard.span2 { grid-column:1 / -1; }
+.subcard > h3 { margin:0 0 16px; font-size:15px; font-weight:700; color:var(--text);
+  display:flex; align-items:center; gap:8px; }
+.subcard > h3 .dot { width:6px; height:16px; border-radius:3px; background:var(--accent); }
+
+/* ---- field grid ---- */
+.fgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px 16px; }
+.fgrid.c2 { grid-template-columns:repeat(2,1fr); }
+.fgrid.c1 { grid-template-columns:1fr; }
+.field { display:flex; flex-direction:column; gap:6px; }
+.field.span2 { grid-column:span 2; }
+.field.span3 { grid-column:1 / -1; }
+.field label { font-size:12.5px; font-weight:600; color:var(--text); }
+.field label .req { color:var(--accent); margin-left:2px; }
+.field input, .field select, .field textarea {
+  width:100%; padding:9px 12px; border:1px solid var(--line); border-radius:8px; font-size:13.5px;
+  background:#fff; color:var(--text); font-family:inherit; }
+.field input:focus, .field select:focus, .field textarea:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.field textarea { resize:vertical; min-height:64px; }
+.field .prefixed { display:flex; align-items:stretch; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.field .prefixed:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.field .prefixed .pfx { display:flex; align-items:center; padding:0 11px; background:#F5F5F5; color:var(--muted);
+  font-size:12px; font-weight:600; border-right:1px solid var(--line); }
+.field .prefixed input { border:none; border-radius:0; }
+.field .prefixed input:focus { box-shadow:none; }
+.field .ro { background:#F5F5F5; color:var(--muted); }
+
+/* ---- line-items table ---- */
+.items-table { width:100%; border-collapse:collapse; font-size:13px; }
+.items-table th { text-align:left; padding:10px 8px; font-size:11.5px; text-transform:uppercase; letter-spacing:.02em;
+  color:var(--muted); font-weight:600; border-bottom:1px solid var(--line); }
+.items-table td { padding:6px; border-bottom:1px solid var(--line); }
+.items-table input, .items-table select { width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:7px; font-size:13px; }
+.items-table input:focus { outline:none; border-color:var(--accent); }
+.items-table .icell { text-align:right; }
+
+/* ---- totals strip ---- */
+.totals { display:flex; gap:26px; justify-content:flex-end; flex-wrap:wrap; padding:14px 4px; font-size:13.5px; }
+.totals .t { display:flex; flex-direction:column; align-items:flex-end; }
+.totals .t span { color:var(--muted); font-size:12px; }
+.totals .t b { font-size:16px; }
+.totals .t.accent b { color:var(--accent-dark); }
+.totals .t.pos b { color:var(--green); }
+.totals .t.neg b { color:var(--red); }
+
+/* ---- form footer ---- */
+.form-foot { display:flex; justify-content:flex-end; gap:10px; padding:16px 0 4px; border-top:1px solid var(--line); margin-top:6px; }
+
+/* ---- search input ---- */
+.searchbox { position:relative; }
+.searchbox input { padding:9px 12px 9px 36px; border:1px solid var(--line); border-radius:8px; font-size:13.5px; width:280px; max-width:100%; }
+.searchbox input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.searchbox .ico { position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--faint); pointer-events:none; }
+.searchbox .ico svg { width:16px; height:16px; display:block; }
+
+/* ---- upcoming deadlines ---- */
+.deadlines { display:flex; flex-direction:column; }
+.deadline { display:flex; align-items:center; gap:14px; padding:14px 0; border-bottom:1px solid var(--line); }
+.deadline:last-child { border-bottom:none; }
+.deadline .datebox { width:56px; flex-shrink:0; text-align:center; border-radius:9px; overflow:hidden; border:1px solid var(--line); }
+.deadline .datebox .m { background:var(--accent); color:#fff; font-size:10px; font-weight:700; padding:3px 0; letter-spacing:.05em; }
+.deadline .datebox .d { font-size:19px; font-weight:800; padding:2px 0 0; }
+.deadline .datebox .w { font-size:10px; color:var(--muted); padding:0 0 3px; }
+.deadline .meta { flex:1; min-width:0; }
+.deadline .meta .t { font-weight:700; font-size:13.5px; }
+.deadline .meta .o { font-size:12.5px; color:var(--muted); }
+.deadline .meta .c { font-size:12px; color:var(--accent); font-weight:600; margin-top:2px; }
+
+/* ---- donut ---- */
+.donut-wrap { display:flex; align-items:center; gap:22px; padding:8px 0; flex-wrap:wrap; }
+.donut { position:relative; width:150px; height:150px; flex-shrink:0; }
+.donut .center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.donut .center b { font-size:26px; font-weight:800; }
+.donut .center span { font-size:11px; color:var(--muted); }
+.dlegend { display:flex; flex-direction:column; gap:9px; font-size:13px; }
+.dlegend .li { display:flex; align-items:center; gap:9px; }
+.dlegend .sw { width:11px; height:11px; border-radius:3px; flex-shrink:0; }
+.dlegend .li .n { color:var(--muted); margin-left:auto; padding-left:18px; }
+
+/* ---- quick actions ---- */
+.qactions { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.qaction { display:flex; flex-direction:column; align-items:center; gap:8px; padding:18px 10px; border:1px solid var(--line);
+  border-radius:10px; background:#fff; cursor:pointer; transition:background-color .12s ease, border-color .12s ease, transform .1s ease; color:var(--text); font-size:13px; font-weight:600; }
+.qaction:hover { border-color:var(--accent); background:var(--accent-soft); }
+.qaction:active { transform:translateY(1px); }
+.qaction:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.qaction .ico { width:38px; height:38px; border-radius:10px; background:var(--accent-soft); color:var(--accent);
+  display:flex; align-items:center; justify-content:center; }
+.qaction .ico svg { width:20px; height:20px; }
+
+/* ---- line chart ---- */
+.linechart { width:100%; }
+.linechart svg { width:100%; height:auto; display:block; }
+
+/* ---- misc ---- */
+.empty { color:var(--muted); text-align:center; padding:26px 0; font-size:13.5px; }
+.inline-actions { display:flex; gap:6px; white-space:nowrap; }
+.btn-sm { padding:6px 12px; font-size:12.5px; }
+.seg-filter { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.seg-filter button { appearance:none; border:none; background:#fff; padding:8px 16px; font-size:13px; font-weight:600;
+  color:var(--muted); cursor:pointer; border-right:1px solid var(--line); transition:background-color .12s ease, color .12s ease; }
+.seg-filter button:last-child { border-right:none; }
+.seg-filter button:hover:not(.on) { background:#F7F7F8; color:var(--text); }
+.seg-filter button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.seg-filter button.on { background:var(--accent); color:#fff; }
+
+/* ---- topbar user block ---- */
+.tb-user { display:flex; align-items:center; gap:10px; }
+.tb-user .who { text-align:right; line-height:1.2; }
+.tb-user .who b { font-size:13.5px; display:block; }
+.tb-user .who span { font-size:11.5px; color:var(--muted); }
+
+/* ---- responsive ---- */
+@media (max-width:1100px){
+  .kpi-row { grid-template-columns:1fr 1fr; }
+  .dash-3 { grid-template-columns:1fr; }
+  .subcards { grid-template-columns:1fr; }
+  .fgrid { grid-template-columns:1fr 1fr; }
+}
+@media (max-width:720px){
+  .kpi-row { grid-template-columns:1fr; }
+  .dash-2 { grid-template-columns:1fr; }
+  .fgrid, .fgrid.c2 { grid-template-columns:1fr; }
+  .searchbox input { width:100%; }
+}
+
+/* nav icons in the dark sidebar */
+.nav a svg { width:18px; height:18px; flex-shrink:0; }
+.brand-logo-cart { color:var(--accent); }
