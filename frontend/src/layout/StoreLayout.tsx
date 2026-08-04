@@ -50,7 +50,7 @@ const NAV: NavEntry[] = [
 const TITLES: Record<string, [string, string]> = {
   '/store': ['Store Dashboard', 'Inventory KPIs and stock movement'],
   '/store/stock': ['Stock', ''],
-  '/store/stock/add': ['Add Stock', 'Add new stock with serial numbers'],
+  '/store/stock/add': ['Add Stock', ''],
   '/store/stock/history': ['Stock History',''],
   '/store/goods': ['Goods In / Out', 'Receive and issue goods'],
   '/store/serials': ['Serials & Barcodes', 'Generate serials and print barcode stickers'],

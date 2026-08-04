@@ -139,9 +139,9 @@ export default function ProductPage() {
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
         <form onSubmit={submitSearch} style={{ display: 'flex', gap: 8, flex: 1, minWidth: 320 }}>
           <div className="f-input" style={{ flex: 1 }}>
-            <label>Product details search bar</label>
+         
             <input value={q} onChange={e => setQ(e.target.value)}
-                   placeholder="Search by serial, customer / company name, invoice, brand, model…" />
+                   placeholder="Search…" />
           </div>
           <button className="btn btn-primary" style={{ height: 38, alignSelf: 'flex-end' }}>Search</button>
         </form>
