@@ -82,7 +82,7 @@ export default function GoodsPage() {
 
   return (
     <>
-      <SecHead title="Goods In / Out" />
+      
       {error && <div className="error">{error}</div>}
       {notice && <div className="ok">{notice}</div>}
 
