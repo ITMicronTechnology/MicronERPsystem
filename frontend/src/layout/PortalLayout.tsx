@@ -3,13 +3,18 @@ import { NavLink, Outlet, useLocation, Navigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useMobileNav } from './useMobileNav';
 import logo from "../assests/logo_red.png"; // adjust the path if needed
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
+import './store-nav.css';
 
 const TITLES: Record<string, [string, string]> = {
   '/': ['My Dashboard', ''],
   '/jobs': ['Job Portal', ''],
   '/my-jobs': ['My Jobs', ''],
-  '/products': ['Product', ''],
+
+  '/stock/add': ['Add Stock', ''],
+  '/stock': ['Stock', ''],
+  '/stock/history': ['Stock History', ''],
+
   '/log-works': ['Log Works', ''],
   '/stock-requests': ['Stock Requests', ''],
   '/profile': ['My Profile', '']
@@ -30,8 +35,8 @@ const IcJobPortal = () => (
 const IcMyJobs = () => (
   <svg {...iconProps}><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M9 12l2 2 4-4" /></svg>
 );
-const IcProduct = () => (
-  <svg {...iconProps}><path d="M21 8l-9-5-9 5 9 5 9-5z" /><path d="M3 8v8l9 5 9-5V8" /><path d="M12 13v8" /></svg>
+const IcLayers = () => (
+  <svg {...iconProps}><path d="M12 2l9 5-9 5-9-5 9-5z" /><path d="M3 12l9 5 9-5" /><path d="M3 17l9 5 9-5" /></svg>
 );
 const IcLogWorks = () => (
   <svg {...iconProps}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /><path d="M9 13h6" /><path d="M9 17h6" /></svg>
@@ -42,22 +47,58 @@ const IcStockRequest = () => (
 const IcProfile = () => (
   <svg {...iconProps}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>
 );
+const IcChevron = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" className="nav-chevron">
+    <polyline points="9 6 15 12 9 18" />
+  </svg>
+);
 
-interface NavItem { to: string; label: string; icon: ReactNode; end?: boolean; }
-const NAV: NavItem[] = [
-  { to: '/', label: 'Dashboard', icon: <IcDashboard />, end: true },
-  { to: '/jobs', label: 'Job Portal', icon: <IcJobPortal /> },
-  { to: '/my-jobs', label: 'My Jobs', icon: <IcMyJobs /> },
-  { to: '/products', label: 'Product', icon: <IcProduct /> },
-  { to: '/log-works', label: 'Log Works', icon: <IcLogWorks /> },
-  { to: '/stock-requests', label: 'Stock Requests', icon: <IcStockRequest /> },
-  { to: '/profile', label: 'My Profile', icon: <IcProfile /> },
+// Plain link entries render as before. A "group" entry renders as a
+// toggle button that expands into its own list of sub-links (e.g. Stock ->
+// Stock List / Add Stock / Stock History) without touching any other nav
+// item or route.
+interface LinkItem { type: 'link'; to: string; label: string; icon: ReactNode; end?: boolean; }
+interface GroupItem { type: 'group'; key: string; label: string; icon: ReactNode; children: { to: string; label: string; end?: boolean }[]; }
+type NavEntry = LinkItem | GroupItem;
+
+const NAV: NavEntry[] = [
+  { type: 'link', to: '/', label: 'Dashboard', icon: <IcDashboard />, end: true },
+  { type: 'link', to: '/jobs', label: 'Job Portal', icon: <IcJobPortal /> },
+  { type: 'link', to: '/my-jobs', label: 'My Jobs', icon: <IcMyJobs /> },
+  {
+    type: 'group', key: 'stock', label: 'Stock', icon: <IcLayers />,
+    children: [
+      { to: '/stock/add', label: 'Add Stock' },
+      { to: '/stock', label: 'Stock List', end: true },
+      { to: '/stock/history', label: 'Stock History' },
+    ],
+  },
+  { type: 'link', to: '/log-works', label: 'Log Works', icon: <IcLogWorks /> },
+  { type: 'link', to: '/stock-requests', label: 'Stock Requests', icon: <IcStockRequest /> },
+  { type: 'link', to: '/profile', label: 'My Profile', icon: <IcProfile /> },
 ];
 
 export default function PortalLayout() {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const { open, setOpen } = useMobileNav();
+
+  // Which groups are expanded. A group auto-opens whenever the current
+  // route is one of its children, so deep-linking into /stock/add lands
+  // with "Stock" already expanded.
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    setOpenGroups((prev) => {
+      const next = { ...prev };
+      for (const entry of NAV) {
+        if (entry.type === 'group' && entry.children.some((c) => pathname === c.to || pathname.startsWith(c.to + '/'))) {
+          next[entry.key] = true;
+        }
+      }
+      return next;
+    });
+  }, [pathname]);
 
   if (isAdminRole(user?.role)) return <Navigate to="/admin" replace />;
   if (isStoreRole(user?.role)) return <Navigate to="/store" replace />;
@@ -81,6 +122,8 @@ export default function PortalLayout() {
       logout();
     }
   };
+
+  const toggleGroup = (key: string) => setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
 
   return (
     <div className="shell">
@@ -118,11 +161,38 @@ export default function PortalLayout() {
         <span className="portal-tag">EMPLOYEE PORTAL</span>
 
         <nav className="nav">
-          {NAV.map(n => (
-            <NavLink key={n.to} to={n.to} end={n.end} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              {n.icon}<span>{n.label}</span>
-            </NavLink>
-          ))}
+          {NAV.map((entry) => {
+            if (entry.type === 'link') {
+              return (
+                <NavLink key={entry.to} to={entry.to} end={entry.end} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  {entry.icon}<span>{entry.label}</span>
+                </NavLink>
+              );
+            }
+            const isOpen = Boolean(openGroups[entry.key]);
+            const childActive = entry.children.some((c) => pathname === c.to || pathname.startsWith(c.to + '/'));
+            return (
+              <div key={entry.key} className={`nav-group${childActive ? ' nav-group-active' : ''}`}>
+                <button
+                  type="button"
+                  className="nav-group-btn"
+                  onClick={() => toggleGroup(entry.key)}
+                  aria-expanded={isOpen}
+                >
+                  {entry.icon}<span>{entry.label}</span>
+                  <span className={`nav-chevron-wrap${isOpen ? ' open' : ''}`}><IcChevron /></span>
+                </button>
+                <div className={`nav-sub${isOpen ? ' open' : ''}`}>
+                  {entry.children.map((c) => (
+                    <NavLink key={c.to} to={c.to} end={c.end}>
+                      <span className="nav-sub-dot" />
+                      <span>{c.label}</span>
+                    </NavLink>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </nav>
 
         <div className="sidebar-user">

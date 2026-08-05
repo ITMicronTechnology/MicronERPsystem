@@ -72,7 +72,10 @@ export default function App() {
               <Route path="/" element={<DashboardPage />} />
               <Route path="/jobs" element={<JobPortalPage />} />
               <Route path="/my-jobs" element={<MyJobsPage />} />
-              <Route path="/products" element={<ProductPage />} />
+              {/* Stock (replaces the old /products link — same pages the Store portal uses) */}
+              <Route path="/stock" element={<StockPage />} />
+              <Route path="/stock/add" element={<AddStockPage />} />
+              <Route path="/stock/history" element={<StockHistoryPage />} />
               <Route path="/log-works" element={<LogWorksPage />} />
               <Route path="/stock-requests" element={<EmployeeRequestsPage />} />
               <Route path="/profile" element={<ProfilePage />} />
