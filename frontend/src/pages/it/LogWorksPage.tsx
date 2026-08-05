@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { get, post } from '../api/client';
+import { get, post } from '../../api/client';
 
 type Tab = 'design' | 'social' | 'internal-support' | 'software-job' | 'software-update' | 'hardware-update';
 

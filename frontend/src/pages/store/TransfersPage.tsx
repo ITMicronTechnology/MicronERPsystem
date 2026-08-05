@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { get, post, put } from '../../api/client';
 import { Item, Warehouse } from '../../api/invTypes';
 import { StockTransfer, day } from '../../api/storeTypes';
-import { SecHead, SubCard, Field, SearchBox, AddButton, Pill } from '../commercial/ui';
+import { SecHead, SubCard, Field, SearchBox, AddButton, Pill } from '../procrument/ui';
 import { IcClose } from '../../components/icons';
 
 const PILL: Record<string, string> = { PENDING: 'pill-amber', COMPLETED: 'pill-green', CANCELLED: 'pill-red' };

@@ -4,7 +4,7 @@ import JsBarcode from 'jsbarcode';
 // npm install jsbarcode
 import { get, post, put } from '../../api/client';
 import { StockSummary } from '../../api/invTypes';
-import { SecHead, SearchBox, Pill } from '../commercial/ui';
+import { SecHead, SearchBox, Pill } from '../procrument/ui';
 
 // ===========================================================================
 // TYPES

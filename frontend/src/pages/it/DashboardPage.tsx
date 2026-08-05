@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { get, post, patch, del } from '../api/client';
-import { DashboardResponse } from '../api/types';
+import { get, post, patch, del } from '../../api/client';
+import { DashboardResponse } from '../../api/types';
 
 export default function DashboardPage() {
   const [data, setData] = useState<DashboardResponse | null>(null);

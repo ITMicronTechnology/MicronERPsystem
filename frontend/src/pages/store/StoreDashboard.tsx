@@ -2,7 +2,7 @@ import { useEffect, useState, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { get } from '../../api/client';
 import { StoreDashboard as Dash, money, day } from '../../api/storeTypes';
-import { Pill } from '../commercial/ui';
+import { Pill } from '../procrument/ui';
 import {
   IcBox, IcLayers, IcWarning, IcValue, IcPackagePlus, IcTruck, IcClipboard, IcTransfer, IcChart,
 } from '../../components/icons';

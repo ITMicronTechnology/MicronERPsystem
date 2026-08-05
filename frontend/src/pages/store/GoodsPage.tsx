@@ -3,7 +3,7 @@ import { get, post } from '../../api/client';
 import { Item, Warehouse, StockTransaction } from '../../api/invTypes';
 import { day } from '../../api/storeTypes';
 import { DeliveryAdvice } from '../../api/storeTypes';
-import { SecHead, SubCard, Field, Pill } from '../commercial/ui';
+import { SecHead, SubCard, Field, Pill } from '../procrument/ui';
 import { IcClose } from '../../components/icons';
 
 const TXN_PILL: Record<string, string> = {

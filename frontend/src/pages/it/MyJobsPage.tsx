@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { get, put } from '../api/client';
-import { JobCard, JobDetail, ResponseForm } from '../api/types';
+import { get, put } from '../../api/client';
+import { JobCard, JobDetail, ResponseForm } from '../../api/types';
 
 const EMPTY: ResponseForm = {
   problemFound: '', givenSolution: '', updatedParts: '', serialNumbers: '',

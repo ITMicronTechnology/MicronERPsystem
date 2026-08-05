@@ -5,7 +5,7 @@ import JsBarcode from 'jsbarcode';
 import { get, post, put } from '../../api/client';
 import { SerialNumber, Item, Warehouse } from '../../api/invTypes';
 import { warrantyColor, ageColor, monthsLeft, ageDays, day, today } from '../../api/storeTypes';
-import { SearchBox, AddButton, Pill, Field } from '../commercial/ui';
+import { SearchBox, AddButton, Pill, Field } from '../procrument/ui';
 import { IcPrinter, IcClose } from '../../components/icons';
 
 // ===========================================================================

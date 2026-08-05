@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { get, post, put } from '../../api/client';
 import { Warehouse } from '../../api/invTypes';
 import { DeliveryAdvice, DeliveryAdviceLine, day, today } from '../../api/storeTypes';
-import { SecHead, SubCard, Field, SearchBox, AddButton, Pill } from '../commercial/ui';
+import { SecHead, SubCard, Field, SearchBox, AddButton, Pill } from '../procrument/ui';
 import { IcClose, IcPrinter } from '../../components/icons';
 import logoRed from '../store/logo_red.png';
 import '../store/DeliveryAdvice .css';

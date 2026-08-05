@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { get } from '../api/client';
-import { Employee } from '../api/types';
+import { get } from '../../api/client';
+import { Employee } from '../../api/types';
 
 export default function ProfilePage() {
   const [emp, setEmp] = useState<Employee | null>(null);

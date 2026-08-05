@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { get } from '../../api/client';
 import { WarehouseOption, formatOfficeSerial } from './StockPage';
-import { SecHead, SearchBox, Pill } from '../commercial/ui';
+import { SecHead, SearchBox, Pill } from '../procrument/ui';
 
 // ===========================================================================
 // TYPES

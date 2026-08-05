@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { get, post, put } from '../api/client';
-import { Item, ItemDetail, SourceType } from '../api/types';
+import { get, post, put } from '../../api/client';
+import { Item, ItemDetail, SourceType } from '../../api/types';
 
 const EMPTY_ADD = {
   category: '', brand: '', name: '', warrantyYears: 0, warrantyMonths: 0,

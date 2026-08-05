@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { get, post } from '../api/client';
-import { JobPortalResponse } from '../api/types';
+import { get, post } from '../../api/client';
+import { JobPortalResponse } from '../../api/types';
 
 export default function JobPortalPage() {
   const [data, setData] = useState<JobPortalResponse | null>(null);
