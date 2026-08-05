@@ -16,43 +16,7 @@ import {
 } from './StockPage';
 import './AddStockPage.css';
 
-// ===========================================================================
-// This page mirrors the "Add New Stock" design: item/purchase/warehouse
-// summary up top, a scan-driven serial number table on the left, and a
-// barcode preview + running summary on the right.
-//
-// Serial Number Tracking (checkbox in Stock Information) decides how the
-// batch is saved:
-//   - ON:  one Item row + one IN stock transaction per unit, each carrying
-//          its own manufacturer serial and its own office serial/barcode —
-//          same contract as the bulk Add Stock modal on the Stock page.
-//   - OFF: a single Item row with no serial, and one IN stock transaction
-//          for the full quantity — a plain, untracked restock. It still
-//          gets office-serial barcodes generated per unit (for label
-//          printing), just no per-unit manufacturer serial capture.
-//
-// OFFICE SERIAL / BARCODE FORMAT (12 characters, no API round-trip needed):
-//   [Category 2][Brand 2][Model 2][Status 2][Supplier 2][Sequence 2]
-//   e.g. Category "pc", Brand "hp", Model "M024", Status "Active",
-//   Supplier "tech trick", unit #1  ->  PC + HP + M0 + AC + TE + 01
-//                                    =  PCHPM0ACTE01
-// Each 2-char group is the first two alphanumeric characters of that
-// field, uppercased (padded with "X" if the field is shorter than 2
-// chars). The final 2 digits are a 1-based sequence number for the unit
-// within this batch, wrapping back to 01 after 99 (since it's a fixed
-// 2-digit slot).
-//
-// DRAFT: saved to localStorage under "addStockDraft" and restored on
-// mount. saveDraft() surfaces a "Draft saved" confirmation next to the
-// button for a couple of seconds so the action is visible.
-//
-// STICKER LAYOUT: barcode first, item name below the barcode, then the
-// scanned manufacturer S/N (tracked items only), then the generated
-// office serial — both in the on-page Label Preview modal below AND
-// (see NOTE near printActive/printAllScanned/printBatch) in the actual
-// printed labels, which requires StickerData/printStickers in
-// StockPage.tsx to carry a serialNo field.
-// ===========================================================================
+
 
 interface SerialRow {
   value: string;

@@ -48,15 +48,15 @@ const NAV: NavEntry[] = [
 ];
 
 const TITLES: Record<string, [string, string]> = {
-  '/store': ['Store Dashboard', 'Inventory KPIs and stock movement'],
+  '/store': ['Store Dashboard', ''],
   '/store/stock': ['Stock', ''],
   '/store/stock/add': ['Add Stock', ''],
   '/store/stock/history': ['Stock History',''],
   '/store/goods': ['Goods In / Out', ''],
   '/store/serials': ['Serials & Barcodes', ''],
-  '/store/requests': ['Stock Requests', 'Internal requests for stock'],
-  '/store/transfers': ['Transfers', 'Warehouse-to-warehouse transfers'],
-  '/store/delivery': ['Delivery Advice', 'Delivery notes and printing'],
+  '/store/requests': ['Stock Requests', ''],
+  '/store/transfers': ['Transfers', ''],
+  '/store/delivery': ['Delivery Advice', ''],
   '/store/profile': ['My Profile', ''],
 };
 

@@ -70,7 +70,7 @@ export default function DeliveryAdvicePage() {
 
   return (
     <>
-      <SecHead title="Delivery Advice"><AddButton label="New Delivery Advice" onClick={startCreate} /></SecHead>
+      <SecHead title=""><AddButton label="New Delivery Advice" onClick={startCreate} /></SecHead>
       {error && <div className="error">{error}</div>}
       {notice && <div className="ok">{notice}</div>}
 

@@ -369,7 +369,7 @@ export default function RequestsPage() {
 
   return (
     <>
-      <SecHead title="Stock Requests"><AddButton label="New Request" onClick={startCreate} /></SecHead>
+      <SecHead title=""><AddButton label="New Request" onClick={startCreate} /></SecHead>
       {error && <div className="error">{error}</div>}
       {notice && <div className="ok">{notice}</div>}
 

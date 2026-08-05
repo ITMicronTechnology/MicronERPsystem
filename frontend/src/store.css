@@ -1,41 +1,6 @@
 /* =====================================================================
    PHASE 8 — Store & Inventory module. Builds on commercial.css tokens.
-   FIXED BUILD — see "BUTTON FIXES" note below for what changed and why.
    ===================================================================== */
-
-/* -----------------------------------------------------------------------
-   BUTTON FIXES (read this before touching the button section again)
-
-   1. PILL-SHAPED CATEGORY TABS WERE SILENTLY BROKEN.
-      `.stock-page button` (class + element selector) has higher CSS
-      specificity than a single class like `.chip-tab`. That meant the
-      catch-all button reset was overriding chip-tab's own
-      border-radius:999px, font-size and padding — so the "pill" category
-      chips rendered as plain 8px-rounded rectangles instead of pills,
-      no matter what order the rules were written in.
-
-      Fix: the catch-all reset now lives inside :where(.stock-page) so it
-      carries ZERO specificity. Every real button variant (.chip-tab,
-      .mode-toggle button, .serial-input-row button, .btn-print, etc.)
-      now wins automatically, in any file order, without needing extra
-      classes or !important.
-
-   2. .serial-input-row button and .stock-page button were tied in
-      specificity, so the serial-row button's border-radius:6px only won
-      by accident of file order. Same :where() fix removes that fragility.
-
-   3. .modal-close was defined twice (once generic, once re-scoped under
-      .stock-page) with overlapping hover rules. Merged into one
-      definition, sized as a proper 32px icon-target button.
-
-   4. .field was declared a second time in this file on top of the one in
-      commercial.css. Left as a targeted override (documented) rather than
-      a conflicting redeclaration.
-
-   5. Introduced local tokens (--store-primary / --store-primary-dark /
-      --store-shadow) so the repeated rgba(220,38,38,...) literals live in
-      one place instead of ~15 copies.
-   ----------------------------------------------------------------------- */
 
 .stock-page {
   --store-primary: var(--red, #DC2626);
@@ -94,9 +59,6 @@
 
 /* =====================================================================
    Delivery-advice print document — professional letterhead layout.
-   Logo + brand block, title/advice-no/date/status stamp, bordered
-   two-column meta panel, red-header items table with a totals row,
-   remarks callout, three-box signature strip, footer note.
    Uses the --store-primary tokens defined on .stock-page above so it
    stays in sync with the rest of the module's palette; falls back to
    #DC2626 if rendered outside that scope (e.g. a detached print window).
@@ -113,7 +75,6 @@
   print-color-adjust: exact;
 }
 
-/* ---- letterhead: logo + brand on the left, title/no/date/stamp on the right ---- */
 .da-letterhead {
   display: flex;
   align-items: center;
@@ -143,7 +104,6 @@
   border: 1px solid;
 }
 
-/* ---- two-column meta panel (customer/address/contact | reference/vehicle/driver) ---- */
 .da-meta {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -157,7 +117,6 @@
 .da-meta-col .row .k { display: inline-block; min-width: 78px; color: #777; font-weight: 600; }
 .da-meta-col .row .v { color: #1c1c1c; }
 
-/* ---- items table ---- */
 .da-doc table.items { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
 .da-doc table.items thead th {
   background: var(--store-primary, #DC2626);
@@ -174,7 +133,6 @@
 .da-doc table.items tbody tr:last-child td { border-bottom: 1px solid #ccc; }
 .da-doc table.items tfoot td { padding: 8px 10px; font-size: 12.5px; font-weight: 700; border-top: 2px solid #333; }
 
-/* ---- remarks callout ---- */
 .da-remarks {
   margin-top: 14px;
   padding: 10px 12px;
@@ -185,7 +143,6 @@
 }
 .da-remarks b { color: #333; }
 
-/* ---- signature strip ---- */
 .da-sign {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -194,7 +151,6 @@
 }
 .da-sign .box { border-top: 1px solid #333; padding-top: 6px; font-size: 11.5px; color: #555; }
 
-/* ---- footer note ---- */
 .da-footnote {
   margin-top: 30px;
   padding-top: 10px;
@@ -213,7 +169,6 @@
    Stock page modals — Add Stock / Product Details (view + edit)
    ===================================================================== */
 
-/* ---- overlay + panel shell ---- */
 .modal-overlay {
   position:fixed; inset:0; z-index:1000;
   background:rgba(15,15,15,.45);
@@ -240,9 +195,6 @@
 @keyframes store-fade-in { from { opacity:0; } to { opacity:1; } }
 @keyframes store-panel-in { from { opacity:0; transform:translateY(6px) scale(.98); } to { opacity:1; transform:none; } }
 
-/* ---- modal close button — single definition, proper icon hit-target ----
-   (Previously declared twice, once generic and once re-scoped under
-   .stock-page, with two separate :hover rules. Consolidated here.) */
 .modal-close {
   width:32px; height:32px; padding:0; margin:0;
   display:inline-flex; align-items:center; justify-content:center;
@@ -253,14 +205,10 @@
 .modal-close:hover { color:#111; background:#F2F2F2; }
 .modal-close:active { background:#E9E9EA; }
 
-/* ---- clickable data-table row (product -> details popup) ---- */
 .dtable tr.row-link { cursor:pointer; }
 .dtable tr.row-link:hover { background:#FAFAFA; }
+.dtable tr.row-link.on { background:var(--store-primary-soft, rgba(220,38,38,.08)); }
 
-/* ---- form fields used inside stock modals ----
-   Extends the base .field defined in commercial.css (flex column + gap).
-   Only the properties store-specific modals need on top of that are set
-   here, so nothing is silently re-defined/undone between the two files. */
 .form-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:0 16px; }
 @media (max-width:560px){ .form-grid-2 { grid-template-columns:1fr; } }
 
@@ -298,7 +246,6 @@
    Category tabs, serial/barcode fields, sticker preview & print
    ===================================================================== */
 
-/* ---- category filter chips (row above the status seg-filter) ---- */
 .category-tabs {
   display:flex; gap:8px; flex-wrap:wrap; padding:10px 4px;
 }
@@ -315,7 +262,6 @@
 }
 .chip-tab.on:hover { color:#fff; }
 
-/* ---- serial number field + generate button ---- */
 .serial-input-row { display:flex; gap:6px; }
 .serial-input-row input { flex:1; }
 .serial-input-row input.mono { background:#FAFAFA; letter-spacing:.03em; }
@@ -330,10 +276,8 @@
 }
 .mono { font-family:'Courier New', Consolas, monospace; }
 
-/* ---- serial column in the main stock table ---- */
 .dtable td.serial-cell { font-family:'Courier New', Consolas, monospace; font-size:12px; color:#444; letter-spacing:.02em; }
 
-/* ---- sticker size dropdown + custom width/height fields ---- */
 .sticker-size-select select { width:100%; }
 .sticker-size-select .custom-dims { display:flex; gap:6px; margin-top:8px; }
 .sticker-size-select .custom-dims input { width:100%; }
@@ -342,8 +286,7 @@
    Button system — scoped with :where(.stock-page) so this catch-all
    reset carries ZERO specificity. Every variant below (.chip-tab,
    .mode-toggle button, .serial-input-row button, .btn-print, .btn-*)
-   wins over it automatically, regardless of source order. This is what
-   was actually breaking the pill-shaped chips and the serial button.
+   wins over it automatically, regardless of source order.
    ===================================================================== */
 
 :where(.stock-page) button {
@@ -358,7 +301,6 @@
 :where(.stock-page) button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 :where(.stock-page) button svg { flex-shrink:0; }
 
-/* ---- variants ---- */
 .stock-page .btn-primary {
   background:var(--store-primary); border-color:var(--store-primary); color:#fff;
   box-shadow:var(--store-shadow-sm);
@@ -372,14 +314,13 @@
 .stock-page .btn-ghost:hover:not(:disabled) { background:var(--store-primary-soft); }
 
 .stock-page .btn-lg { padding:10px 20px; font-size:13.5px; border-radius:9px; }
+.stock-page .btn-sm { padding:6px 10px; font-size:12px; border-radius:7px; }
 
-/* ---- icon-only button (e.g. compact table-row actions) ---- */
 .stock-page .btn-icon {
   width:32px; height:32px; padding:0; border-radius:8px;
 }
 .stock-page .btn-icon svg { width:16px; height:16px; }
 
-/* ---- "+ Add Stock" primary CTA ---- */
 .stock-page .btn-add-stock {
   background:linear-gradient(135deg, var(--store-primary), var(--store-primary-dark));
   border:none; color:#fff; padding:10px 18px; border-radius:10px;
@@ -388,7 +329,6 @@
 .stock-page .btn-add-stock:hover:not(:disabled) { color:#fff; transform:translateY(-1px); box-shadow:var(--store-shadow-lg); }
 .stock-page .btn-add-stock:active:not(:disabled) { transform:translateY(0); }
 
-/* ---- New Item / Existing Item segmented toggle ---- */
 .mode-toggle { display:inline-flex; background:#F1F2F5; border-radius:10px; padding:4px; gap:2px; }
 .mode-toggle button {
   border:none; background:transparent; box-shadow:none; color:var(--muted);
@@ -397,7 +337,6 @@
 .mode-toggle button:hover:not(.on) { color:#111; background:rgba(0,0,0,.03); }
 .mode-toggle button.on { background:#fff; color:var(--store-primary); box-shadow:0 1px 4px rgba(0,0,0,.14); }
 
-/* ---- print button, aligned to the same primary treatment ---- */
 .sticker-preview-meta .btn-print {
   background:var(--store-primary); border:1px solid var(--store-primary); color:#fff;
   border-radius:8px; padding:8px 16px; font-size:12.5px; font-weight:700;
@@ -407,9 +346,7 @@
 .sticker-preview-meta .btn-print:not(:disabled):hover { filter:brightness(1.08); color:#fff; box-shadow:var(--store-shadow-md); }
 
 /* =====================================================================
-   Sticker section polish: clearer preview, obvious "this is a
-   preview" framing, and a barcode that stays crisp against any
-   background.
+   Sticker section polish
    ===================================================================== */
 
 .subpanel {
@@ -425,7 +362,6 @@
   content:''; width:6px; height:6px; border-radius:50%; background:var(--store-primary); flex-shrink:0;
 }
 
-/* ---- the physical-size preview card itself ---- */
 .sticker-preview-card {
   position:relative;
   background:
@@ -448,8 +384,6 @@
 .sticker-preview-card .sp-serial { font-family:'Courier New', Consolas, monospace; color:#222; }
 .sticker-preview-card .sp-code { color:#666; }
 
-/* ---- barcode gets its own clean white "well" so it reads clearly even
-        if the card background or a dark theme changes around it ---- */
 .barcode-wrap {
   display:flex; justify-content:center; align-items:center; width:100%;
   background:#fff; border-radius:5px; padding:4px 8px;
@@ -461,6 +395,19 @@
   flex-wrap:wrap; margin-top:4px; padding-top:10px; border-top:1px dashed var(--line);
 }
 .sticker-preview-meta .muted { font-size:12px; color:var(--muted); }
+
+/* ---- generated-batch list rows (Generate Barcodes preview + batch modal) ---- */
+.generated-batch-list { background:#fff; }
+
+/* ---- error / notice banners ---- */
+.stock-page .error {
+  background:#FEF2F2; border:1px solid #FCA5A5; color:#991B1B;
+  border-radius:8px; padding:10px 14px; font-size:13px; margin-bottom:14px;
+}
+.stock-page .draft-note {
+  background:var(--store-primary-soft); border:1px solid rgba(220,38,38,.18); color:#7F1D1D;
+  border-radius:8px; padding:10px 14px; font-size:13px;
+}
 
 /* ---- responsive ---- */
 @media (max-width:720px){
