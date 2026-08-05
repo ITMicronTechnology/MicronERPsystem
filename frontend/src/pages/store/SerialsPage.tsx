@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode, SVGProps } from 'react';
 import JsBarcode from 'jsbarcode';
 // npm install jsbarcode
@@ -112,7 +112,7 @@ const txt = (v: Nullable<string>) => (v ?? '').trim();
 const itemCategory = (it: Nullable<ItemWithRefs>) => txt(it?.categoryRef?.categoryName) || txt(it?.category);
 const itemBrand = (it: Nullable<ItemWithRefs>) => txt(it?.brandRef?.brandName) || txt(it?.brand);
 const itemModel = (it: Nullable<ItemWithRefs>) => txt(it?.typeRef?.typeName) || txt(it?.modelNo);
-const itemSupplier = (it: Nullable<ItemWithRefs>) => txt(it?.supplierRef?.supplierName) || txt(it?.sourceName);
+const itemSupplier = (it: Nullable<ItemWithRefs>) => txt(it?.supplierRef?.supplierName);
 
 export function toSticker(s: SerialRow): StickerData {
   const it = s.item;
@@ -471,6 +471,19 @@ const IcEye = (p: SVGProps<SVGSVGElement>) => (
     <circle cx="12" cy="12" r="3" />
   </svg>
 );
+const IcCheckCircle = (p: SVGProps<SVGSVGElement>) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" {...p}>
+    <path d="M22 11.1V12a10 10 0 1 1-5.9-9.1" />
+    <path d="M22 4 12 14.01l-3-3" />
+  </svg>
+);
+const IcLayers = (p: SVGProps<SVGSVGElement>) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" {...p}>
+    <path d="m12 2 9 5-9 5-9-5 9-5Z" />
+    <path d="m3 12 9 5 9-5" />
+    <path d="m3 17 9 5 9-5" />
+  </svg>
+);
 
 // ===========================================================================
 // STICKER SIZE SELECT
@@ -642,6 +655,127 @@ const SAMPLE: StickerData = {
 // ===========================================================================
 // GENERATE SERIALS MODAL
 // ===========================================================================
+// ===========================================================================
+// ITEM AUTOCOMPLETE
+//
+// Replaces a plain <select> with a type-ahead: staff can type a few letters
+// of the name, item code, brand or model and pick from matching suggestions,
+// rather than scrolling a long list. "No serials yet" items surface first,
+// same grouping the old <select>'s optgroups used.
+// ===========================================================================
+function ItemAutocomplete({
+  items, itemsWithoutSerials, value, onSelect,
+}: {
+  items: ItemWithRefs[];
+  itemsWithoutSerials: ItemWithRefs[];
+  value: number | '';
+  onSelect: (id: number | '') => void;
+}) {
+  const label = (it: ItemWithRefs) => `${it.itemCode ? `${it.itemCode} — ` : ''}${it.name}`;
+  const selected = useMemo(() => items.find((it) => it.id === value) ?? null, [items, value]);
+
+  const [query, setQuery] = useState(selected ? label(selected) : '');
+  const [open, setOpen] = useState(false);
+  const boxRef = useRef<HTMLDivElement | null>(null);
+
+  // Keep the input's text in sync when the selection changes from elsewhere
+  // (e.g. a draft restore), without fighting the user's own typing.
+  useEffect(() => {
+    setQuery(selected ? label(selected) : '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?.id]);
+
+  useEffect(() => {
+    const onDocMouseDown = (e: MouseEvent) => {
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDocMouseDown);
+    return () => document.removeEventListener('mousedown', onDocMouseDown);
+  }, []);
+
+  const q = query.trim().toLowerCase();
+  const matches = (it: ItemWithRefs) => {
+    if (!q) return true;
+    const hay = [it.name, it.itemCode, itemBrand(it), itemModel(it), itemCategory(it)]
+      .filter(Boolean).join(' ').toLowerCase();
+    return hay.includes(q);
+  };
+  const withoutIds = new Set(itemsWithoutSerials.map((it) => it.id));
+  const noSerialMatches = itemsWithoutSerials.filter(matches).slice(0, 8);
+  const allMatches = items.filter((it) => matches(it) && !withoutIds.has(it.id)).slice(0, 8);
+  const noResults = noSerialMatches.length === 0 && allMatches.length === 0;
+
+  const pick = (it: ItemWithRefs) => {
+    onSelect(it.id);
+    setQuery(label(it));
+    setOpen(false);
+  };
+
+  const suggestionBtn = (it: ItemWithRefs, keyPrefix: string) => (
+    <button
+      type="button"
+      key={`${keyPrefix}${it.id}`}
+      // Fires before the input's blur, so a click always registers as a pick.
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => pick(it)}
+      style={{
+        display: 'block', width: '100%', textAlign: 'left', padding: '8px 12px',
+        background: it.id === value ? '#f3f6ff' : 'transparent', border: 0, cursor: 'pointer',
+      }}
+    >
+      <div style={{ fontSize: 13, fontWeight: 600 }}>{it.name}</div>
+      <div className="muted" style={{ fontSize: 12 }}>
+        {[it.itemCode, itemBrand(it), itemModel(it)].filter(Boolean).join(' · ') || '—'}
+      </div>
+    </button>
+  );
+
+  return (
+    <div ref={boxRef} style={{ position: 'relative' }}>
+      <input
+        value={query}
+        placeholder="Type an item name or code…"
+        onFocus={() => setOpen(true)}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setOpen(true);
+          if (value !== '') onSelect('');
+        }}
+        onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
+      />
+      {open && (
+        <div
+          style={{
+            position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, zIndex: 20,
+            background: '#fff', border: '1px solid #e6e7f0', borderRadius: 10,
+            boxShadow: '0 8px 24px rgba(15,23,42,.12)', maxHeight: 260, overflowY: 'auto',
+          }}
+        >
+          {noResults && (
+            <div className="muted" style={{ padding: '10px 12px', fontSize: 13 }}>No items match “{query}”.</div>
+          )}
+          {noSerialMatches.length > 0 && (
+            <>
+              <div style={{ padding: '6px 12px', fontSize: 11, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '.04em' }}>
+                No serials yet
+              </div>
+              {noSerialMatches.map((it) => suggestionBtn(it, 'n'))}
+            </>
+          )}
+          {allMatches.length > 0 && (
+            <>
+              <div style={{ padding: '6px 12px', fontSize: 11, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '.04em' }}>
+                All items
+              </div>
+              {allMatches.map((it) => suggestionBtn(it, 'a'))}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function GenerateSerialsModal({
   items, warehouses, itemsWithoutSerials, onClose, onGenerated,
 }: {
@@ -690,6 +824,16 @@ function GenerateSerialsModal({
     };
   }, [selected, warehouses, warehouseId]);
 
+  // Quantity-driven, client-side preview of every unit that will be created —
+  // same idea as Add Stock's per-unit serial table, but read-only: the real
+  // serials still come from the server (see the comment on serialPatternFor).
+  const safeCount = clamp(1, count || 1, 500);
+  const previewRows = useMemo(
+    () => (selected ? Array.from({ length: safeCount }, (_, i) => serialPatternFor(selected, i + 1)) : []),
+    [selected, safeCount],
+  );
+  const previewSegments = Math.min(safeCount, 20);
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
@@ -725,33 +869,20 @@ function GenerateSerialsModal({
   };
 
   return (
-    <Modal title="Generate Serial Numbers" onClose={onClose} wide>
+    <Modal title="Generate Barcodes" subtitle="For an existing product — this does not add stock" onClose={onClose} wide>
       {error && <div className="error">{error}</div>}
 
       <form onSubmit={submit}>
         <div className="subpanel">
-          <h4>Unit Information</h4>
+          <h4>Product &amp; Quantity</h4>
           <div className="form-grid-2">
             <Field label="Item" required>
-              <select value={itemId} onChange={(e) => setItemId(e.target.value ? Number(e.target.value) : '')}>
-                <option value="">Select an item…</option>
-                {itemsWithoutSerials.length > 0 && (
-                  <optgroup label="No serials yet">
-                    {itemsWithoutSerials.map((it) => (
-                      <option key={`n${it.id}`} value={it.id}>
-                        {it.itemCode ? `${it.itemCode} — ` : ''}{it.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-                <optgroup label="All items">
-                  {items.map((it) => (
-                    <option key={`a${it.id}`} value={it.id}>
-                      {it.itemCode ? `${it.itemCode} — ` : ''}{it.name}
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
+              <ItemAutocomplete
+                items={items}
+                itemsWithoutSerials={itemsWithoutSerials}
+                value={itemId}
+                onSelect={setItemId}
+              />
             </Field>
             <Field label="Warehouse">
               <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value ? Number(e.target.value) : '')}>
@@ -759,7 +890,7 @@ function GenerateSerialsModal({
                 {warehouses.map((w) => <option key={w.id} value={w.id}>{w.warehouseName}</option>)}
               </select>
             </Field>
-            <Field label="How many units" required>
+            <Field label="Quantity (Units)" required>
               <input type="number" min={1} max={500} value={count}
                 onChange={(e) => setCount(Number(e.target.value))} />
             </Field>
@@ -777,7 +908,7 @@ function GenerateSerialsModal({
 
           {selected && (
             <div className="draft-note" style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
-              <span>Serial pattern for this item:</span>
+              <span>Barcode pattern for this item:</span>
               <code className="mono" style={{ fontWeight: 700, fontSize: 15, letterSpacing: '.12em', background: '#fff', border: '1px solid #e6e7f0', borderRadius: 8, padding: '4px 10px' }}>
                 {serialPatternFor(selected, 1)}
               </code>
@@ -789,9 +920,60 @@ function GenerateSerialsModal({
           )}
         </div>
 
-        <div className="subpanel">
-          <h4>Barcode Generator</h4>
-          <div className="form-grid-2">
+        {/* Two-column layout, same idea as Add Stock: the quantity-driven unit
+            list on the left, sticker size + live label preview on the right. */}
+        <div className="subpanel" style={{ display: 'flex', gap: 20, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+          <div style={{ flex: '1 1 320px', minWidth: 280 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <h4 style={{ margin: 0 }}>Barcodes to Generate</h4>
+              <span className="muted" style={{ fontSize: 12 }}>Updates live as you change the quantity</span>
+            </div>
+
+            {selected ? (
+              <>
+                <div style={{ border: '1px solid #e6e7f0', borderRadius: 10, marginTop: 8, overflow: 'hidden' }}>
+                  <div style={{ display: 'flex', padding: '7px 12px', background: '#f7f8fc', fontSize: 11, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '.04em' }}>
+                    <span style={{ width: 28, flex: '0 0 auto' }}>#</span>
+                    <span style={{ flex: 1 }}>Barcode / Serial No.</span>
+                    <span>Status</span>
+                  </div>
+                  <div className="generated-batch-list" style={{ maxHeight: 260, overflowY: 'auto' }}>
+                    {previewRows.map((serialNo, i) => (
+                      <div
+                        key={serialNo + i}
+                        style={{
+                          display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10,
+                          padding: '7px 12px', borderTop: '1px solid #eef0f7',
+                        }}
+                      >
+                        <span className="muted" style={{ fontSize: 12, width: 28, flex: '0 0 auto' }}>{i + 1}</span>
+                        <span className="mono" style={{ fontWeight: 700, fontSize: 13, flex: 1 }}>{formatSerialNo(serialNo)}</span>
+                        <Pill cls="pill-green">Ready</Pill>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
+                  <div style={{ display: 'flex', gap: 3, flex: 1 }}>
+                    {Array.from({ length: previewSegments }).map((_, i) => (
+                      <span
+                        key={i}
+                        style={{ height: 4, flex: 1, borderRadius: 2, background: i < previewSegments ? '#22c55e' : '#e6e7f0' }}
+                      />
+                    ))}
+                  </div>
+                  <span className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
+                    {safeCount} unit{safeCount === 1 ? '' : 's'} ready to generate
+                  </span>
+                </div>
+              </>
+            ) : (
+              <div className="muted" style={{ fontSize: 13, marginTop: 8 }}>Choose an item above to preview the barcodes.</div>
+            )}
+          </div>
+
+          <div style={{ flex: '0 0 300px', minWidth: 260 }}>
+            <h4 style={{ marginTop: 0 }}>Barcode Preview</h4>
             <Field label="Sticker Size">
               <StickerSizeSelect
                 sizeKey={sz.sizeKey}
@@ -805,27 +987,142 @@ function GenerateSerialsModal({
               <input type="number" min={1} max={50} value={copies}
                 onChange={(e) => setCopies(clamp(1, Number(e.target.value) || 1, 50))} />
             </Field>
-          </div>
 
-          <StickerPreview data={preview} size={sz.size} copies={copies} />
+            <StickerPreview data={preview} size={sz.size} copies={copies} />
 
-          <label className="muted" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, marginTop: 10 }}>
-            <input type="checkbox" checked={printAfter} onChange={(e) => setPrintAfter(e.target.checked)} />
-            Send the stickers to the printer as soon as the serials are created
-          </label>
-          <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>
-            Preview shows unit 01. Each unit receives its own 12-character serial and a matching{' '}
-            {BARCODE_FORMAT} barcode; stickers can be reprinted any time from the register.
+            <label className="muted" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, marginTop: 10 }}>
+              <input type="checkbox" checked={printAfter} onChange={(e) => setPrintAfter(e.target.checked)} />
+              Send the stickers to the printer as soon as the barcodes are created
+            </label>
+            <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>
+              Preview shows unit 01. Each unit gets its own 12-character barcode/serial in {BARCODE_FORMAT} — a
+              details window shows every unit right after generating, and stickers can be reprinted any time
+              from the register.
+            </div>
           </div>
         </div>
 
         <div className="modal-actions">
           <button type="button" className="btn-secondary" onClick={onClose} disabled={saving}>Cancel</button>
           <button type="submit" className="btn-primary" disabled={saving}>
-            {saving ? 'Generating…' : `Generate ${count > 1 ? `${count} serials` : 'serial'}`}
+            {saving ? 'Generating…' : `Generate ${count > 1 ? `${count} barcodes` : 'barcode'}`}
           </button>
         </div>
       </form>
+    </Modal>
+  );
+}
+
+// ===========================================================================
+// GENERATED BATCH MODAL
+//
+// Pops up right after "Generate Barcodes" succeeds. It's the readable
+// receipt for what the backend just created: every unit's serial + barcode,
+// with a live sticker preview for whichever one is selected, so staff can
+// double-check the batch before it leaves the printer (or reprint later from
+// the register — this modal is view-only, nothing here is saved again).
+// ===========================================================================
+function GeneratedBatchModal({
+  rows, size, copies, onClose, onPrintAll, onPrintOne, title = 'Serial Numbers Generated', freshlyGenerated = true,
+}: {
+  rows: SerialRow[];
+  size: { w: number; h: number };
+  copies: number;
+  onClose: () => void;
+  onPrintAll: () => void;
+  onPrintOne: (row: SerialRow) => void;
+  /** "Serial Numbers Generated" after a fresh batch, "Batch Details" when reopened later. */
+  title?: string;
+  /** Swaps the summary banner's wording between "were created" and "were generated together". */
+  freshlyGenerated?: boolean;
+}) {
+  const [activeIdx, setActiveIdx] = useState(0);
+  const active = rows[activeIdx] ?? null;
+  const sticker = useMemo(() => (active ? toSticker(active) : SAMPLE), [active]);
+  const itemName = active?.item?.name ?? rows[0]?.item?.name ?? '';
+
+  return (
+    <Modal
+      title={title}
+      subtitle={`${rows.length} unit${rows.length === 1 ? '' : 's'}${itemName ? ` · ${itemName}` : ''}`}
+      onClose={onClose}
+      wide
+    >
+      <div className="draft-note" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+        <IcCheckCircle width={18} height={18} style={{ flex: '0 0 auto', color: 'inherit' }} />
+        <span>
+          <b>{rows.length}</b> serial number{rows.length === 1 ? '' : 's'} and matching {BARCODE_FORMAT} barcode
+          {rows.length === 1 ? '' : 's'}{' '}
+          {freshlyGenerated
+            ? <>{rows.length === 1 ? 'was' : 'were'} just created at <b>{size.w} × {size.h} mm</b></>
+            : <>from this batch, previewed at <b>{size.w} × {size.h} mm</b></>}
+          . Select a unit below to inspect its label, or print the whole batch.
+        </span>
+      </div>
+
+      <div className="subpanel" style={{ display: 'flex', gap: 22, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+        <div style={{ flex: '0 0 auto' }}>
+          <h4 style={{ marginTop: 0 }}>Label Preview</h4>
+          <StickerPreview
+            data={sticker}
+            size={size}
+            copies={copies}
+            onPrint={active ? () => onPrintOne(active) : undefined}
+            printLabel="Print this sticker"
+          />
+        </div>
+
+        <div style={{ flex: '1 1 280px', minWidth: 260 }}>
+          <h4 style={{ marginTop: 0 }}>Generated Units</h4>
+          <div
+            className="generated-batch-list"
+            style={{ maxHeight: 340, overflowY: 'auto', border: '1px solid #e6e7f0', borderRadius: 10 }}
+          >
+            {rows.map((r, i) => {
+              const st = toSticker(r);
+              return (
+                <div
+                  key={r.id}
+                  onClick={() => setActiveIdx(i)}
+                  className={`row-link${i === activeIdx ? ' on' : ''}`}
+                  style={{
+                    display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10,
+                    padding: '9px 12px', cursor: 'pointer',
+                    borderBottom: i < rows.length - 1 ? '1px solid #eef0f7' : 'none',
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div className="mono" style={{ fontWeight: 700, fontSize: 13 }}>
+                      {formatSerialNo(r.serialNo)}
+                    </div>
+                    <div className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {st.warehouse || 'No warehouse'}{st.warrantyEndDate ? ` · warranty to ${day(st.warrantyEndDate)}` : ''}
+                    </div>
+                  </div>
+                  <Pill cls={STATUS_PILL[r.status] ?? 'pill-blue'}>{statusLabel(r.status)}</Pill>
+                </div>
+              );
+            })}
+          </div>
+          <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>
+            Barcode payload matches the serial number shown for each unit. Every label prints at the same{' '}
+            {size.w} × {size.h} mm size{copies > 1 ? `, ${copies} copies each` : ''}.
+          </div>
+        </div>
+      </div>
+
+      <div className="modal-actions">
+        <button type="button" className="btn-secondary" onClick={onClose}>Close</button>
+        <button
+          type="button"
+          className="btn-primary"
+          onClick={onPrintAll}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}
+        >
+          <IcPrinter width={15} height={15} />
+          Print all {rows.length}{copies > 1 ? ` (${copies}× each)` : ''}
+        </button>
+      </div>
     </Modal>
   );
 }
@@ -1037,6 +1334,17 @@ export default function SerialsPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
+  // Drives the batch-details popup — either the batch "Generate Barcodes"
+  // just created, or an older batch reopened from the register via
+  // "View Batch". Cleared when the user closes it.
+  const [batchModal, setBatchModal] = useState<{
+    rows: SerialRow[];
+    size: { w: number; h: number };
+    copies: number;
+    title: string;
+    fresh: boolean;
+  } | null>(null);
+
   // Studio state — the page-level size selector, reused for bulk printing.
   const sz = useStickerSize();
   const [copies, setCopies] = useState(1);
@@ -1103,6 +1411,24 @@ export default function SerialsPage() {
     [items, serials],
   );
 
+  // A "batch" is every unit created by the same Generate Barcodes submission —
+  // approximated as same item + same warehouse + same creation minute, since
+  // a bulk generate writes all its rows within the same request. Good enough
+  // to power "View Batch" without needing a dedicated batch id from the API.
+  const batchKeyOf = useCallback(
+    (s: SerialRow) => `${s.item?.id ?? '-'}|${s.warehouse?.id ?? '-'}|${(s.createdAt ?? '').slice(0, 16)}`,
+    [],
+  );
+  const batchGroups = useMemo(() => {
+    const map = new Map<string, SerialRow[]>();
+    for (const s of serials) {
+      const k = batchKeyOf(s);
+      const list = map.get(k);
+      if (list) list.push(s); else map.set(k, [s]);
+    }
+    return map;
+  }, [serials, batchKeyOf]);
+
   const detail = useMemo(
     () => (detailId != null ? serials.find((s) => s.id === detailId) ?? null : null),
     [serials, detailId],
@@ -1157,7 +1483,12 @@ export default function SerialsPage() {
   const onGenerated = (made: SerialRow[], size: { w: number; h: number }, n: number, doPrint: boolean) => {
     setNotice(`Generated ${made.length} serial${made.length === 1 ? '' : 's'} with ${BARCODE_FORMAT} barcodes.`);
     refreshAll();
-    if (made.length) setPreviewId(made[0].id);
+    if (made.length) {
+      setPreviewId(made[0].id);
+      // Show the details popup for this batch so staff can review every
+      // unit's serial/barcode before (or after) it goes to the printer.
+      setBatchModal({ rows: made, size, copies: n, title: 'Serial Numbers Generated', fresh: true });
+    }
     if (doPrint && made.length) print(made.map(toSticker), size, n);
   };
 
@@ -1170,7 +1501,7 @@ export default function SerialsPage() {
             <IcPrinter width={16} height={16} />Print {checked.size} sticker{checked.size === 1 ? '' : 's'}
           </button>
         )}
-        <AddButton label="Generate Serials" onClick={() => { setShowGenerate(true); setError(''); setNotice(''); }} />
+        <AddButton label="Generate Barcodes" onClick={() => { setShowGenerate(true); setError(''); setNotice(''); }} />
       </SecHead>
 
       {error && <div className="error">{error}</div>}
@@ -1180,7 +1511,7 @@ export default function SerialsPage() {
         <div className="draft-note" style={{ marginBottom: 12 }}>
           {itemsWithoutSerials.length} item{itemsWithoutSerials.length === 1 ? '' : 's'} in the catalog
           {itemsWithoutSerials.length === 1 ? ' has' : ' have'} no serials yet. Use{' '}
-          <b>Generate Serials</b> to create serial numbers and barcodes for products that arrived without one.
+          <b>Generate Barcodes</b> to create serial numbers and barcodes for products that arrived without one — it only generates labels, it does not add stock.
         </div>
       )}
 
@@ -1254,7 +1585,7 @@ export default function SerialsPage() {
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <SearchBox value={q} onChange={setQ} placeholder="Search serial / barcode / item..." />
-            <button type="button" className="btn-add-stock" onClick={() => setShowGenerate(true)}>+ Generate Serials</button>
+            <button type="button" className="btn-add-stock" onClick={() => setShowGenerate(true)}>+ Generate Barcodes</button>
           </div>
         </div>
 
@@ -1296,8 +1627,33 @@ export default function SerialsPage() {
                       <input type="checkbox" checked={checked.has(s.id)} onChange={() => toggle(s.id)}
                         aria-label={`Select ${s.serialNo}`} />
                     </td>
-                    <td className="doc mono"><b>{formatSerialNo(s.serialNo)}</b>
-                      {s.autoGenerated && <div className="muted">auto</div>}
+                    <td className="doc mono">
+                      <b>{formatSerialNo(s.serialNo)}</b>
+                      {(() => {
+                        const group = batchGroups.get(batchKeyOf(s)) ?? [s];
+                        if (group.length > 1) {
+                          return (
+                            <button
+                              type="button"
+                              className="link-batch muted"
+                              style={{ display: 'block', fontSize: 11, marginTop: 2, background: 'none', border: 0, padding: 0, cursor: 'pointer', textDecoration: 'underline' }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setBatchModal({
+                                  rows: group,
+                                  size: sz.size,
+                                  copies,
+                                  title: 'Batch Details',
+                                  fresh: false,
+                                });
+                              }}
+                            >
+                              View batch ({group.length})
+                            </button>
+                          );
+                        }
+                        return s.autoGenerated ? <div className="muted">auto</div> : null;
+                      })()}
                     </td>
                     <td>
                       <b>{s.item?.name ?? '—'}</b>
@@ -1353,6 +1709,19 @@ export default function SerialsPage() {
           itemsWithoutSerials={itemsWithoutSerials}
           onClose={() => setShowGenerate(false)}
           onGenerated={onGenerated}
+        />
+      )}
+
+      {batchModal && (
+        <GeneratedBatchModal
+          rows={batchModal.rows}
+          size={batchModal.size}
+          copies={batchModal.copies}
+          title={batchModal.title}
+          freshlyGenerated={batchModal.fresh}
+          onClose={() => setBatchModal(null)}
+          onPrintAll={() => print(batchModal.rows.map(toSticker), batchModal.size, batchModal.copies)}
+          onPrintOne={(row) => print([toSticker(row)], batchModal.size, batchModal.copies)}
         />
       )}
 

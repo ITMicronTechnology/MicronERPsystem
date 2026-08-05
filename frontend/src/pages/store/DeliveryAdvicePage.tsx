@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
-import { get, post, put, del } from '../../api/client';
+import { get, post, put } from '../../api/client';
 import { Warehouse } from '../../api/invTypes';
 import { DeliveryAdvice, DeliveryAdviceLine, day, today } from '../../api/storeTypes';
 import { SecHead, SubCard, Field, SearchBox, AddButton, Pill } from '../commercial/ui';
@@ -56,7 +56,6 @@ export default function DeliveryAdvicePage() {
       setFormOpen(false); load();
     } catch (err) { setError(err instanceof Error ? err.message : 'Save failed'); }
   };
-  const remove = async (a: DeliveryAdvice) => { if (!window.confirm(`Delete ${a.adviceNo}?`)) return; try { await del(`/api/store/advices/${a.id}`); load(); } catch (err) { setError(err instanceof Error ? err.message : 'Failed'); } };
 
   const doPrint = (a: DeliveryAdvice) => setPrintDoc(a);
   useEffect(() => { if (!printDoc) return; const t = setTimeout(() => window.print(), 120); return () => clearTimeout(t); }, [printDoc]);
@@ -152,7 +151,6 @@ export default function DeliveryAdvicePage() {
                   <td><div className="inline-actions">
                     <button className="btn btn-primary btn-sm" onClick={() => doPrint(a)} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><IcPrinter width={14} height={14} />Print</button>
                     <button className="btn btn-ghost btn-sm" onClick={() => startEdit(a)}>Edit</button>
-                    <button className="btn btn-danger btn-sm" onClick={() => remove(a)}>Delete</button>
                   </div></td>
                 </tr>
               ))}
