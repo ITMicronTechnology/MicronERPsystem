@@ -1,0 +1,118 @@
+Logistics
+├── Dashboard
+├── Delivery Advice
+├── Deliveries
+├── Available Stock
+├── Customers
+├── Vehicles
+├── Drivers
+├── Delivery Documents
+└── Reports
+
+1. Dashboard
+Deliveries Today
+Pending Deliveries
+Completed Deliveries
+Vehicles Available
+Drivers Available
+Delivery Advice Pending
+
+2. Delivery Advice ⭐ (Main Feature)
+
+This is where the logistics officer prepares products for delivery.
+
+Header
+Delivery Advice No. (Auto)
+Date
+Customer
+Sales Order / Invoice No.
+Delivery Address
+Contact Person
+Driver
+Vehicle
+Delivery Status
+Product Table
+
+
+Product	SKU	Available Qty	Deliver Qty	Unit
+Monitor	MON-001	35	5	PCS
+Keyboard	KEY-002	18	10	PCS
+Mouse	MOU-003	50	20	PCS
+
+The "Available Qty" should come directly from your Stock module.
+
+When the logistics officer selects a product:
+
+Search products from Stock
+Show current stock quantity
+Prevent delivery if stock is insufficient
+Reduce stock automatically after the delivery is confirmed
+
+Buttons:
+
+Save Draft
+Confirm Delivery
+Print Delivery Advice
+Export PDF
+3. Deliveries
+
+Track delivery progress.
+
+Status:
+
+Pending
+Ready
+Dispatched
+Delivered
+Returned
+Cancelled
+
+Each delivery should show:
+
+Delivery Advice Number
+Customer
+Driver
+Vehicle
+Delivery Date
+Status
+
+
+4. Stock
+
+in here ling store stock page without add items section
+
+5. Customers
+Customer List
+Delivery Address
+Contact Person
+Telephone
+Delivery History
+6. Vehicles
+Vehicle Number
+Vehicle Type
+Capacity
+Driver
+Status
+
+
+8. Delivery Documents
+Delivery Advice
+Delivery Note
+Goods Received Note (Return)
+Customer Signature
+Delivery Attachments
+
+9. Reports
+Delivery Report
+Pending Deliveries
+Delivered Items
+Driver Report
+Vehicle Report
+Product Delivery History
+Customer Delivery History
+
+7. my profile
+use other my profile sections structure
+
+
+also in here main goal is supply customers to goods in goods have imports and local purcheses
