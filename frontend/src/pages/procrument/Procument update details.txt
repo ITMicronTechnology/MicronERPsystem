@@ -1,0 +1,5 @@
+in this procurement section need dashboard to pending quotation  also in email and post section quotation and tender   
+
+and also in key customer section need select drop down MT/MTH  and quotation also add customers  and view details  also our reference auto generate   and in items section and price section in mone section also all quotation need to print and need to see quotation status also in this procrument dashboard have stock section in that section show only stock details and stock history 
+
+in here this folder i have uploaded two images quotation 1 nd 2  so use that details and give exact format and stylke for printing quotation also add images section when entering quation as image has and update both backend and frontend

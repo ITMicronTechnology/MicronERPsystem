@@ -1,0 +1,3378 @@
+/* ==========================================================================
+   app.css — the single stylesheet for the Micron ERP frontend
+   ==========================================================================
+
+   This file is the ONE stylesheet for the whole React app. It is the verbatim
+   merge of the seven stylesheets that used to be scattered across src/, in the
+   exact order the bundler used to concatenate them, so the cascade — and
+   therefore the rendered UI — is unchanged. Nothing was restyled, renamed or
+   dropped: only genuine byte-identical duplicates were de-duplicated, and each
+   one is accounted for by a comment at the place it was removed from.
+
+   Import it once (in src/main.tsx) and delete the seven old imports.
+
+   ORDER MATTERS. The section order below is the REAL runtime load order,
+   verified against a production `vite build` of this app, not the order the
+   files appear in the source tree. ES modules are evaluated depth-first in
+   import order, so `import App from './App'` on line 3 of main.tsx pulls in
+   every layout/page stylesheet BEFORE `import './index.css'` on line 4 — which
+   means index.css has always been LAST, not first.
+
+   ------------------------------------------------------------------ CONTENTS
+   00.  @IMPORTS + DESIGN TOKENS
+        00.1  Google Fonts @import (hoisted — @import must precede all rules)
+        00.2  :root design tokens (hoisted out of section 07; safe, because
+              custom properties resolve at computed-value time and no other
+              rule in this file redefines them at :root)
+
+   01.  SIDEBAR NAVIGATION .......................... src/layout/store-nav.css
+        Stock nav group/submenu, chevron, mobile drawer view.
+
+   02.  ADD-STOCK FORM ................... src/pages/store/Addstockpage.css
+        .as-* scoped design system for the Add Stock page.
+
+   03.  DELIVERY ADVICE (PRINT) ..... src/pages/store/DeliveryAdvice .css
+        FULLY DE-DUPLICATED — all 30 of its rules were byte-identical to the
+        delivery-advice block in store.css, which loads later and therefore
+        already won. Kept once in section 06.7; inventory of the removed
+        selectors is in section 03.
+
+   04.  CUSTOMER MANAGEMENT ..................................... src/cm.css
+        Paper-form styling, stage flow rail, stage badges.
+
+   05.  PROCUREMENT / COMMERCIAL ........................ src/commercial.css
+        Phase 3 + 4 shared portal: crumbs, KPI tiles, panels, data tables,
+        pills, record tabs, field grids, totals, donut, quick actions.
+
+   06.  STORE & INVENTORY .................................... src/store.css
+        Phase 8: store KPIs, chips, charts, sticker/barcode, print rules,
+        delivery-advice print document, modals, button system, sticker polish.
+
+   07.  GLOBAL FOUNDATION ..................................... src/index.css
+        Reset, base typography, app shell, sidebar, topbar, shared components
+        (kpi/card/table/badge/btn/form), login, job cards, tabs, responsive.
+        Loads LAST at runtime, so a few of its rules intentionally override
+        earlier sections — see the override notes in sections 06 and 07.
+
+   ---------------------------------------------------------- KNOWN OVERRIDES
+   .mono is defined twice with different declarations: once in section 06.9
+   (store.css), then again in the base-typography block at the top of section
+   07 (index.css). Both are kept, in their original order; index.css loads last
+   so it wins, exactly as it does today. Flagged in place at both sites.
+   ========================================================================== */
+
+
+/* ==========================================================================
+   00. @IMPORTS + DESIGN TOKENS
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   00.1  FONT IMPORTS  (must stay first — CSS drops @import after any rule)
+   -------------------------------------------------------------------------- */
+/* Hoisted from src/pages/store/Addstockpage.css. This is the only @import in
+   the codebase; the app's other font families (Manrope, Inter, JetBrains Mono)
+   come from the <link> tag in index.html, so there is nothing to consolidate
+   it with here. */
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
+
+/* --------------------------------------------------------------------------
+   00.2  :ROOT DESIGN TOKENS
+   Hoisted from src/index.css (section 07), which is the only :root block in
+   the app. Values are byte-identical to the original.
+   -------------------------------------------------------------------------- */
+:root{
+  /* ---- Surfaces & neutrals -------------------------------------------------
+     Near-black sidebar "ink", light grey page canvas, white cards, grey rules.
+     The whole chrome of the app is white + near-black; red is the only hue. */
+  --ink:#141414;          /* sidebar background - near-black */
+  --ink-2:#1F1F1F;        /* sidebar user card background */
+  --bg:#F2F2F2;           /* page background - light gray */
+  --card:#FFFFFF;         /* card/table backgrounds */
+  --line:#E0E0E0;         /* borders, dividers */
+
+  /* ---- Text ramp ----------------------------------------------------------
+     Near-black body text down to a faint grey for placeholders/disabled. */
+  --text:#1A1A1A;         /* main text color */
+  --muted:#6B6B6B;        /* secondary/gray text */
+  --faint:#9B9B9B;        /* faintest text (placeholders, disabled) */
+
+  /* ---- Brand -------------------------------------------------------------
+     RED (--accent #C0142C) is THE primary brand colour of the application.
+     Everything interactive/branded resolves to it: primary buttons, active
+     tabs and nav items, focus rings, links, section rules, chart fills.
+     --accent-dark is its hover/pressed state, --accent-soft its tint. */
+  --accent:#C0142C;       /* PRIMARY BRAND COLOR - red */
+  --accent-dark:#960F22;  /* accent hover state - darker red */
+  --accent-soft:#FBE4E7;  /* accent tint - selected rows, light red backgrounds */
+
+  /* ---- Status badge pairs (bg + fg) -------------------------------------
+     Used ONLY for status badges/pills, never for chrome. Green is the one
+     non-red hue kept, for "completed/success" legibility; the "blue" and
+     "amber" pairs were deliberately de-saturated to grey / muted red-grey so
+     the palette stays red + white + near-black. Names kept for compatibility
+     with the existing .b-* / .pill-* class names. */
+  --amber-bg:#F0E6E6; --amber:#8A4A4A;   /* "Pending" badges - muted red-gray */
+  --green-bg:#E4EFE6; --green:#2F7A45;   /* "Completed"/success badges - kept green for clarity */
+  --blue-bg:#E9E9E9; --blue:#3D3D3D;     /* "In progress" badges - dark gray instead of blue */
+  --red-bg:#FBE4E4; --red:#B3231F;       /* errors, "Delete" buttons, urgent - true red */
+
+  /* ---- Shape & elevation ------------------------------------------------ */
+  --radius:12px;
+  --shadow:0 1px 2px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.06);
+}
+
+
+/* ==========================================================================
+   01. SIDEBAR NAVIGATION
+   Source: src/layout/store-nav.css
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   01.1  STOCK EXPANDABLE NAVIGATION
+   -------------------------------------------------------------------------- */
+/* Only controls the Stock group/submenu. */
+
+/* Stock button should behave like the existing .nav > a */
+.nav .nav-group-btn {
+  width: 56%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 5px 12px;
+
+  font: inherit;
+  color: inherit;
+
+  background: transparent;
+  border: none;
+
+  cursor: pointer;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+/* The group toggle is a <button>, so `.nav a svg` (18px) never reached it and
+   its icon fell back to the SVG's intrinsic size. Match the link icons exactly,
+   so the Stock group sits at the same size as every other nav entry in every
+   portal. */
+.nav .nav-group-btn > svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+/* Stock label takes remaining space */
+.nav-group-btn > span:not(.nav-chevron-wrap) {
+  flex: 1;
+  text-align: left;
+}
+
+/* Chevron */
+.nav-chevron-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  transition: transform .18s ease;
+  opacity: .7;
+}
+
+.nav-chevron-wrap.open {
+  transform: rotate(90deg);
+  opacity: 1;
+}
+
+
+/* --------------------------------------------------------------------------
+   01.2  STOCK SUBMENU
+   -------------------------------------------------------------------------- */
+
+.nav-sub {
+  display: block;
+  max-height: 0;
+  overflow: hidden;
+
+  transition: max-height .2s ease;
+}
+
+.nav-sub.open {
+  max-height: 220px;
+}
+
+
+/* --------------------------------------------------------------------------
+   01.3  SUBMENU LINKS
+   -------------------------------------------------------------------------- */
+
+.nav-sub a {
+  padding-left: 38px;
+  font-size: 13px;
+}
+
+
+/* Bullet */
+.nav-sub-dot {
+  width: 4px;
+  height: 4px;
+
+  border-radius: 50%;
+
+  background: currentColor;
+  opacity: .6;
+
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   01.4  MOBILE VIEW
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 768px) {
+
+  /* Stock button */
+  .nav .nav-group-btn {
+    width: 56%;
+    min-height: 42px;
+
+    display: flex;
+    align-items: center;
+
+    gap: 12px;
+
+    padding: 7px 14px;
+
+    box-sizing: border-box;
+
+    text-align: left;
+  }
+
+  /* Stock text */
+  .nav-group-btn > span:not(.nav-chevron-wrap) {
+    flex: 1;
+    text-align: left;
+  }
+
+  /* Chevron */
+  .nav-chevron-wrap {
+    margin-left: auto;
+
+    width: 18px;
+    height: 18px;
+
+    flex-shrink: 0;
+  }
+
+  /* Stock submenu */
+  .nav-sub {
+    width: 100%;
+
+    max-height: 0;
+
+    overflow: hidden;
+
+    transition: max-height .2s ease;
+  }
+
+  .nav-sub.open {
+    max-height: 220px;
+  }
+
+  /* Mobile submenu links */
+  .nav-sub a {
+    width: 100%;
+    min-height: 38px;
+
+    display: flex;
+    align-items: center;
+
+    padding: 6px 14px 6px 42px;
+
+    box-sizing: border-box;
+
+    font-size: 13px;
+  }
+
+  /* Bullet */
+  .nav-sub-dot {
+    width: 4px;
+    height: 4px;
+
+    flex: 0 0 4px;
+
+    margin-right: 10px;
+  }
+}
+
+
+/* ==========================================================================
+   02. ADD-STOCK FORM
+   Source: src/pages/store/Addstockpage.css
+   ========================================================================== */
+
+/* Add Stock — page-local design tokens (scoped to .as-page, they do NOT leak
+   into the rest of the app).
+   Palette:  canvas #EEF1F6 · surface #FFFFFF · ink #10182B · slate #5B6478
+             border #E1E5EE · blue #1656D9 (primary / scan / pending)
+             red #D6293D (accent) · red #E1483B (danger/duplicate)
+             green #17A768 (success)
+   Type:     Space Grotesk (headings) · Inter (body/UI) · IBM Plex Mono (codes)
+   Signature: barcode-bar rule under every card title, and a die-cut sticker
+              preview with a slow scanner-sweep across the barcode canvas.
+   NOTE: the Google Fonts @import that used to sit here has been hoisted to the
+         very top of this file — CSS requires @import before any rule. */
+
+.as-page {
+  --as-canvas: #EEF1F6;
+  --as-surface: #FFFFFF;
+  --as-ink: #10182B;
+  --as-slate: #5B6478;
+  --as-slate-soft: #8891A3;
+  --as-border: #E1E5EE;
+  --as-border-strong: #CBD2E1;
+
+  /* blue */
+  --as-primary: #e31a13;
+  --as-primary-dark: #0D3EA8;
+  --as-primary-tint: #E8EFFE;
+
+  /* red (accent) */
+  --as-accent: #D6293D;
+  --as-accent-tint: #FBE3E6;
+  --as-accent-dark: #7A1620;
+
+  /* green (success) */
+  --as-success: #17A768;
+  --as-success-tint: #E6F7EF;
+
+  /* red (errors / duplicates) */
+  --as-danger: #E1483B;
+  --as-danger-tint: #FCEAE8;
+
+  /* blue (pending — kept in the RGB family instead of amber) */
+  --as-pending: #e41b0d;
+  --as-pending-tint: #E8EFFE;
+
+  --as-font-display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  --as-font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --as-font-mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+
+  --as-radius-sm: 8px;
+  --as-radius: 12px;
+  --as-radius-lg: 18px;
+  --as-shadow-sm: 0 1px 2px rgba(16, 24, 43, 0.06);
+  --as-shadow: 0 6px 20px -6px rgba(16, 24, 43, 0.14), 0 1px 2px rgba(16, 24, 43, 0.06);
+  --as-shadow-lg: 0 20px 45px -18px rgba(16, 24, 43, 0.32);
+
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 28px;
+
+
+  font-family: var(--as-font-body);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.as-page *,
+.as-page *::before,
+.as-page *::after {
+  box-sizing: border-box;
+}
+
+.as-page ::selection {
+  background: var(--as-primary);
+  color: #fff;
+}
+
+/* --------------------------------------------------------------------------
+   02.1  ALERT
+   -------------------------------------------------------------------------- */
+
+.as-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--as-danger-tint);
+  border: 1px solid #F3C3BD;
+  color: #9A2E24;
+  font-weight: 600;
+  padding: 12px 16px;
+  border-radius: var(--as-radius-sm);
+  margin-bottom: 18px;
+}
+
+.as-alert::before {
+  content: '⚠';
+  font-size: 15px;
+}
+
+/* --------------------------------------------------------------------------
+   02.2  LAYOUT GRIDS
+   -------------------------------------------------------------------------- */
+
+.as-top-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.as-main-grid {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 80px;
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .as-top-grid,
+  .as-main-grid {
+    grid-template-columns: 1fr;
+  }
+  .as-side {
+    position: static !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   02.3  CARDS
+   -------------------------------------------------------------------------- */
+
+.as-card {
+  background: var(--as-surface);
+  border: 1px solid var(--as-border);
+  border-radius: var(--as-radius-lg);
+  box-shadow: var(--as-shadow-sm);
+  padding: 22px 24px 26px;
+}
+
+.as-card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--as-font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--as-ink);
+  margin: 0 0 8px;
+  padding-bottom: 12px;
+  position: relative;
+}
+
+/* Signature device: a thin barcode-bar rule under every card title —
+   ties every panel back to the page's subject without shouting about it. */
+.as-card-title::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--as-ink) 0px, var(--as-ink) 2px,
+    transparent 2px, transparent 4px,
+    var(--as-ink) 4px, var(--as-ink) 5px,
+    transparent 5px, transparent 9px,
+    var(--as-primary) 9px, var(--as-primary) 12px,
+    transparent 12px, transparent 15px
+  );
+  background-size: 15px 3px;
+  opacity: 0.14;
+  border-radius: 2px;
+}
+
+.as-card-title-plain::after {
+  opacity: 0.1;
+}
+
+.as-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  font-size: 13px;
+  background: var(--as-primary-tint);
+  color: var(--as-primary-dark);
+  flex-shrink: 0;
+}
+
+.as-icon-red {
+  background: var(--as-accent-tint);
+  color: var(--as-accent-dark);
+}
+
+/* --------------------------------------------------------------------------
+   02.4  KEY/VALUE FORM FIELDS
+   -------------------------------------------------------------------------- */
+
+.as-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.as-kv label {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--as-slate);
+}
+
+.as-kv-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.as-req {
+  color: var(--as-danger);
+  font-weight: 700;
+}
+
+.as-page input[type='text'],
+.as-page input[type='number'],
+.as-page input[type='date'],
+.as-page input:not([type]),
+.as-page select {
+  width: 100%;
+  padding: 9px 12px;
+  font-family: var(--as-font-body);
+  font-size: 13.5px;
+  color: var(--as-ink);
+  background: var(--as-surface);
+  border: 1.5px solid var(--as-border);
+  border-radius: var(--as-radius-sm);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.as-page input::placeholder {
+  color: var(--as-slate-soft);
+}
+
+.as-page input:hover,
+.as-page select:hover {
+  border-color: var(--as-border-strong);
+}
+
+.as-page input:focus,
+.as-page select:focus,
+.as-page button:focus-visible {
+  border-color: var(--as-primary);
+  box-shadow: 0 0 0 3.5px var(--as-primary-tint);
+}
+
+.as-page select:disabled {
+
+  color: var(--as-slate-soft);
+}
+
+/* --------------------------------------------------------------------------
+   02.5  STOCK INFORMATION / QUANTITY ROW
+   -------------------------------------------------------------------------- */
+
+.as-stock-card {
+  min-height: 100%;
+}
+
+.as-stock-row {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 22px;
+  align-items: end;
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px dashed var(--as-border-strong);
+}
+
+@media (max-width: 640px) {
+  .as-stock-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.as-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.as-field > label {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--as-slate);
+}
+
+.as-checkbox-field {
+  padding-bottom: 2px;
+}
+
+.as-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--as-ink);
+  padding: 9px 12px;
+  
+  border: 1.5px solid var(--as-border);
+  border-radius: var(--as-radius-sm);
+  cursor: pointer;
+}
+
+.as-checkbox input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--as-primary);
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------------------------
+   02.6  SERIAL NUMBERS SECTION
+   -------------------------------------------------------------------------- */
+
+.as-serial-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.as-serial-head h4 {
+  margin: 0 0 3px;
+  font-family: var(--as-font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.as-serial-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.as-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--as-slate);
+  cursor: pointer;
+  user-select: none;
+}
+
+.as-toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.as-toggle-track {
+  position: relative;
+  width: 34px;
+  height: 19px;
+  background: var(--as-border-strong);
+  border-radius: 999px;
+  transition: background 0.18s ease;
+  flex-shrink: 0;
+}
+
+.as-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(16, 24, 43, 0.3);
+  transition: transform 0.18s ease;
+}
+
+.as-toggle input:checked + .as-toggle-track {
+  background: var(--as-primary);
+}
+
+.as-toggle input:checked + .as-toggle-track .as-toggle-thumb {
+  transform: translateX(15px);
+}
+
+.as-toggle input:focus-visible + .as-toggle-track {
+  box-shadow: 0 0 0 3px var(--as-primary-tint);
+}
+
+/* --------------------------------------------------------------------------
+   02.7  BUTTONS
+   -------------------------------------------------------------------------- */
+
+.as-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-family: var(--as-font-body);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 16px;
+  border-radius: var(--as-radius-sm);
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.06s ease;
+  white-space: nowrap;
+}
+
+.as-btn:active {
+  transform: translateY(1px);
+}
+
+.as-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  transform: none;
+}
+
+.as-btn-block {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.as-btn-primary {
+  background: var(--as-primary);
+  border-color: var(--as-primary);
+  color: #fff;
+}
+
+.as-btn-primary:hover:not(:disabled) {
+  background: var(--as-primary-dark);
+  border-color: var(--as-primary-dark);
+}
+
+.as-btn-outline {
+  background: var(--as-surface);
+  border-color: var(--as-border-strong);
+  color: var(--as-ink);
+}
+
+.as-btn-outline:hover:not(:disabled) {
+  border-color: var(--as-primary);
+  color: var(--as-primary-dark);
+  background: var(--as-primary-tint);
+}
+
+.as-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--as-slate);
+  padding: 7px 10px;
+}
+
+.as-btn-ghost:hover:not(:disabled) {
+  background: var(--as-danger-tint);
+  color: #9A2E24;
+}
+
+/* --------------------------------------------------------------------------
+   02.8  SERIAL TABLE
+   -------------------------------------------------------------------------- */
+
+.as-serial-table {
+  border: 1px solid var(--as-border);
+  border-radius: var(--as-radius);
+  overflow: hidden;
+}
+
+.as-serial-table-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 14px;
+
+  border-bottom: 1px solid var(--as-border);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--as-slate);
+}
+
+.as-serial-table-head > span:nth-child(1) { width: 68px; flex-shrink: 0; }
+.as-serial-table-head > span:nth-child(2) { flex: 1; }
+.as-serial-table-head > span:nth-child(3) { width: 168px; flex-shrink: 0; }
+.as-serial-table-head > span:nth-child(4) { width: 118px; flex-shrink: 0; text-align: right; }
+
+.as-serial-table-body {
+  max-height: 460px;
+  overflow-y: auto;
+}
+
+.as-serial-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--as-border);
+  background: var(--as-surface);
+  cursor: pointer;
+  transition: background 0.12s ease;
+  position: relative;
+}
+
+.as-serial-row:last-child {
+  border-bottom: none;
+}
+
+
+
+.as-row-active {
+  background: var(--as-primary-tint) !important;
+}
+
+.as-row-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--as-primary);
+}
+
+.as-row-num {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--as-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+
+
+  border-radius: 50%;
+}
+
+.as-row-check {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  border-radius: 50%;
+  border: 1.5px solid var(--as-border-strong);
+  color: transparent;
+}
+
+.as-row-check-on {
+  background: var(--as-success);
+  border-color: var(--as-success);
+  color: #fff;
+}
+
+.as-serial-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+
+.as-mono {
+  font-family: var(--as-font-mono);
+  letter-spacing: 0.02em;
+}
+
+.as-serial-row > .as-mono.as-muted {
+  width: 168px;
+  flex-shrink: 0;
+  font-size: 12px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-input-error {
+  border-color: var(--as-danger) !important;
+  background: var(--as-danger-tint);
+}
+
+.as-input-error:focus {
+  box-shadow: 0 0 0 3.5px rgba(225, 72, 59, 0.15) !important;
+}
+
+.as-status {
+  width: 118px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.as-status-ok {
+  color: #0F7A4E;
+}
+
+.as-status-error {
+  color: #B5352A;
+}
+
+.as-status-pending {
+  color: var(--as-pending);
+}
+
+/* --------------------------------------------------------------------------
+   02.9  PROGRESS
+   -------------------------------------------------------------------------- */
+
+.as-progress {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.as-progress-segments {
+  display: flex;
+  gap: 3px;
+  flex: 1;
+}
+
+.as-progress-segments span {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--as-border);
+}
+
+.as-progress-segments span.on {
+  background: linear-gradient(90deg, var(--as-primary), var(--as-success));
+}
+
+.as-progress-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--as-slate);
+  white-space: nowrap;
+  font-family: var(--as-font-mono);
+}
+
+/* --------------------------------------------------------------------------
+   02.10  SIDEBAR / BARCODE PREVIEW
+   -------------------------------------------------------------------------- */
+
+.as-side {
+  position: sticky;
+  top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.as-barcode-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 16px 22px;
+  margin-bottom: 16px;
+  background: linear-gradient(180deg, #FCFCFD 0%, #F6F7FA 100%);
+  border: 1.5px dashed var(--as-border-strong);
+  border-radius: var(--as-radius);
+  text-align: center;
+}
+
+.as-barcode-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--as-slate-soft);
+}
+
+.as-barcode-value {
+  font-family: var(--as-font-mono);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--as-ink);
+  letter-spacing: 0.02em;
+}
+
+.as-barcode-canvas {
+  width: 100%;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 10px;
+  background: #fff;
+  border: 1px solid var(--as-border);
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Signature motion: a faint scanner sweep drifting across the barcode
+   canvas — reads as "actively reading a barcode," stays subtle. */
+.as-barcode-canvas::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -30%;
+  width: 30%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(22, 86, 217, 0.09), transparent);
+  animation: as-scan-sweep 4.5s ease-in-out infinite;
+}
+
+@keyframes as-scan-sweep {
+  0% { left: -30%; }
+  50% { left: 100%; }
+  100% { left: 100%; }
+}
+
+.as-barcode-svg svg {
+  display: block;
+  width: 100%;
+  height: 56px;
+}
+
+.as-barcode-caption {
+  font-family: var(--as-font-mono);
+  font-size: 11.5px;
+  color: var(--as-slate);
+  letter-spacing: 0.04em;
+}
+
+.as-muted {
+  color: var(--as-slate-soft);
+  font-size: 12.5px;
+}
+
+.as-error {
+  color: var(--as-danger);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   02.11  ACTION ROW (INLINE, NOT A FIXED BAR)
+   -------------------------------------------------------------------------- */
+
+.as-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.as-footer-draft {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.as-draft-saved {
+  color: var(--as-success);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  animation: as-fade-in 0.15s ease;
+}
+
+@keyframes as-fade-in {
+  from { opacity: 0; transform: translateY(2px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* --------------------------------------------------------------------------
+   02.12  MODAL / LABEL PREVIEW
+   -------------------------------------------------------------------------- */
+
+.as-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(16, 24, 43, 0.5);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 20px;
+}
+
+.as-modal {
+  width: min(420px, 100%);
+  background: var(--as-surface);
+  border-radius: var(--as-radius-lg);
+  box-shadow: var(--as-shadow-lg);
+  overflow: hidden;
+}
+
+.as-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--as-border);
+}
+
+.as-modal-head h3 {
+  margin: 0;
+  font-family: var(--as-font-display);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.as-modal-close {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  color: var(--as-slate);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.as-modal-close:hover {
+  background: var(--as-danger-tint);
+  color: #9A2E24;
+}
+
+.as-modal-body {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Die-cut sticker preview: dashed cut-line, drop shadow, rounded corners —
+   reads as an actual peel-off label rather than a generic card.
+   Order: barcode -> item name -> S/N (tracked only) -> generated serial. */
+.as-preview-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  background: #fff;
+  border: 1.5px dashed var(--as-border-strong);
+  border-radius: 6px;
+  box-shadow: var(--as-shadow);
+  position: relative;
+}
+
+.as-preview-card::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid var(--as-border);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.as-preview-barcode {
+  width: 90%;
+}
+
+.as-preview-barcode svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.as-preview-name {
+  font-family: var(--as-font-display);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--as-ink);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-preview-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.as-preview-sn {
+  font-family: var(--as-font-mono);
+  font-size: 10px;
+  color: var(--as-slate);
+}
+
+.as-preview-sn span {
+  font-weight: 700;
+  color: var(--as-primary-dark);
+  margin-right: 4px;
+}
+
+.as-preview-serial {
+  font-family: var(--as-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--as-ink);
+}
+
+/* --------------------------------------------------------------------------
+   02.13  ACCESSIBILITY
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .as-page * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   02.14  SMALL SCREENS
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 640px) {
+  .as-page {
+    padding: 18px 16px;
+  }
+  .as-card {
+    padding: 18px 16px 20px;
+  }
+  .as-serial-table-head > span:nth-child(3),
+  .as-serial-row > .as-mono.as-muted {
+    display: none;
+  }
+  .as-actions {
+    flex-wrap: wrap;
+  }
+  .as-actions .as-btn {
+    flex: 1;
+  }
+}
+
+
+/* ==========================================================================
+   03. DELIVERY ADVICE (PRINT) — MERGED INTO SECTION 06.7
+   Source: src/pages/store/DeliveryAdvice .css
+   ========================================================================== */
+
+/* Every rule that used to live in src/pages/store/DeliveryAdvice .css is a
+   byte-for-byte duplicate of the "Delivery-advice print document" block in
+   src/store.css. store.css loads LATER, so its copy is the one that has always
+   won the cascade; the earlier copy was dead weight. All 30 rules are therefore
+   kept once, in section 06.7 below, and listed here for traceability:
+
+     .da-doc                                      — merged, see section 06.7
+     .da-letterhead                               — merged, see section 06.7
+     .da-brand                                    — merged, see section 06.7
+     .da-brand img                                — merged, see section 06.7
+     .da-brand-text .name                         — merged, see section 06.7
+     .da-brand-text .sub                          — merged, see section 06.7
+     .da-title-block                              — merged, see section 06.7
+     .da-title-block .title                       — merged, see section 06.7
+     .da-title-block .no                          — merged, see section 06.7
+     .da-title-block .date                        — merged, see section 06.7
+     .da-stamp                                    — merged, see section 06.7
+     .da-meta                                     — merged, see section 06.7
+     .da-meta-col                                 — merged, see section 06.7
+     .da-meta-col:first-child                     — merged, see section 06.7
+     .da-meta-col .row .k                         — merged, see section 06.7
+     .da-meta-col .row .v                         — merged, see section 06.7
+     .da-doc table.items                          — merged, see section 06.7
+     .da-doc table.items thead th                 — merged, see section 06.7
+     .da-doc table.items thead th.num             — merged, see section 06.7
+     .da-doc table.items tbody td                 — merged, see section 06.7
+     .da-doc table.items tbody td.num             — merged, see section 06.7
+     .da-doc table.items tbody tr:last-child td   — merged, see section 06.7
+     .da-doc table.items tfoot td                 — merged, see section 06.7
+     .da-remarks                                  — merged, see section 06.7
+     .da-remarks b                                — merged, see section 06.7
+     .da-sign                                     — merged, see section 06.7
+     .da-sign .box                                — merged, see section 06.7
+     .da-footnote                                 — merged, see section 06.7
+     @media print > @page { margin: 14mm }        — merged, see section 06.7
+     @media print > .da-doc { max-width: 100% }   — merged, see section 06.7
+
+   Original file header, kept for its dependency note:
+
+     Delivery-advice print document — professional letterhead layout.
+     Logo + brand block, title/advice-no/date/status stamp, bordered
+     two-column meta panel, red-header items table with a totals row,
+     remarks callout, three-box signature strip, footer note.
+     Depends on --store-primary being set by the .stock-page token block at
+     the top of section 06; falls back to #DC2626 outside that scope, e.g. a
+     print window. Also depends on the shared print rules in section 06.6
+     (@media print body*{visibility:hidden}, .print-area, .no-print) to
+     isolate this document on the printed page. */
+
+
+/* ==========================================================================
+   04. CUSTOMER MANAGEMENT
+   Source: src/cm.css
+   ========================================================================== */
+
+/* Customer Management — paper-form styling (matches the approved prototype). */
+.nav-label{font-size:10px;letter-spacing:.1em;color:#7A7A7A;padding:14px 12px 6px;font-weight:700}
+.paper-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:2px solid var(--accent)}
+.paper-head h2{font-size:15px;font-weight:800;letter-spacing:.03em;text-transform:uppercase}
+.form-section{padding:14px 20px 4px}
+.form-section-title{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);border-left:4px solid var(--accent);padding-left:8px;margin-bottom:12px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px 16px}
+.grid-3 .full{grid-column:1/-1}
+.yn-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed #EAEAEA;font-size:12.5px}
+.yn-row:last-child{border-bottom:none}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
+.check{display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer}
+.check input{width:15px;height:15px;accent-color:var(--accent)}
+.check-list{display:flex;flex-direction:column}
+.check-list .check{padding:7px 0;border-bottom:1px dashed #EAEAEA}
+.check-list .check:last-child{border-bottom:none}
+.cut-divider{display:flex;align-items:center;gap:12px;padding:6px 20px;color:var(--accent);font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.cut-divider::before,.cut-divider::after{content:"";flex:1;border-top:2px dashed var(--accent-soft)}
+.parts-table td,.parts-table th{padding:8px 12px}
+.parts-table input{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;font-size:12.5px}
+.flow-rail{display:flex;align-items:center;padding:18px 20px;overflow-x:auto}
+.flow-step{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.flow-node{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;font-family:'Manrope';border:2px solid var(--line);background:#fff;color:var(--faint)}
+.flow-step.done .flow-node{background:var(--accent);border-color:var(--accent);color:#fff}
+.flow-step small{font-size:11.5px;font-weight:600;color:var(--muted)}
+.flow-step.done small{color:var(--text)}
+.flow-line{width:60px;height:2px;background:var(--line);margin:0 12px;flex-shrink:0}
+.flow-line.done{background:var(--accent)}
+/* --------------------------------------------------------------------------
+   04.1  STAGE BADGES
+   -------------------------------------------------------------------------- */
+.b-INTAKE{background:var(--gray-bg,#E9E9E9);color:var(--gray,#3D3D3D)}
+.b-DIAGNOSIS{background:var(--amber-bg);color:var(--amber)}
+.b-REPAIR{background:var(--accent-soft);color:var(--accent-dark)}
+.b-READY{background:var(--green-bg);color:var(--green)}
+.b-DELIVERED{background:var(--green-bg);color:var(--green)}
+@media (max-width:900px){.grid-3{grid-template-columns:1fr}.checks{grid-template-columns:1fr}}
+
+
+/* ==========================================================================
+   05. PROCUREMENT / COMMERCIAL
+   Source: src/commercial.css
+   ========================================================================== */
+
+/* PHASE 3 + 4 — Procurement & Sales commercial module.
+   Professional, clean UI matching the uploaded mockups. No emoji.
+   Reuses the shared design tokens from the :root block at the top of this file.
+   FIXED BUILD — see "FIXES" note below for what changed and why. */
+
+/* -----------------------------------------------------------------------
+   FIXES
+
+   1. .row-sel relied on `!important` to beat `.dtable tbody tr:hover`
+      (which is a heavier selector: table.class + tbody + tr + :hover).
+      !important is a dead end the moment you need to override it again
+      later. Replaced with `.dtable tbody tr.row-sel`, a selector that
+      legitimately matches/outweighs the hover rule, so the same result
+      is achieved without !important.
+
+   2. KPI trend indicators (.kpi-tile .delta) were hardcoded to
+      var(--accent) for every value, positive or negative — so a KPI
+      that's trending down would still render in the "good" accent
+      color. The totals strip elsewhere in this same file already has
+      the right pattern (`.totals .t.pos` / `.totals .t.neg`, green vs
+      red) — this just extends that existing pattern to the KPI tiles
+      so a down trend actually reads as a down trend.
+
+   3. Several interactive, cursor:pointer elements (breadcrumb links,
+      record tabs, segmented filter buttons, quick-action cards, the
+      clickable document number in tables) had no :focus-visible state,
+      so keyboard users get no visible focus indicator on them. Added a
+      consistent focus ring matching the rest of the system, plus
+      missing hover/transition on the segmented filter, so all
+      "button-like" elements in this file behave consistently.
+
+   No structural/layout rules were touched — this is fixes + a11y/state
+   polish only, not a redesign.
+   ----------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   05.1  BREADCRUMB
+   -------------------------------------------------------------------------- */
+.crumbs { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); margin-bottom:16px; }
+.crumbs a { color:var(--muted); text-decoration:none; border-radius:4px; }
+.crumbs a:hover { color:var(--accent); }
+.crumbs a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.crumbs .sep { color:var(--faint); }
+.crumbs .here { color:var(--text); font-weight:600; }
+
+/* --------------------------------------------------------------------------
+   05.2  SECTION HEADER (TITLE + ACTIONS)
+   -------------------------------------------------------------------------- */
+.sec-head { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px; flex-wrap:wrap; }
+.sec-head h1 { margin:0; font-size:22px; font-weight:700; color:var(--text); }
+.sec-head .actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+
+/* --------------------------------------------------------------------------
+   05.3  KPI ICON TILES (DASHBOARD)
+   -------------------------------------------------------------------------- */
+.kpi-row { display:grid; grid-template-columns:repeat(4,1fr); gap:18px; margin-bottom:20px; }
+.kpi-tile { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); }
+.kpi-tile .top { display:flex; align-items:flex-start; justify-content:space-between; }
+.kpi-tile .ico { width:52px; height:52px; border-radius:12px; background:var(--accent-soft); color:var(--accent);
+  display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.kpi-tile .ico svg { width:26px; height:26px; }
+.kpi-tile .lbl { font-size:14px; color:var(--muted); font-weight:600; }
+.kpi-tile .val { font-size:34px; font-weight:800; color:var(--text); line-height:1.1; margin:6px 0 4px; }
+/* .delta defaults to the neutral/accent trend color; add .pos / .neg to
+   match direction, same pattern already used by .totals .t.pos/.neg below. */
+.kpi-tile .delta { display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--accent); font-weight:600; }
+.kpi-tile .delta svg { width:15px; height:15px; }
+.kpi-tile .delta.pos { color:var(--green); }
+.kpi-tile .delta.neg { color:var(--red); }
+
+/* --------------------------------------------------------------------------
+   05.4  GENERIC DASHBOARD GRID
+   -------------------------------------------------------------------------- */
+.dash-2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:18px; }
+.dash-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:18px; }
+.panel { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); }
+.panel-head { display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--line); }
+.panel-head h2 { margin:0; font-size:16px; font-weight:700; }
+.panel-head .link { font-size:13px; color:var(--accent); text-decoration:none; font-weight:600; }
+.panel-body { padding:8px 20px 18px; }
+
+/* --------------------------------------------------------------------------
+   05.5  DATA TABLES
+   -------------------------------------------------------------------------- */
+.dtable { width:100%; border-collapse:collapse; font-size:13.5px; }
+.dtable th { text-align:left; padding:12px 14px; color:var(--muted); font-weight:600; font-size:12px;
+  text-transform:uppercase; letter-spacing:.03em; border-bottom:1px solid var(--line); white-space:nowrap; }
+.dtable td { padding:13px 14px; border-bottom:1px solid var(--line); vertical-align:middle; }
+.dtable tr:last-child td { border-bottom:none; }
+.dtable tbody tr:hover { background:#FAFAFA; }
+.dtable .doc { color:var(--accent); font-weight:700; font-family:ui-monospace,monospace; cursor:pointer; border-radius:4px; }
+.dtable .doc:hover { text-decoration:underline; }
+.dtable .doc:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.dtable .muted { color:var(--muted); font-size:12px; }
+.row-click { cursor:pointer; }
+/* was `.row-sel { background:...!important; }` — swapped the !important
+   band-aid for a selector that legitimately outweighs the hover rule above. */
+.dtable tbody tr.row-sel { background:var(--accent-soft); }
+
+/* --------------------------------------------------------------------------
+   05.6  STATUS PILLS
+   -------------------------------------------------------------------------- */
+.pill { display:inline-flex; align-items:center; padding:4px 12px; border-radius:999px; font-size:12px; font-weight:600; white-space:nowrap; }
+.pill-green  { background:var(--green-bg); color:var(--green); }
+.pill-amber  { background:var(--amber-bg); color:var(--amber); }
+.pill-blue   { background:var(--blue-bg);  color:var(--blue); }
+.pill-red    { background:var(--red-bg);   color:var(--red); }
+.pill-soft   { background:var(--accent-soft); color:var(--accent); }
+
+/* --------------------------------------------------------------------------
+   05.7  RECORD TABS (DETAIL FORM)
+   -------------------------------------------------------------------------- */
+.rtabs { display:flex; gap:2px; border-bottom:1px solid var(--line); overflow-x:auto; }
+.rtabs button { appearance:none; background:none; border:none; padding:13px 18px; font-size:14px; font-weight:600;
+  color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap; transition:.12s; }
+.rtabs button:hover { color:var(--text); }
+.rtabs button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.rtabs button.on { color:var(--accent); border-bottom-color:var(--accent); }
+
+/* --------------------------------------------------------------------------
+   05.8  SUB-CARDS (GROUPED FIELDSETS)
+   -------------------------------------------------------------------------- */
+.subcards { display:grid; grid-template-columns:1fr 1fr; gap:18px; padding:20px 0; }
+.subcards.one { grid-template-columns:1fr; }
+.subcard { border:1px solid var(--line); border-radius:10px; padding:18px 18px 6px; }
+.subcard.span2 { grid-column:1 / -1; }
+.subcard > h3 { margin:0 0 16px; font-size:15px; font-weight:700; color:var(--text);
+  display:flex; align-items:center; gap:8px; }
+.subcard > h3 .dot { width:6px; height:16px; border-radius:3px; background:var(--accent); }
+
+/* --------------------------------------------------------------------------
+   05.9  FIELD GRID
+   -------------------------------------------------------------------------- */
+.fgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px 16px; }
+.fgrid.c2 { grid-template-columns:repeat(2,1fr); }
+.fgrid.c1 { grid-template-columns:1fr; }
+.field { display:flex; flex-direction:column; gap:6px; }
+.field.span2 { grid-column:span 2; }
+.field.span3 { grid-column:1 / -1; }
+.field label { font-size:12.5px; font-weight:600; color:var(--text); }
+.field label .req { color:var(--accent); margin-left:2px; }
+.field input, .field select, .field textarea {
+  width:100%; padding:9px 12px; border:1px solid var(--line); border-radius:8px; font-size:13.5px;
+  background:#fff; color:var(--text); font-family:inherit; }
+.field input:focus, .field select:focus, .field textarea:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.field textarea { resize:vertical; min-height:64px; }
+.field .prefixed { display:flex; align-items:stretch; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.field .prefixed:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.field .prefixed .pfx { display:flex; align-items:center; padding:0 11px; background:#F5F5F5; color:var(--muted);
+  font-size:12px; font-weight:600; border-right:1px solid var(--line); }
+.field .prefixed input { border:none; border-radius:0; }
+.field .prefixed input:focus { box-shadow:none; }
+.field .ro { background:#F5F5F5; color:var(--muted); }
+
+/* --------------------------------------------------------------------------
+   05.10  LINE-ITEMS TABLE
+   -------------------------------------------------------------------------- */
+.items-table { width:100%; border-collapse:collapse; font-size:13px; }
+.items-table th { text-align:left; padding:10px 8px; font-size:11.5px; text-transform:uppercase; letter-spacing:.02em;
+  color:var(--muted); font-weight:600; border-bottom:1px solid var(--line); }
+.items-table td { padding:6px; border-bottom:1px solid var(--line); }
+.items-table input, .items-table select { width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:7px; font-size:13px; }
+.items-table input:focus { outline:none; border-color:var(--accent); }
+.items-table .icell { text-align:right; }
+
+/* --------------------------------------------------------------------------
+   05.11  TOTALS STRIP
+   -------------------------------------------------------------------------- */
+.totals { display:flex; gap:26px; justify-content:flex-end; flex-wrap:wrap; padding:14px 4px; font-size:13.5px; }
+.totals .t { display:flex; flex-direction:column; align-items:flex-end; }
+.totals .t span { color:var(--muted); font-size:12px; }
+.totals .t b { font-size:16px; }
+.totals .t.accent b { color:var(--accent-dark); }
+.totals .t.pos b { color:var(--green); }
+.totals .t.neg b { color:var(--red); }
+
+/* --------------------------------------------------------------------------
+   05.12  FORM FOOTER
+   -------------------------------------------------------------------------- */
+.form-foot { display:flex; justify-content:flex-end; gap:10px; padding:16px 0 4px; border-top:1px solid var(--line); margin-top:6px; }
+
+/* --------------------------------------------------------------------------
+   05.13  SEARCH INPUT
+   -------------------------------------------------------------------------- */
+.searchbox { position:relative; }
+.searchbox input { padding:9px 12px 9px 36px; border:1px solid var(--line); border-radius:8px; font-size:13.5px; width:280px; max-width:100%; }
+.searchbox input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.searchbox .ico { position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--faint); pointer-events:none; }
+.searchbox .ico svg { width:16px; height:16px; display:block; }
+
+/* --------------------------------------------------------------------------
+   05.14  UPCOMING DEADLINES
+   -------------------------------------------------------------------------- */
+.deadlines { display:flex; flex-direction:column; }
+.deadline { display:flex; align-items:center; gap:14px; padding:14px 0; border-bottom:1px solid var(--line); }
+.deadline:last-child { border-bottom:none; }
+.deadline .datebox { width:56px; flex-shrink:0; text-align:center; border-radius:9px; overflow:hidden; border:1px solid var(--line); }
+.deadline .datebox .m { background:var(--accent); color:#fff; font-size:10px; font-weight:700; padding:3px 0; letter-spacing:.05em; }
+.deadline .datebox .d { font-size:19px; font-weight:800; padding:2px 0 0; }
+.deadline .datebox .w { font-size:10px; color:var(--muted); padding:0 0 3px; }
+.deadline .meta { flex:1; min-width:0; }
+.deadline .meta .t { font-weight:700; font-size:13.5px; }
+.deadline .meta .o { font-size:12.5px; color:var(--muted); }
+.deadline .meta .c { font-size:12px; color:var(--accent); font-weight:600; margin-top:2px; }
+
+/* --------------------------------------------------------------------------
+   05.15  DONUT
+   -------------------------------------------------------------------------- */
+.donut-wrap { display:flex; align-items:center; gap:22px; padding:8px 0; flex-wrap:wrap; }
+.donut { position:relative; width:150px; height:150px; flex-shrink:0; }
+.donut .center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.donut .center b { font-size:26px; font-weight:800; }
+.donut .center span { font-size:11px; color:var(--muted); }
+.dlegend { display:flex; flex-direction:column; gap:9px; font-size:13px; }
+.dlegend .li { display:flex; align-items:center; gap:9px; }
+.dlegend .sw { width:11px; height:11px; border-radius:3px; flex-shrink:0; }
+.dlegend .li .n { color:var(--muted); margin-left:auto; padding-left:18px; }
+
+/* --------------------------------------------------------------------------
+   05.16  QUICK ACTIONS
+   -------------------------------------------------------------------------- */
+.qactions { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.qaction { display:flex; flex-direction:column; align-items:center; gap:8px; padding:18px 10px; border:1px solid var(--line);
+  border-radius:10px; background:#fff; cursor:pointer; transition:background-color .12s ease, border-color .12s ease, transform .1s ease; color:var(--text); font-size:13px; font-weight:600; }
+.qaction:hover { border-color:var(--accent); background:var(--accent-soft); }
+.qaction:active { transform:translateY(1px); }
+.qaction:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.qaction .ico { width:38px; height:38px; border-radius:10px; background:var(--accent-soft); color:var(--accent);
+  display:flex; align-items:center; justify-content:center; }
+.qaction .ico svg { width:20px; height:20px; }
+
+/* --------------------------------------------------------------------------
+   05.17  LINE CHART
+   -------------------------------------------------------------------------- */
+.linechart { width:100%; }
+.linechart svg { width:100%; height:auto; display:block; }
+
+/* --------------------------------------------------------------------------
+   05.18  MISC
+   -------------------------------------------------------------------------- */
+.empty { color:var(--muted); text-align:center; padding:26px 0; font-size:13.5px; }
+.inline-actions { display:flex; gap:6px; white-space:nowrap; }
+.btn-sm { padding:6px 12px; font-size:12.5px; }
+.seg-filter { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.seg-filter button { appearance:none; border:none; background:#fff; padding:8px 16px; font-size:13px; font-weight:600;
+  color:var(--muted); cursor:pointer; border-right:1px solid var(--line); transition:background-color .12s ease, color .12s ease; }
+.seg-filter button:last-child { border-right:none; }
+.seg-filter button:hover:not(.on) { background:#F7F7F8; color:var(--text); }
+.seg-filter button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.seg-filter button.on { background:var(--accent); color:#fff; }
+
+/* --------------------------------------------------------------------------
+   05.19  TOPBAR USER BLOCK
+   -------------------------------------------------------------------------- */
+.tb-user { display:flex; align-items:center; gap:10px; }
+.tb-user .who { text-align:right; line-height:1.2; }
+.tb-user .who b { font-size:13.5px; display:block; }
+.tb-user .who span { font-size:11.5px; color:var(--muted); }
+
+/* --------------------------------------------------------------------------
+   05.20  RESPONSIVE
+   -------------------------------------------------------------------------- */
+@media (max-width:1100px){
+  .kpi-row { grid-template-columns:1fr 1fr; }
+  .dash-3 { grid-template-columns:1fr; }
+  .subcards { grid-template-columns:1fr; }
+  .fgrid { grid-template-columns:1fr 1fr; }
+}
+@media (max-width:720px){
+  .kpi-row { grid-template-columns:1fr; }
+  .dash-2 { grid-template-columns:1fr; }
+  .fgrid, .fgrid.c2 { grid-template-columns:1fr; }
+  .searchbox input { width:100%; }
+}
+
+/* nav icons in the dark sidebar */
+.nav a svg { width:18px; height:18px; flex-shrink:0; }
+.brand-logo-cart { color:var(--accent); }
+
+
+/* ==========================================================================
+   06. STORE & INVENTORY
+   Source: src/store.css
+   ========================================================================== */
+
+/* PHASE 8 — Store & Inventory module. Builds on the commercial tokens above. */
+
+.stock-page {
+  --store-primary: var(--red, #DC2626);
+  --store-primary-dark: #B91C1C;
+  --store-primary-soft: rgba(220, 38, 38, .08);
+  --store-shadow-sm: 0 2px 6px rgba(220, 38, 38, .22);
+  --store-shadow-md: 0 4px 14px rgba(220, 38, 38, .30);
+  --store-shadow-lg: 0 6px 20px rgba(220, 38, 38, .38);
+}
+
+/* --------------------------------------------------------------------------
+   06.1  KPI TILES: ALLOW 4-PER-ROW WRAPPING TO A TIDY GRID
+   -------------------------------------------------------------------------- */
+.store-kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:20px; }
+@media (max-width:1100px){ .store-kpis { grid-template-columns:repeat(2,1fr); } }
+@media (max-width:600px){ .store-kpis { grid-template-columns:1fr; } }
+
+/* --------------------------------------------------------------------------
+   06.2  COLORED STATUS CHIP (WARRANTY / AGE)
+   -------------------------------------------------------------------------- */
+.chip-dot { display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:600; white-space:nowrap; }
+.chip-dot .dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+.chip-bar { height:6px; border-radius:3px; background:var(--line); overflow:hidden; min-width:60px; }
+.chip-bar > span { display:block; height:100%; }
+
+/* --------------------------------------------------------------------------
+   06.3  STOCK-MOVEMENT BAR CHART (DASHBOARD)
+   -------------------------------------------------------------------------- */
+.movechart { width:100%; }
+.movechart svg { width:100%; height:auto; display:block; }
+.move-legend { display:flex; gap:16px; font-size:12.5px; margin-top:6px; }
+.move-legend .li { display:flex; align-items:center; gap:6px; color:var(--muted); }
+.move-legend .sw { width:11px; height:11px; border-radius:3px; }
+
+/* --------------------------------------------------------------------------
+   06.4  CATEGORY INVENTORY BARS
+   -------------------------------------------------------------------------- */
+.catbars { display:flex; flex-direction:column; gap:12px; padding:4px 0; }
+.catbar .top { display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px; }
+.catbar .top b { font-weight:700; }
+.catbar .track { height:9px; border-radius:5px; background:#F0F0F0; overflow:hidden; }
+.catbar .fill { height:100%; border-radius:5px; background:var(--accent); }
+
+/* --------------------------------------------------------------------------
+   06.5  BARCODE + STICKER (PRINTED / DELIVERY-DOC CONTEXTS)
+   -------------------------------------------------------------------------- */
+.barcode svg { display:block; }
+.sticker { width:300px; border:1px solid #000; border-radius:6px; padding:12px 14px; background:#fff; color:#000;
+  font-family:Arial, Helvetica, sans-serif; }
+.sticker .s-top { display:flex; justify-content:space-between; align-items:flex-start; }
+.sticker .s-brand { font-size:13px; font-weight:800; letter-spacing:.02em; }
+.sticker .s-store { font-size:9px; color:#444; }
+.sticker .s-name { font-size:13px; font-weight:700; margin:6px 0 2px; line-height:1.2; }
+.sticker .s-meta { font-size:9.5px; color:#333; line-height:1.5; }
+.sticker .s-code { display:flex; flex-direction:column; align-items:center; margin-top:8px; }
+.sticker .s-code .num { font-size:12px; font-weight:700; letter-spacing:.18em; margin-top:3px; }
+.sticker-grid { display:grid; grid-template-columns:repeat(auto-fill, 300px); gap:16px; }
+
+/* --------------------------------------------------------------------------
+   06.6  PRINT: ONLY THE PRINT AREA SHOWS ON PAPER
+   -------------------------------------------------------------------------- */
+@media print {
+  body * { visibility:hidden !important; }
+  .print-area, .print-area * { visibility:visible !important; }
+  .print-area { position:absolute; inset:0; padding:16px; }
+  .no-print { display:none !important; }
+}
+
+/* --------------------------------------------------------------------------
+   06.7  DELIVERY-ADVICE PRINT DOCUMENT — PROFESSIONAL LETTERHEAD LAYOUT
+   -------------------------------------------------------------------------- */
+/* Uses the --store-primary tokens defined on .stock-page above so it
+   stays in sync with the rest of the module's palette; falls back to
+   #DC2626 if rendered outside that scope (e.g. a detached print window). */
+
+.da-doc {
+  max-width: 800px;
+  margin: 0 auto;
+  background: #fff;
+  color: #1c1c1c;
+  padding: 26px 30px;
+  font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.da-letterhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 3px solid var(--store-primary, #DC2626);
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+}
+.da-brand { display: flex; align-items: center; gap: 12px; }
+.da-brand img { height: 52px; width: auto; }
+.da-brand-text .name { font-size: 20px; font-weight: 800; letter-spacing: .5px; color: var(--store-primary, #DC2626); line-height: 1.1; }
+.da-brand-text .sub { font-size: 12px; color: #555; margin-top: 2px; }
+
+.da-title-block { text-align: right; }
+.da-title-block .title { font-size: 15px; font-weight: 700; letter-spacing: 1.5px; color: #333; }
+.da-title-block .no { font-size: 17px; font-weight: 800; color: #111; margin-top: 3px; }
+.da-title-block .date { font-size: 12px; color: #666; margin-top: 2px; }
+
+.da-stamp {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 12px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  border: 1px solid;
+}
+
+.da-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+.da-meta-col { padding: 12px 16px; font-size: 12.5px; line-height: 1.7; }
+.da-meta-col:first-child { border-right: 1px solid #ddd; }
+.da-meta-col .row .k { display: inline-block; min-width: 78px; color: #777; font-weight: 600; }
+.da-meta-col .row .v { color: #1c1c1c; }
+
+.da-doc table.items { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+.da-doc table.items thead th {
+  background: var(--store-primary, #DC2626);
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  padding: 8px 10px;
+  text-align: left;
+}
+.da-doc table.items thead th.num { text-align: right; }
+.da-doc table.items tbody td { padding: 7px 10px; font-size: 12.5px; border-bottom: 1px solid #eee; }
+.da-doc table.items tbody td.num { text-align: right; }
+.da-doc table.items tbody tr:last-child td { border-bottom: 1px solid #ccc; }
+.da-doc table.items tfoot td { padding: 8px 10px; font-size: 12.5px; font-weight: 700; border-top: 2px solid #333; }
+
+.da-remarks {
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: #fafafa;
+  border: 1px solid #eee;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.da-remarks b { color: #333; }
+
+.da-sign {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-top: 46px;
+}
+.da-sign .box { border-top: 1px solid #333; padding-top: 6px; font-size: 11.5px; color: #555; }
+
+.da-footnote {
+  margin-top: 30px;
+  padding-top: 10px;
+  border-top: 1px solid #eee;
+  font-size: 10.5px;
+  color: #999;
+  text-align: center;
+}
+
+@media print {
+  @page { margin: 14mm; }
+  .da-doc { max-width: 100%; }
+}
+
+/* --------------------------------------------------------------------------
+   06.8  STOCK PAGE MODALS — ADD STOCK / PRODUCT DETAILS (VIEW + EDIT)
+   -------------------------------------------------------------------------- */
+
+.modal-overlay {
+  position:fixed; inset:0; z-index:1000;
+  background:rgba(15,15,15,.45);
+  backdrop-filter:blur(2px);
+  display:flex; align-items:center; justify-content:center;
+  padding:20px;
+  animation:store-fade-in .12s ease-out;
+}
+.modal-panel {
+  position:relative;
+  width:480px; max-width:100%; max-height:88vh; overflow-y:auto;
+  background:#fff; border-radius:12px;
+  box-shadow:0 20px 60px rgba(0,0,0,.25);
+  animation:store-panel-in .16s ease-out;
+}
+.modal-panel.wide { width:720px; }
+.modal-head {
+  display:flex; justify-content:space-between; align-items:flex-start;
+  padding:18px 22px; border-bottom:1px solid var(--line);
+  position:sticky; top:0; z-index:2; border-radius:12px 12px 0 0;
+  background:linear-gradient(135deg,#F7F8FA 0%,#FFFFFF 62%);
+}
+.modal-head h3 { margin:0; font-size:16.5px; font-weight:750; letter-spacing:-.01em; }
+.modal-body { padding:18px 22px 20px; }
+
+/* A soft light drifting corner to corner. Used ONLY by the customer profile
+   card (.idcard) — every other pop-up keeps the plain drop shadow.
+   Drawn as a box-shadow, not a ::before: the card is overflow:hidden, which
+   would clip a pseudo element. An element's own shadow never is. */
+@keyframes panel-glow {
+  0%   { box-shadow:0 20px 60px rgba(0,0,0,.25),
+                   -14px -14px 34px -6px rgba(192,20,44,.45),
+                    14px  14px 34px -6px rgba(192,20,44,.10); }
+  25%  { box-shadow:0 20px 60px rgba(0,0,0,.25),
+                    14px -14px 34px -6px rgba(192,20,44,.45),
+                   -14px  14px 34px -6px rgba(192,20,44,.10); }
+  50%  { box-shadow:0 20px 60px rgba(0,0,0,.25),
+                    14px  14px 34px -6px rgba(192,20,44,.45),
+                   -14px -14px 34px -6px rgba(192,20,44,.10); }
+  75%  { box-shadow:0 20px 60px rgba(0,0,0,.25),
+                   -14px  14px 34px -6px rgba(192,20,44,.45),
+                    14px -14px 34px -6px rgba(192,20,44,.10); }
+  100% { box-shadow:0 20px 60px rgba(0,0,0,.25),
+                   -14px -14px 34px -6px rgba(192,20,44,.45),
+                    14px  14px 34px -6px rgba(192,20,44,.10); }
+}
+/* Anyone who asked for less motion gets a still, even glow. */
+@media (prefers-reduced-motion: reduce) {
+  .modal-panel.idcard {
+    animation:store-panel-in .16s ease-out;
+    box-shadow:0 20px 60px rgba(0,0,0,.25), 0 0 34px -6px rgba(192,20,44,.35);
+  }
+}
+
+@keyframes store-fade-in { from { opacity:0; } to { opacity:1; } }
+@keyframes store-panel-in { from { opacity:0; transform:translateY(6px) scale(.98); } to { opacity:1; transform:none; } }
+
+.modal-close {
+  width:32px; height:32px; padding:0; margin:0;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:none; border:none; box-shadow:none;
+  font-size:16px; line-height:1; border-radius:8px;
+  cursor:pointer; color:var(--muted);
+}
+.modal-close:hover { color:#111; background:#F2F2F2; }
+.modal-close:active { background:#E9E9EA; }
+
+.dtable tr.row-link { cursor:pointer; }
+.dtable tr.row-link:hover { background:#FAFAFA; }
+.dtable tr.row-link.on { background:var(--store-primary-soft, rgba(220,38,38,.08)); }
+
+.form-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:0 16px; }
+@media (max-width:560px){ .form-grid-2 { grid-template-columns:1fr; } }
+
+.stock-page .field { margin-bottom:12px; }
+.stock-page .field > label {
+  display:block; font-size:12px; font-weight:600; margin-bottom:4px; color:var(--muted);
+}
+.stock-page .field input,
+.stock-page .field select,
+.stock-page .field textarea {
+  width:100%; padding:8px 10px; border-radius:8px;
+  border:1px solid var(--line); background:#fff; color:#111;
+  font-size:13.5px; font-family:inherit;
+  transition:border-color .12s ease, box-shadow .12s ease;
+}
+.stock-page .field textarea { min-height:60px; resize:vertical; }
+.stock-page .field input:focus,
+.stock-page .field select:focus,
+.stock-page .field textarea:focus {
+  outline:none; border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(var(--accent-rgb, 37,99,235), .15);
+}
+.field-row-2 { display:flex; gap:6px; }
+.field-row-2 input { width:100%; }
+.field-static { font-size:13.5px; color:#222; padding:8px 0; }
+
+.modal-actions {
+  display:flex; justify-content:flex-end; gap:8px;
+  margin-top:20px; padding-top:16px; border-top:1px solid var(--line);
+}
+
+.wh-stock-table { margin-top:6px; }
+
+/* --------------------------------------------------------------------------
+   06.9  CATEGORY TABS, SERIAL/BARCODE FIELDS, STICKER PREVIEW & PRINT
+   -------------------------------------------------------------------------- */
+
+.category-tabs {
+  display:flex; gap:8px; flex-wrap:wrap; padding:10px 4px;
+}
+.chip-tab {
+  padding:7px 14px; border-radius:999px; border:1px solid var(--line);
+  background:#fff; color:var(--muted); font-size:12.5px; font-weight:600;
+  cursor:pointer; white-space:nowrap;
+  transition:background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.chip-tab:hover { border-color:var(--store-primary); color:var(--store-primary); }
+.chip-tab.on {
+  background:var(--store-primary); border-color:var(--store-primary);
+  box-shadow:var(--store-shadow-sm); color:#fff;
+}
+.chip-tab.on:hover { color:#fff; }
+
+.serial-input-row { display:flex; gap:6px; }
+.serial-input-row input { flex:1; }
+.serial-input-row input.mono { background:#FAFAFA; letter-spacing:.03em; }
+.serial-input-row input.mono:focus { background:#fff; }
+.serial-input-row button {
+  padding:0 12px; border-radius:8px; border:1px solid var(--line);
+  background:#fff; font-size:12.5px; font-weight:600; cursor:pointer; white-space:nowrap;
+  transition:border-color .12s ease, color .12s ease, background .12s ease;
+}
+.serial-input-row button:hover:not(:disabled) {
+  border-color:var(--store-primary); color:var(--store-primary); background:var(--store-primary-soft);
+}
+/* OVERRIDE: this bare `.mono` is beaten at runtime by the identical-specificity
+   `.mono` in the base-typography block at the top of section 07 (index.css),
+   which loads later. Kept in place because that is the live cascade today.
+   Only `.serial-input-row input.mono` and `.dtable td.serial-cell` (higher
+   specificity) actually apply Courier New. */
+.mono { font-family:'Courier New', Consolas, monospace; }
+
+.dtable td.serial-cell { font-family:'Courier New', Consolas, monospace; font-size:12px; color:#444; letter-spacing:.02em; }
+
+.sticker-size-select select { width:100%; }
+.sticker-size-select .custom-dims { display:flex; gap:6px; margin-top:8px; }
+.sticker-size-select .custom-dims input { width:100%; }
+
+/* --------------------------------------------------------------------------
+   06.10  BUTTON SYSTEM
+   -------------------------------------------------------------------------- */
+/* Button system — scoped with :where(.stock-page) so this catch-all
+   reset carries ZERO specificity. Every variant below (.chip-tab,
+   .mode-toggle button, .serial-input-row button, .btn-print, .btn-*)
+   wins over it automatically, regardless of source order. */
+
+:where(.stock-page) button {
+  font-family:inherit; cursor:pointer; border-radius:8px; font-size:13px; font-weight:600;
+  padding:8px 14px; border:1px solid var(--line); background:#fff; color:#333;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; line-height:1;
+  transition:background-color .15s ease, border-color .15s ease, color .15s ease, transform .1s ease, box-shadow .15s ease;
+}
+:where(.stock-page) button:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
+:where(.stock-page) button:active:not(:disabled) { transform:translateY(1px); }
+:where(.stock-page) button:disabled { opacity:.5; cursor:not-allowed; }
+:where(.stock-page) button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+:where(.stock-page) button svg { flex-shrink:0; }
+
+.stock-page .btn-primary {
+  background:var(--store-primary); border-color:var(--store-primary); color:#fff;
+  box-shadow:var(--store-shadow-sm);
+}
+.stock-page .btn-primary:hover:not(:disabled) { color:#fff; filter:brightness(1.08); box-shadow:var(--store-shadow-md); border-color:var(--store-primary); }
+
+.stock-page .btn-secondary { background:#fff; border-color:var(--line); color:#444; }
+.stock-page .btn-secondary:hover:not(:disabled) { background:#F7F7F8; border-color:#ccc; color:#111; }
+
+.stock-page .btn-ghost { background:transparent; border-color:transparent; color:var(--store-primary); }
+.stock-page .btn-ghost:hover:not(:disabled) { background:var(--store-primary-soft); }
+
+.stock-page .btn-lg { padding:10px 20px; font-size:13.5px; border-radius:9px; }
+.stock-page .btn-sm { padding:6px 10px; font-size:12px; border-radius:7px; }
+
+.stock-page .btn-icon {
+  width:32px; height:32px; padding:0; border-radius:8px;
+}
+.stock-page .btn-icon svg { width:16px; height:16px; }
+
+.stock-page .btn-add-stock {
+  background:linear-gradient(135deg, var(--store-primary), var(--store-primary-dark));
+  border:none; color:#fff; padding:10px 18px; border-radius:10px;
+  font-size:13.5px; font-weight:700; box-shadow:var(--store-shadow-md);
+}
+.stock-page .btn-add-stock:hover:not(:disabled) { color:#fff; transform:translateY(-1px); box-shadow:var(--store-shadow-lg); }
+.stock-page .btn-add-stock:active:not(:disabled) { transform:translateY(0); }
+
+.mode-toggle { display:inline-flex; background:#F1F2F5; border-radius:10px; padding:4px; gap:2px; }
+.mode-toggle button {
+  border:none; background:transparent; box-shadow:none; color:var(--muted);
+  padding:8px 18px; border-radius:7px; font-size:13px; font-weight:600;
+}
+.mode-toggle button:hover:not(.on) { color:#111; background:rgba(0,0,0,.03); }
+.mode-toggle button.on { background:#fff; color:var(--store-primary); box-shadow:0 1px 4px rgba(0,0,0,.14); }
+
+.sticker-preview-meta .btn-print {
+  background:var(--store-primary); border:1px solid var(--store-primary); color:#fff;
+  border-radius:8px; padding:8px 16px; font-size:12.5px; font-weight:700;
+  box-shadow:var(--store-shadow-sm);
+}
+.sticker-preview-meta .btn-print:disabled { background:#E5E5E5; border-color:#E5E5E5; color:#999; box-shadow:none; }
+.sticker-preview-meta .btn-print:not(:disabled):hover { filter:brightness(1.08); color:#fff; box-shadow:var(--store-shadow-md); }
+
+/* --------------------------------------------------------------------------
+   06.11  STICKER SECTION POLISH
+   -------------------------------------------------------------------------- */
+
+.subpanel {
+  background:linear-gradient(180deg, #FAFAFA 0%, #F5F5F6 100%);
+  border:1px solid var(--line); border-radius:10px;
+  padding:16px 18px; margin-top:18px;
+}
+.subpanel h4 {
+  margin:0 0 12px; font-size:13px; font-weight:700; color:#111;
+  display:flex; align-items:center; gap:8px; text-transform:uppercase; letter-spacing:.04em;
+}
+.subpanel h4::before {
+  content:''; width:6px; height:6px; border-radius:50%; background:var(--store-primary); flex-shrink:0;
+}
+
+.sticker-preview-card {
+  position:relative;
+  background:
+    repeating-linear-gradient(45deg, rgba(0,0,0,.015) 0 2px, transparent 2px 8px),
+    #fff;
+  border:1.5px dashed #C9CBD1; border-radius:10px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:5px; padding:10px; margin:12px 0 8px; overflow:hidden;
+  box-shadow:0 1px 2px rgba(0,0,0,.04), inset 0 0 0 1px #fff;
+}
+.sticker-preview-card::before {
+  content:'PREVIEW'; position:absolute; top:6px; left:6px;
+  font-size:8px; font-weight:800; letter-spacing:.08em; color:#fff;
+  background:#9AA0AC; padding:2px 6px; border-radius:4px; line-height:1.4;
+}
+.sticker-preview-card .sp-name {
+  font-weight:700; text-align:center; line-height:1.15; color:#111;
+  max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.sticker-preview-card .sp-serial { font-family:'Courier New', Consolas, monospace; color:#222; }
+.sticker-preview-card .sp-code { color:#666; }
+
+.barcode-wrap {
+  display:flex; justify-content:center; align-items:center; width:100%;
+  background:#fff; border-radius:5px; padding:4px 8px;
+}
+.barcode-wrap svg { max-width:100%; height:auto; display:block; }
+
+.sticker-preview-meta {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  flex-wrap:wrap; margin-top:4px; padding-top:10px; border-top:1px dashed var(--line);
+}
+.sticker-preview-meta .muted { font-size:12px; color:var(--muted); }
+
+/* --------------------------------------------------------------------------
+   06.12  GENERATED-BATCH LIST ROWS (GENERATE BARCODES PREVIEW + BATCH MODAL)
+   -------------------------------------------------------------------------- */
+.generated-batch-list { background:#fff; }
+
+/* --------------------------------------------------------------------------
+   06.13  ERROR / NOTICE BANNERS
+   -------------------------------------------------------------------------- */
+.stock-page .error {
+  background:#FEF2F2; border:1px solid #FCA5A5; color:#991B1B;
+  border-radius:8px; padding:10px 14px; font-size:13px; margin-bottom:14px;
+}
+.stock-page .draft-note {
+  background:var(--store-primary-soft); border:1px solid rgba(220,38,38,.18); color:#7F1D1D;
+  border-radius:8px; padding:10px 14px; font-size:13px;
+}
+
+/* --------------------------------------------------------------------------
+   06.13a  RETURNS WORKSPACE: STAGE FILTER & CLEARABLE SEARCH
+   -------------------------------------------------------------------------- */
+.stage-filter {
+  height:38px; padding:0 10px; border:1px solid var(--line); border-radius:8px;
+  background:#fff; font-size:13px; font-weight:600; color:var(--text);
+  cursor:pointer; min-width:170px;
+}
+.stage-filter:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+
+/* Extra right padding keeps the typed text clear of the clear button. */
+.searchbox.clearable input { padding-right:34px; }
+.searchbox .clear-search {
+  position:absolute; right:8px; top:50%; transform:translateY(-50%);
+  display:inline-flex; align-items:center; justify-content:center;
+  width:20px; height:20px; padding:0; border:none; border-radius:50%;
+  background:transparent; color:var(--muted); cursor:pointer;
+}
+.searchbox .clear-search:hover { background:var(--line); color:var(--text); }
+.searchbox .clear-search:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+
+/* --------------------------------------------------------------------------
+   06.13b  STOCK PAGE: WIDE LAYOUT, FILTER TOOLBAR & EXPORT MENU
+   The stock table carries nine columns, so `.stock-wide` lets the page use the
+   full shell width and the table scrolls horizontally under a sticky header
+   instead of squeezing the warehouse chips into a column two words wide.
+   -------------------------------------------------------------------------- */
+.stock-wide { width:100%; max-width:none; }
+
+.stock-toolbar {
+  display:flex; align-items:flex-end; justify-content:flex-start;
+  flex-wrap:wrap; gap:14px; row-gap:12px;
+}
+.stock-toolbar .seg-filter { align-self:center; }
+
+.stock-filters { display:flex; align-items:flex-end; flex-wrap:wrap; gap:12px; flex:1; }
+.stock-filters .filter-field { display:flex; flex-direction:column; gap:5px; min-width:150px; }
+.stock-filters .filter-field.grow { flex:1; min-width:230px; }
+.stock-filters .filter-field > select {
+  height:38px; padding:0 10px; border:1px solid var(--line); border-radius:8px;
+  background:#fff; font-size:13px; font-weight:600; color:var(--text); cursor:pointer;
+}
+.stock-filters .filter-field > select:focus {
+  outline:none; border-color:var(--store-primary); box-shadow:0 0 0 3px var(--store-primary-soft);
+}
+.stock-filters .filter-field .searchbox { width:100%; }
+.stock-filters .filter-actions { display:flex; align-items:center; gap:8px; margin-left:auto; }
+.stock-filters .filter-actions .btn:disabled { opacity:.5; cursor:not-allowed; }
+
+/* Export split-button + its pop-over menu. The backdrop is what closes the
+   menu on an outside click, so it sits under the panel but over everything
+   else on the page. */
+.export-menu { position:relative; }
+.export-menu .caret { font-size:10px; opacity:.8; }
+.export-backdrop { position:fixed; inset:0; z-index:40; }
+.export-pop {
+  position:absolute; right:0; top:calc(100% + 6px); z-index:41;
+  min-width:290px; background:#fff; border:1px solid var(--line);
+  border-radius:10px; box-shadow:0 12px 30px rgba(15,23,42,.16); overflow:hidden;
+}
+.export-pop button {
+  display:flex; flex-direction:column; gap:2px; width:100%; text-align:left;
+  padding:11px 14px; border:none; border-bottom:1px solid var(--line);
+  background:#fff; cursor:pointer;
+}
+.export-pop button:last-child { border-bottom:none; }
+.export-pop button:hover:not(:disabled) { background:var(--store-primary-soft); }
+.export-pop button:disabled { opacity:.45; cursor:not-allowed; }
+.export-pop b { font-size:13px; font-weight:700; color:var(--text); }
+.export-pop small { font-size:11.5px; color:var(--muted); }
+
+.stock-result-line {
+  padding:10px 20px; border-bottom:1px solid var(--line);
+  font-size:12.5px; color:var(--text); background:#FCFCFD;
+}
+.stock-result-line .muted { color:var(--muted); }
+
+.stock-table-wrap { overflow-x:auto; padding-top:0; }
+.stock-table { min-width:1180px; }
+.stock-table thead th {
+  position:sticky; top:0; z-index:2; background:#F8F9FB;
+  border-bottom:1px solid var(--line); white-space:nowrap;
+}
+.stock-table tbody td { white-space:nowrap; }
+.stock-table tbody td:nth-child(2) { white-space:normal; min-width:220px; }
+.stock-table tbody td:last-child { white-space:normal; min-width:200px; }
+.stock-table tbody tr:nth-child(even) { background:#FCFCFD; }
+.stock-table tbody tr:nth-child(even):hover { background:#F5F6F8; }
+
+@media (max-width:900px){
+  .stock-filters .filter-actions { margin-left:0; width:100%; }
+  .stock-filters .filter-field, .stock-filters .filter-field.grow { min-width:100%; }
+}
+
+/* --------------------------------------------------------------------------
+   06.14  RESPONSIVE
+   -------------------------------------------------------------------------- */
+@media (max-width:720px){
+  .modal-panel { width:100%; }
+  .sticker-preview-meta { justify-content:center; text-align:center; }
+}
+
+
+/* ==========================================================================
+   07. GLOBAL FOUNDATION (loads LAST at runtime)
+   Source: src/index.css
+   ========================================================================== */
+
+/* NOTE: :root{...} was hoisted from the top of this file to section 00.2. */
+
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+h1,h2,h3,.kpi-value{font-family:'Manrope',sans-serif}
+/* OVERRIDE: same selector as `.mono` in section 06.9 (store.css) but different
+   declarations. index.css loads last, so THIS rule wins — bare `.mono` renders in
+   JetBrains Mono at 12px/600, not Courier New. Both kept, original order preserved. */
+.mono{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+input,select,textarea{font-family:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* --------------------------------------------------------------------------
+   07.1  LAYOUT
+   -------------------------------------------------------------------------- */
+.shell{display:flex;min-height:100vh}
+.sidebar{width:236px;background:var(--ink);color:#B9C2CE;display:flex;flex-direction:column;padding:20px 12px;position:sticky;top:0;height:100vh;overflow-y:auto;flex-shrink:0}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 10px 8px}
+.brand-mark{width:34px;height:34px;border-radius:9px;background:var(--text);color:#fff;display:grid;place-items:center;font-weight:800;font-size:16px;font-family:'Manrope'}
+.brand-name{color:#fff;font-weight:700;font-size:16px;line-height:1.1;font-family:'Manrope'}
+.brand-sub{font-size:8px;color:#7B8794;letter-spacing:.04em}
+.brand-logo{width:34px;height:34px;border-radius:6px;object-fit:cover}
+.portal-tag{margin:0 10px 18px;background:rgba(179,49,43,.25);color:#F1A7A3;font-size:10px;font-weight:700;letter-spacing:.08em;border-radius:6px;padding:4px 8px;width:fit-content}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:8px;color:#B9C2CE;font-size:13px;font-weight:500;text-decoration:none;border-left:3px solid transparent}
+.nav a:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav a.active{background:rgba(192,20,44,.22);color:#fff;border-left-color:var(--accent);font-weight:600}
+
+/* --------------------------------------------------------------------------
+   07.2  COLLAPSIBLE SIDEBAR GROUPS
+   -------------------------------------------------------------------------- */
+.nav-group{display:flex;flex-direction:column}
+.nav-group-head{display:flex;align-items:center;justify-content:space-between;width:100%;
+  padding:12px 12px 6px;font-size:10.5px;font-weight:700;letter-spacing:.09em;
+  color:#8A8A8A;background:none;border:none;cursor:pointer;text-align:left;font-family:inherit}
+.nav-group-head:hover{color:#fff}
+.nav-caret{font-size:10px;transition:transform .15s ease}
+.nav-group.open .nav-caret{transform:rotate(90deg)}
+.nav-group-body{display:none;flex-direction:column;gap:2px}
+.nav-group.open .nav-group-body{display:flex}
+.sidebar-user{margin-top:auto;background:var(--ink-2);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:10px}
+.sidebar-user .row{display:flex;align-items:center;gap:10px}
+.avatar{width:34px;height:34px;border-radius:50%;background:#2757A8;color:#fff;display:grid;place-items:center;font-weight:700;font-size:12px;flex-shrink:0}
+.sidebar-user b{color:#fff;font-size:12px;display:block}
+.sidebar-user span{font-size:10px;color:#7B8794}
+.logout-btn{width:100%;padding:8px;border-radius:8px;background:rgba(179,49,43,.18);color:#F1A7A3;font-size:12px;font-weight:700}
+.logout-btn:hover{background:rgba(179,49,43,.32);color:#fff}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{background:var(--card);border-bottom:1px solid var(--line);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;position:sticky;top:0;z-index:20}
+.topbar h1{font-size:18px;font-weight:700}
+.topbar .sub{font-size:12px;color:var(--muted);margin-top:2px}
+.content{padding:24px 28px;display:flex;flex-direction:column;gap:20px}
+
+/* --------------------------------------------------------------------------
+   07.3  COMPONENTS
+   -------------------------------------------------------------------------- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.cards-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.kpi-label{font-size:12px;color:var(--muted);font-weight:500}
+.kpi-value{font-size:28px;font-weight:800;margin:6px 0 4px}
+.kpi-delta{font-size:11.5px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.card-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;gap:12px}
+.card-head h2{font-size:15px;font-weight:700}
+.pad{padding:0 20px 20px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:10.5px;letter-spacing:.07em;color:var(--muted);font-weight:600;padding:10px 20px;background:#F8FAFB;border-top:1px solid var(--line);border-bottom:1px solid var(--line);text-transform:uppercase}
+td{padding:12px 20px;border-bottom:1px solid #F0F2F5;font-size:12.5px;vertical-align:middle}
+tbody tr:hover{background:#FAFBFC}
+tbody tr.sel{background:var(--accent-soft)}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:600;white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-PENDING{background:var(--amber-bg);color:var(--amber)}
+.b-COMPLETED{background:var(--green-bg);color:var(--green)}
+.b-IN_PROGRESS{background:var(--blue-bg);color:var(--blue)}
+.b-red{background:var(--red-bg);color:var(--red)}
+.chip{display:inline-block;padding:3px 9px;border-radius:6px;background:#EEF1F4;color:#4B5663;font-size:11px;font-weight:600}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:8px;font-size:12.5px;font-weight:600;transition:background .15s}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-dark)}
+.btn-primary:disabled{opacity:.55;cursor:not-allowed}
+.btn-ghost{background:var(--bg);color:var(--text);border:1px solid var(--line)}
+.btn-ghost:hover{background:#EAEEF1}
+.btn-danger{background:var(--red-bg);color:var(--red)}
+.f-input label{display:block;font-size:11.5px;font-weight:600;margin-bottom:5px}
+/* A quiet explanation under a field — not an error, just context. */
+.f-note{display:block;margin-top:6px;font-size:11px;line-height:1.4;color:var(--muted)}
+.f-input input,.f-input select,.f-input textarea{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:#fff;color:var(--text);resize:vertical}
+.f-input input:focus,.f-input select:focus,.f-input textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(192,20,44,.12)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+.grid-2 .full{grid-column:1/-1}
+.error{background:var(--red-bg);color:var(--red);padding:10px 14px;border-radius:8px;font-size:12.5px;font-weight:600}
+.ok{background:var(--green-bg);color:var(--green);padding:10px 14px;border-radius:8px;font-size:12.5px;font-weight:600}
+
+/* --------------------------------------------------------------------------
+   07.3e  LOGISTICS DASHBOARD
+   A page header that carries the period filter, stat tiles with the icon
+   beside the number rather than floating opposite it, and the monthly chart
+   lifted out of inline styles.
+   -------------------------------------------------------------------------- */
+.dash-bar {
+  display:flex; align-items:center; justify-content:space-between;
+  gap:14px; flex-wrap:wrap; margin-bottom:18px;
+}
+.dash-bar h2 { margin:0; font-size:17px; font-weight:750; letter-spacing:-.01em; }
+.dash-bar p { margin:2px 0 0; font-size:12px; font-weight:600; color:var(--muted); }
+
+/* ---- stat tiles ---- */
+.stat-row { gap:14px; }
+.stat {
+  display:flex; align-items:flex-start; gap:13px;
+  background:var(--card); border:1px solid var(--line); border-radius:14px;
+  padding:16px 17px; box-shadow:0 1px 2px rgba(16,24,40,.04);
+  transition:box-shadow .16s ease, transform .16s ease, border-color .16s ease;
+}
+.stat:hover { box-shadow:0 8px 22px rgba(16,24,40,.09); transform:translateY(-1px); border-color:#D8DEE5; }
+
+.stat .ico {
+  width:42px; height:42px; flex-shrink:0; border-radius:11px;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:var(--accent-soft); color:var(--accent);
+}
+.stat .ico svg { width:21px; height:21px; }
+.stat.good .ico { background:var(--green-bg); color:var(--green); }
+.stat.warn .ico { background:var(--red-bg); color:var(--red); }
+
+.stat .body { min-width:0; flex:1; }
+.stat .lbl {
+  font-size:10.5px; font-weight:700; letter-spacing:.06em;
+  text-transform:uppercase; color:var(--muted);
+}
+.stat .val { font-size:27px; font-weight:800; line-height:1.15; margin:4px 0 2px; letter-spacing:-.02em; }
+.stat .sub { font-size:11.5px; font-weight:600; color:var(--muted); }
+
+/* thin progress bar under a percentage */
+.stat .meter { height:5px; border-radius:99px; background:#EEF1F4; overflow:hidden; margin-top:7px; }
+.stat .meter > span { display:block; height:100%; background:var(--green); transition:width .3s ease; }
+/* When a tile shows the bar AND a caption, the caption sits under the bar. */
+.stat .meter + .sub { margin-top:6px; }
+
+/* A ring with three slices needs its legend to breathe a little more than the
+   two-slice one on the employee dashboard. */
+.card .pie-wrap .legend > div { display:flex; align-items:center; }
+.card .pie-wrap .legend .muted { margin-top:4px; }
+
+/* ---- to-do ---- */
+.todo-add { display:flex; gap:8px; margin-bottom:12px; }
+.todo-add input {
+  flex:1; min-width:0; padding:9px 12px; font-size:13px;
+  border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--text);
+}
+.todo-add input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.todo-add .btn { padding:9px 13px; border-radius:9px; }
+
+.todo-del {
+  margin-left:auto; display:inline-flex; align-items:center; justify-content:center;
+  width:24px; height:24px; padding:0; border:none; border-radius:6px;
+  background:transparent; color:var(--faint); cursor:pointer;
+}
+.todo-del:hover { background:var(--red-bg); color:var(--red); }
+
+/* ---- monthly chart ---- */
+.month-chart { display:flex; align-items:flex-end; gap:18px; height:190px; padding-top:10px; }
+.mc-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; }
+.mc-bars { display:flex; align-items:flex-end; gap:5px; height:140px; }
+.mc-bar { width:20px; border-radius:5px 5px 0 0; min-height:2px; transition:height .3s ease, filter .15s ease; }
+.mc-bar:hover { filter:brightness(1.08); }
+.mc-bar.done { background:var(--green); }
+.mc-bar.open { background:var(--accent); }
+.mc-month { font-size:11px; color:var(--muted); text-align:center; }
+.mc-num { font-size:11px; font-weight:700; }
+
+@media (max-width:860px){
+  .dash-bar { align-items:flex-start; }
+  .month-chart { gap:10px; }
+  .mc-bar { width:14px; }
+}
+
+/* --------------------------------------------------------------------------
+   07.3f  TABLE TOTAL ROW
+   A <tfoot> on the plain section-07 tables — used by the mileage history,
+   where the sum is the point of the table, not an afterthought.
+   -------------------------------------------------------------------------- */
+tfoot td {
+  padding:11px 20px; font-size:12.5px;
+  background:#F8FAFB; border-top:2px solid var(--line); border-bottom:none;
+}
+
+/* --------------------------------------------------------------------------
+   07.3g  ADMIN JOB TOOLBARS
+   The filter dropdowns sitting left of Export CSV on the two admin job
+   registers, plus a slightly stronger export button so the action reads as
+   the primary one on that row.
+   -------------------------------------------------------------------------- */
+.tbar-select {
+  height:36px; padding:0 10px;
+  border:1px solid var(--line); border-radius:8px; background:#fff;
+  font-size:12.5px; font-weight:600; color:var(--text); cursor:pointer;
+  max-width:190px;
+}
+.tbar-select:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+
+/* Download Excel — one green button everywhere the ERP offers a spreadsheet,
+   so the export action is recognisable at a glance and never competes with the
+   red primary action next to it. */
+.btn.btn-export {
+  display:inline-flex; align-items:center; gap:7px; white-space:nowrap;
+  background:var(--green); color:#fff; border:1px solid var(--green);
+}
+.btn.btn-export:hover:not(:disabled) { background:#245E36; border-color:#245E36; }
+.btn.btn-export:focus-visible { outline:2px solid var(--green); outline-offset:2px; }
+.btn.btn-export:disabled { opacity:.5; cursor:not-allowed; }
+/* Size is pinned here, not left to each call site — a button written without
+   width/height props still matches every other Download Excel in the ERP. */
+.btn.btn-export svg { width:16px; height:16px; flex-shrink:0; }
+.btn.btn-export .caret { font-size:10px; opacity:.85; }
+
+/* Row of labelled filters under a card head. Every control is the same height
+   and sits under its own label, so the row reads left-to-right instead of as a
+   line of unexplained boxes. */
+.filter-bar {
+  display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap;
+  padding:14px 20px; border-bottom:1px solid var(--line); background:#FCFCFD;
+}
+.filter-bar .fb-field { display:flex; flex-direction:column; gap:5px; min-width:150px; }
+.filter-bar .fb-field.fb-grow { flex:1; min-width:240px; }
+/* A number box only needs room for a few digits. */
+.filter-bar .fb-field.fb-narrow { min-width:96px; }
+/* The report picker carries long labels plus a count. */
+.filter-bar .fb-field.fb-report { min-width:280px; }
+
+/* Page-level view switch — one labelled dropdown above the cards. */
+.view-switch { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+.view-switch > label {
+  font-size:10.5px; font-weight:700; letter-spacing:.06em;
+  text-transform:uppercase; color:var(--muted);
+}
+.view-switch .tbar-select { height:38px; min-width:210px; }
+
+/* Inline "urgent" marker — sits next to a job number without taking a row. */
+.tag-urgent {
+  display:inline-block; margin-left:7px; padding:2px 7px; border-radius:5px;
+  background:var(--red-bg); color:var(--red);
+  font-family:inherit; font-size:9.5px; font-weight:800; letter-spacing:.06em;
+}
+.filter-bar .fb-field input[type="number"],
+.filter-bar .fb-field input[type="month"],
+.filter-bar .fb-field input[type="date"] {
+  height:38px; padding:0 10px; width:100%;
+  border:1px solid var(--line); border-radius:8px; font-size:13px; background:#fff; color:var(--text);
+}
+.filter-bar .fb-field input[type="number"]:focus,
+.filter-bar .fb-field input[type="month"]:focus,
+.filter-bar .fb-field input[type="date"]:focus {
+  outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft);
+}
+.filter-bar .fb-field > label {
+  font-size:10.5px; font-weight:700; letter-spacing:.06em;
+  text-transform:uppercase; color:var(--muted);
+}
+.filter-bar .tbar-select { width:100%; max-width:none; height:38px; }
+.filter-bar .searchbox { width:100%; }
+.filter-bar .searchbox input { width:100%; padding-top:9px; padding-bottom:9px; }
+.filter-bar .fb-actions { display:flex; align-items:center; gap:8px; margin-left:auto; }
+.filter-bar .fb-actions .btn { height:38px; }
+.filter-bar .btn:disabled { opacity:.5; cursor:not-allowed; }
+
+
+@media (max-width:820px){
+  .filter-bar .fb-field, .filter-bar .fb-field.fb-grow { min-width:100%; }
+  .filter-bar .fb-actions { margin-left:0; width:100%; }
+}
+
+/* --------------------------------------------------------------------------
+   07.3h  ADMIN DASHBOARD
+   No icons here on purpose — the numbers and the colour carry the meaning, and
+   a dashboard of icon chips reads busier than the data it is showing.
+   -------------------------------------------------------------------------- */
+
+/* ---- headline figures ---- */
+.figs { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; margin-bottom:20px; }
+.fig {
+  position:relative; overflow:hidden;
+  background:var(--card); border:1px solid var(--line); border-radius:14px;
+  padding:16px 18px; box-shadow:0 1px 2px rgba(16,24,40,.04);
+  transition:box-shadow .16s ease, transform .16s ease, border-color .16s ease;
+}
+.fig:hover { box-shadow:0 8px 22px rgba(16,24,40,.09); transform:translateY(-1px); border-color:#D8DEE5; }
+/* A hairline of colour instead of an icon. */
+.fig::before { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--accent); }
+.fig.green::before { background:var(--green); }
+.fig.amber::before { background:var(--amber); }
+.fig .k { font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+.fig .v { font-size:30px; font-weight:800; line-height:1.15; margin:5px 0 3px; letter-spacing:-.02em; }
+.fig .s { font-size:11.5px; font-weight:600; color:var(--muted); }
+
+/* ---- shared chart key ---- */
+.chart-key { display:flex; align-items:center; gap:16px; font-size:11.5px; font-weight:600; color:var(--text); }
+.chart-key span { display:inline-flex; align-items:center; gap:6px; }
+.chart-key i { width:10px; height:10px; border-radius:3px; display:inline-block; }
+
+/* ---- six-month line chart ---- */
+.lines { width:100%; height:auto; display:block; overflow:visible; }
+.lines .grid { stroke:var(--line); stroke-width:1; }
+.lines .axis { font-size:10px; fill:var(--muted); font-weight:600; }
+.lines .ln { fill:none; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
+.lines .ln.raised { stroke:var(--accent); }
+.lines .ln.done { stroke:var(--green); }
+.lines .pt { stroke:#fff; stroke-width:2; }
+.lines .pt.raised { fill:var(--accent); }
+.lines .pt.done { fill:var(--green); }
+
+.dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; display:inline-block; }
+.dot.ok { background:var(--green); }
+.dot.busy { background:var(--blue); }
+.dot.wait { background:var(--amber); }
+
+/* ---- employee list ---- */
+.people { display:flex; flex-direction:column; }
+.person {
+  display:grid; grid-template-columns:34px 150px 1fr 52px; align-items:center; gap:12px;
+  padding:10px 0; border-bottom:1px solid var(--line);
+}
+.person:last-child { border-bottom:none; }
+
+.av {
+  width:34px; height:34px; border-radius:50%; object-fit:cover; flex-shrink:0;
+  border:1px solid var(--line); background:#F1F3F6; display:block;
+}
+.av-fallback {
+  display:inline-grid; place-items:center;
+  background:var(--accent-soft); color:var(--accent);
+  font-size:11.5px; font-weight:800; letter-spacing:.02em;
+}
+
+.who { display:flex; flex-direction:column; min-width:0; }
+.who b { font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.who span { font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.track { display:flex; height:9px; border-radius:99px; background:#EEF1F4; overflow:hidden; }
+.track .fill { display:block; height:100%; transition:width .3s ease; }
+.track .fill.done { background:var(--green); }
+.track .fill.open { background:var(--amber); }
+.person .score { font-size:11.5px; font-weight:700; color:var(--muted); text-align:right; }
+.person .score .idle { font-style:normal; font-size:10.5px; color:var(--faint); }
+
+/* ---- recent jobs: one detail card per job ---- */
+.jobs { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+.jrow {
+  position:relative; overflow:hidden;
+  border:1px solid var(--line); border-radius:12px; padding:13px 15px 13px 17px;
+  background:#FCFCFD;
+  transition:border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+.jrow:hover { background:#fff; border-color:#D8DEE5; box-shadow:0 4px 14px rgba(16,24,40,.06); }
+/* Status reads off the left edge, so the eye can scan a column of them. */
+.jrow::before { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; }
+.jrow.ok::before { background:var(--green); }
+.jrow.busy::before { background:var(--blue); }
+.jrow.wait::before { background:var(--amber); }
+
+.jtop { display:flex; align-items:center; gap:10px; margin-bottom:9px; }
+.jtop .jno { font-size:12px; font-weight:800; color:var(--accent-dark); flex-shrink:0; }
+.jtop .jcust {
+  font-size:13px; font-weight:700; min-width:0;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.jtop .state { margin-left:auto; flex-shrink:0; }
+
+.state { font-size:10.5px; font-weight:700; padding:3px 10px; border-radius:99px; white-space:nowrap; }
+.state.ok { background:var(--green-bg); color:var(--green); }
+.state.busy { background:var(--blue-bg); color:var(--blue); }
+.state.wait { background:var(--amber-bg); color:var(--amber); }
+
+.jmeta { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px 14px; }
+.jmeta > span {
+  font-size:11.5px; font-weight:600; color:var(--text); min-width:0;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.jmeta i {
+  font-style:normal; display:block;
+  font-size:9.5px; font-weight:700; letter-spacing:.06em;
+  text-transform:uppercase; color:var(--faint);
+}
+.jmeta em { font-style:normal; }
+
+.jissue {
+  margin-top:9px; padding-top:9px; border-top:1px solid var(--line);
+  font-size:11.5px; color:var(--muted); line-height:1.45;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+
+@media (max-width:1200px){ .figs { grid-template-columns:repeat(3,1fr); } }
+@media (max-width:860px){
+  .figs { grid-template-columns:repeat(2,1fr); }
+  .person { grid-template-columns:34px 1fr 52px; row-gap:8px; }
+  .person .track { grid-column:1/-1; }
+}
+@media (max-width:1100px){ .jobs { grid-template-columns:1fr; } }
+@media (max-width:560px){
+  .figs { grid-template-columns:1fr; }
+  .jmeta { grid-template-columns:1fr; }
+}
+
+/* --------------------------------------------------------------------------
+   07.3i  SUPPLIER ANALYTICS
+   Ranked rows with the supplier's initials standing in for a logo — no icon
+   chips, so the bars and the numbers carry the page.
+   -------------------------------------------------------------------------- */
+.figs-4 { grid-template-columns:repeat(4,1fr); }
+.fig .v.lead {
+  font-size:19px; line-height:1.25; letter-spacing:-.01em;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+
+.sup-chart { display:flex; flex-direction:column; }
+.sup-row {
+  display:grid; grid-template-columns:34px 170px 1fr 92px; align-items:center; gap:13px;
+  padding:11px 0; border-bottom:1px solid var(--line);
+}
+.sup-row:last-child { border-bottom:none; }
+
+.sup-av {
+  width:34px; height:34px; border-radius:10px; display:inline-grid; place-items:center;
+  background:#F1F3F6; color:var(--muted); font-size:11.5px; font-weight:800; letter-spacing:.02em;
+}
+.sup-av.lead { background:var(--accent-soft); color:var(--accent); }
+
+.sup-who { display:flex; flex-direction:column; min-width:0; }
+.sup-who b { font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sup-who span { font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+.sup-track { height:10px; border-radius:99px; background:#EEF1F4; overflow:hidden; }
+.sup-fill {
+  display:block; height:100%; border-radius:99px;
+  background:linear-gradient(90deg, #9AA7B4 0%, #7C8996 100%);
+  transition:width .35s ease;
+}
+.sup-fill.lead { background:linear-gradient(90deg, var(--accent) 0%, var(--accent-dark) 100%); }
+
+/* A ranked row that is also a button — used where clicking one opens its
+   details. Resets the button chrome so it still reads as a table row. */
+.sup-row.as-row {
+  width:100%; text-align:left; font:inherit; color:inherit;
+  background:none; border:none; border-bottom:1px solid var(--line);
+  cursor:pointer; border-radius:0;
+}
+.sup-row.as-row:hover { background:#FAFBFC; }
+.sup-row.as-row:last-child { border-bottom:none; }
+
+/* One line of explanation above a chart. */
+.chart-note { margin:0 0 12px; font-size:11.5px; line-height:1.45; color:var(--muted); }
+
+.sup-num { text-align:right; display:flex; flex-direction:column; }
+.sup-num b { font-size:14px; font-weight:800; letter-spacing:-.01em; }
+.sup-num span { font-size:10.5px; color:var(--muted); font-weight:600; }
+
+@media (max-width:1100px){ .figs-4 { grid-template-columns:repeat(2,1fr); } }
+@media (max-width:860px){
+  .sup-row { grid-template-columns:34px 1fr 92px; row-gap:8px; }
+  .sup-row .sup-track { grid-column:1/-1; }
+}
+@media (max-width:560px){ .figs-4 { grid-template-columns:1fr; } }
+
+/* --------------------------------------------------------------------------
+   07.3j  CUSTOMER DASHBOARD
+   Two split bars for the register mix and a plain activity feed. Ranked
+   customers and products reuse the .sup-* rows from supplier analytics, so a
+   "who is biggest" chart looks the same wherever it appears.
+   -------------------------------------------------------------------------- */
+.mix-label {
+  font-size:10.5px; font-weight:700; letter-spacing:.06em;
+  text-transform:uppercase; color:var(--muted); margin-bottom:8px;
+}
+.mix-bar { display:flex; height:16px; border-radius:99px; overflow:hidden; background:#EEF1F4; }
+.mix-bar .seg { display:block; height:100%; transition:width .35s ease; }
+.mix-bar .seg.a { background:var(--green); }
+.mix-bar .seg.b { background:#C3CBD4; }
+.mix-bar .seg.c { background:var(--accent); }
+.mix-bar .seg.d { background:#9AA7B4; }
+
+.mix-key { display:flex; flex-direction:column; gap:8px; margin-top:13px; }
+.mix-key > span { display:flex; align-items:center; gap:9px; font-size:12.5px; font-weight:600; }
+.mix-key b { margin-left:auto; font-size:14px; font-weight:800; }
+.mix-key i { width:9px; height:9px; border-radius:50%; flex-shrink:0; display:inline-block; }
+.mix-key i.a { background:var(--green); }
+.mix-key i.b { background:#C3CBD4; }
+.mix-key i.c { background:var(--accent); }
+.mix-key i.d { background:#9AA7B4; }
+
+.sup-who a { text-decoration:none; color:inherit; }
+.sup-who a:hover b { color:var(--accent); text-decoration:underline; }
+
+/* ---- activity feed ---- */
+.acts { display:flex; flex-direction:column; }
+.act {
+  display:grid; grid-template-columns:120px 1fr auto; align-items:center; gap:14px;
+  padding:11px 0; border-bottom:1px solid var(--line);
+}
+.act:last-child { border-bottom:none; }
+.act .kind {
+  font-size:10px; font-weight:800; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--accent); background:var(--accent-soft);
+  padding:4px 9px; border-radius:6px; text-align:center; white-space:nowrap;
+}
+.act .what { display:flex; flex-direction:column; min-width:0; }
+.act .what b { font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.act .what span { font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.act .when { font-size:11px; color:var(--faint); font-weight:600; white-space:nowrap; }
+
+@media (max-width:640px){
+  .act { grid-template-columns:1fr auto; }
+  .act .kind { grid-column:1/-1; justify-self:start; }
+}
+
+/* --------------------------------------------------------------------------
+   07.3k  HIGHLIGHTED NOTICE
+   A standing rule about the page, not an error or a success — so it is calm
+   and amber-tinted rather than red, with a bar down the side so it reads as a
+   note rather than another card.
+   -------------------------------------------------------------------------- */
+.notice {
+  display:flex; flex-direction:column; gap:3px;
+  padding:13px 16px 13px 18px; margin-bottom:16px;
+  background:var(--amber-bg); border:1px solid rgba(138,74,74,.22);
+  border-left:4px solid var(--amber); border-radius:10px;
+}
+.notice b {
+  font-size:12.5px; font-weight:800; letter-spacing:.01em; color:var(--amber);
+}
+.notice span { font-size:12px; font-weight:500; color:var(--text); }
+
+/* --------------------------------------------------------------------------
+   07.3l  FORM IN A POP-UP
+   A form using the modal shell: wider than a details pop-up, and the .f-input
+   fields inside need the grid spacing the page card used to give them.
+   -------------------------------------------------------------------------- */
+/* A button that should read as the main action on its row — wider padding,
+   and its icon kept small so the label carries it. */
+.btn.btn-wide { padding:9px 26px; }
+.btn.btn-wide svg { width:14px; height:14px; flex-shrink:0; }
+
+.form-modal { width:820px; }
+.form-modal .modal-body { padding:20px 22px 20px; }
+.form-modal .f-input { margin-bottom:0; }
+.form-modal .grid-2 { gap:16px 18px; }
+.form-modal .modal-actions { margin-top:22px; }
+.modal-close:disabled { opacity:.4; cursor:not-allowed; }
+
+@media (max-width:900px){ .form-modal { width:100%; } }
+
+/* --------------------------------------------------------------------------
+   07.3m  CUSTOMER PICKER + LANDSCAPE PROFILE CARD
+   The picker is a searchable list rather than a dropdown, because the register
+   is long and a name alone is often not enough to tell two accounts apart.
+   -------------------------------------------------------------------------- */
+.picklist {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:10px;
+  max-height:320px; overflow-y:auto; padding:2px;
+}
+.pick {
+  display:flex; align-items:center; gap:12px; width:100%; text-align:left;
+  padding:10px 12px; border:1px solid var(--line); border-radius:11px;
+  background:#FAFBFC; cursor:pointer; font:inherit; color:inherit;
+  transition:border-color .12s ease, background .12s ease, box-shadow .12s ease;
+}
+.pick:hover { background:#fff; border-color:#D8DEE5; box-shadow:0 3px 10px rgba(16,24,40,.06); }
+.pick.on { background:var(--accent-soft); border-color:var(--accent); }
+
+.pick .av {
+  width:34px; height:34px; border-radius:10px; flex-shrink:0;
+  display:inline-grid; place-items:center;
+  background:#EDF0F3; color:var(--muted); font-size:11.5px; font-weight:800;
+}
+.pick.on .av { background:var(--accent); color:#fff; }
+
+.pick .who { display:flex; flex-direction:column; min-width:0; flex:1; }
+.pick .who b { font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pick .who > span { font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+.pick .meta { display:flex; flex-direction:column; align-items:flex-end; flex-shrink:0; }
+.pick .meta > span { font-size:10.5px; color:var(--muted); font-weight:600; white-space:nowrap; }
+
+/* ---- landscape profile card ---- */
+.modal-panel.idcard {
+  position:relative; display:grid; grid-template-columns:240px 1fr;
+  width:780px; max-width:100%; padding:0; overflow:hidden;
+  animation:store-panel-in .16s ease-out, panel-glow 7s ease-in-out .16s infinite;
+}
+.idcard .idcard-x { position:absolute; top:10px; right:10px; z-index:2; }
+
+.idc-side {
+  display:flex; flex-direction:column; align-items:center; gap:7px; text-align:center;
+  padding:30px 20px; color:#fff;
+  background:linear-gradient(165deg, var(--accent) 0%, var(--accent-dark) 58%, #8E0F20 100%);
+}
+/* The avatar reads as a cut-out of the band rather than another red block. */
+.idc-av {
+  width:66px; height:66px; border-radius:18px; display:grid; place-items:center;
+  background:rgba(255,255,255,.16); color:#fff; font-size:22px; font-weight:800; letter-spacing:.02em;
+  border:1px solid rgba(255,255,255,.35);
+  box-shadow:0 6px 18px rgba(0,0,0,.22); margin-bottom:5px;
+}
+.idc-side > b { font-size:14.5px; font-weight:750; line-height:1.3; color:#fff; }
+.idc-side > span { font-size:11.5px; color:rgba(255,255,255,.82); }
+.idc-code {
+  font-size:11px; font-weight:700; color:#fff;
+  background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.3);
+  border-radius:6px; padding:3px 9px; margin-top:3px;
+}
+/* Status on the red band: green when trading, muted white otherwise. */
+.idc-side .badge { background:rgba(255,255,255,.18); color:#fff; border:1px solid rgba(255,255,255,.3); }
+.idc-side .badge.b-COMPLETED {
+  background:var(--green); color:#fff; border-color:transparent;
+  box-shadow:0 2px 8px rgba(47,122,69,.45);
+}
+.idc-side .badge::before { background:currentColor; }
+
+.idc-main { display:flex; flex-direction:column; padding:26px 26px 0; }
+.idc-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px 20px; flex:1; }
+.idc-grid > div { display:flex; flex-direction:column; gap:2px; min-width:0; font-size:12.5px; font-weight:650; }
+.idc-grid > div.wide { grid-column:1/-1; }
+.idc-grid i {
+  font-style:normal; font-size:9.5px; font-weight:700; letter-spacing:.07em;
+  text-transform:uppercase; color:var(--faint);
+}
+.idc-grid a { color:var(--accent); font-weight:700; text-decoration:none; }
+.idc-grid a:hover { text-decoration:underline; }
+
+.idc-foot {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  margin-top:20px; padding:14px 0; border-top:1px solid var(--line);
+  font-size:11.5px; color:var(--muted); font-weight:600;
+}
+
+@media (max-width:760px){
+  .modal-panel.idcard { grid-template-columns:1fr; }
+  .idc-side { border-right:none; border-bottom:1px solid var(--line); padding:24px 20px; }
+  .idc-main { padding:20px 20px 0; }
+  .idc-grid { grid-template-columns:1fr; }
+}
+
+/* --------------------------------------------------------------------------
+   07.3n  PAPER FORM (Product Acceptance Form)
+   Laid out the way the form is printed: a letterhead, ruled boxes and signature
+   lines. Inputs are underlines rather than filled fields, so a filled-in screen
+   reads like a filled-in sheet.
+   -------------------------------------------------------------------------- */
+.paper { max-width:900px; margin:0 auto 20px; padding:30px 34px; }
+
+/* The form as a pop-up: near A4 width, scrolls inside the overlay. */
+.paper-modal { position:relative; width:900px; max-width:100%; max-height:92vh; margin:0; }
+.paper-x { position:absolute; top:12px; right:12px; z-index:3; }
+.paper-overlay { padding:18px; }
+
+/* ---- letterhead ---- */
+.ph-head { display:flex; align-items:center; gap:16px; padding-bottom:16px; border-bottom:2px solid var(--accent); }
+.ph-logo { width:58px; height:58px; object-fit:contain; flex-shrink:0; }
+.ph-org { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.ph-org b { font-size:18px; font-weight:800; letter-spacing:-.01em; color:var(--accent-dark); }
+.ph-org span { font-size:11.5px; color:var(--muted); }
+
+.ph-title {
+  margin:16px 0 18px; text-align:center;
+  font-size:14px; font-weight:800; letter-spacing:.12em; text-transform:uppercase;
+}
+
+/* ---- job no / date / time ---- */
+.ph-meta { display:flex; gap:16px; flex-wrap:wrap; margin-bottom:18px; }
+.ph-meta > label { display:flex; flex-direction:column; gap:3px; flex:1; min-width:150px; }
+
+/* every label in the form: small caps caption, underlined input */
+.paper label > i {
+  font-style:normal; font-size:9.5px; font-weight:700; letter-spacing:.07em;
+  text-transform:uppercase; color:var(--faint);
+}
+.paper input, .paper select, .paper textarea {
+  width:100%; font:inherit; font-size:13px; color:var(--text);
+  background:transparent; border:none; border-bottom:1px solid var(--line);
+  border-radius:0; padding:5px 2px;
+}
+.paper textarea {
+  border:1px solid var(--line); border-radius:8px; padding:9px 11px; resize:vertical;
+}
+.paper input:focus, .paper select:focus, .paper textarea:focus {
+  outline:none; border-color:var(--accent); background:rgba(192,20,44,.03);
+}
+.paper input[readonly] { color:var(--muted); }
+
+/* ---- ruled boxes ---- */
+.ph-box { border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:16px; }
+.ph-box > h3 {
+  display:flex; align-items:center; gap:10px; margin:0 0 12px;
+  font-size:10.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--accent);
+}
+.ph-box > h3 .btn { margin-left:auto; }
+.ph-note {
+  margin-left:auto; font-size:10px; font-weight:600; letter-spacing:0;
+  text-transform:none; color:var(--faint);
+}
+.ph-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px 20px; }
+.ph-grid > label { display:flex; flex-direction:column; gap:3px; min-width:0; }
+
+/* ---- product lines ---- */
+.ph-table { width:100%; border-collapse:collapse; }
+.ph-table th {
+  text-align:left; padding:0 6px 6px; background:none; border:none;
+  font-size:9.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--faint);
+}
+.ph-table td { padding:2px 6px; border-bottom:none; }
+.ph-del {
+  width:26px; height:26px; border:none; border-radius:6px; background:transparent;
+  color:var(--faint); font-size:13px; cursor:pointer;
+}
+.ph-del:hover:not(:disabled) { background:var(--red-bg); color:var(--red); }
+.ph-del:disabled { opacity:.3; cursor:not-allowed; }
+
+/* ---- signature row ---- */
+.ph-signs { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; margin:26px 0 20px; }
+.ph-signs > label { display:flex; flex-direction:column-reverse; gap:5px; }
+.ph-signs input { border-bottom:1px solid var(--text); padding-bottom:22px; }
+.ph-signs > label > i { text-align:center; }
+
+/* ---- the fold between intake and delivery ---- */
+.ph-rule { display:flex; align-items:center; gap:14px; margin:28px 0 20px; }
+.ph-rule::before, .ph-rule::after { content:""; flex:1; height:1px; background:var(--line); }
+.ph-rule span {
+  font-size:10px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--muted);
+}
+
+.ph-actions { display:flex; justify-content:flex-end; gap:10px; padding-top:18px; border-top:1px solid var(--line); }
+
+@media (max-width:700px){
+  .paper { padding:20px 18px; }
+  .ph-grid, .ph-signs { grid-template-columns:1fr; }
+  .ph-signs { gap:18px; }
+}
+
+/* --------------------------------------------------------------------------
+   PRINTING THE FORM
+   Everything on the page is hidden and only the sheet is shown. `visibility`
+   rather than `display` so the form keeps its layout — the panel is then
+   pulled out of the overlay and laid flat on the page.
+   -------------------------------------------------------------------------- */
+@media print {
+  /* !important because the shared print rule in section 06.6 hides body *
+     with !important, which would otherwise win and print a blank page. */
+  body * { visibility:hidden !important; }
+  .paper, .paper * { visibility:visible !important; }
+
+  .paper-overlay {
+    position:static; display:block; padding:0; background:none; backdrop-filter:none;
+  }
+  .paper-modal {
+    position:absolute; left:0; top:0;
+    width:100%; max-width:none; max-height:none; overflow:visible;
+    margin:0; padding:0; border:none; border-radius:0; box-shadow:none; animation:none;
+  }
+
+  /* Controls have no meaning on paper. */
+  .paper-x, .ph-actions, .ph-del, .ph-box > h3 .btn { display:none !important; }
+
+  /* Fields print as written-on lines, never as input chrome. */
+  .paper input, .paper select, .paper textarea {
+    border:none; border-bottom:1px solid #000; background:none;
+    color:#000; padding:2px 0; -webkit-appearance:none; appearance:none;
+  }
+  .paper textarea { border:1px solid #000; padding:8px; }
+  .paper input[type="date"], .paper input[type="time"] { color:#000; }
+
+  .ph-box { border:1px solid #000; break-inside:avoid; }
+  .ph-signs { break-inside:avoid; margin-top:34px; }
+  .ph-signs input { border-bottom:1px solid #000; }
+  .ph-head { border-bottom:2px solid #000; }
+  .ph-org b, .ph-box > h3 { color:#000; }
+
+  @page { margin:14mm; }
+}
+
+/* --------------------------------------------------------------------------
+   07.3d  JOB DETAILS POP-UP
+   Builds on the shared DetailsModal shell: the only thing scoped here is the
+   status tint, which is what the eye lands on first -- so the status pill is
+   not repeated in the field grid.
+   -------------------------------------------------------------------------- */
+/* NOT overflow:hidden — .modal-panel scrolls its own body, and clipping it
+   here made a long job unreadable below the fold. The rounded corners come
+   from .modal-panel, and the sticky header keeps its own background, so
+   nothing needs clipping. */
+.job-modal { border:1px solid var(--line); }
+
+.job-modal .modal-head { position:relative; }
+/* Status stripe down the left edge of the header. */
+.job-modal .modal-head::before {
+  content:""; position:absolute; left:0; top:0; bottom:0; width:4px;
+  border-radius:12px 0 0 0;
+  background:var(--job-accent, var(--muted));
+}
+.job-modal.s-COMPLETED   { --job-accent:var(--green); }
+.job-modal.s-IN_PROGRESS { --job-accent:var(--blue); }
+.job-modal.s-PENDING     { --job-accent:var(--amber); }
+
+.job-modal .modal-head h3 {
+  font-family:ui-monospace, 'Courier New', monospace;
+  font-size:19px; font-weight:800; letter-spacing:.02em;
+  color:var(--job-accent, var(--text));
+}
+.job-modal .modal-head .muted { font-size:12.5px; font-weight:600; margin-top:3px; }
+
+/* Section rule: a label with a hairline running to the right of it. */
+.job-modal .job-work { margin-top:20px; }
+.job-modal .job-section {
+  display:flex; align-items:center; gap:12px; margin-bottom:12px;
+}
+.job-modal .job-section span {
+  font-size:10.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--job-accent, var(--muted)); white-space:nowrap;
+}
+.job-modal .job-section::after {
+  content:""; flex:1; height:1px; background:var(--line);
+}
+
+@media (max-width:640px){
+  .job-modal .modal-head { padding:16px 18px; }
+  .job-modal .modal-body { padding:16px 18px 18px; }
+}
+
+/* --------------------------------------------------------------------------
+   07.3a  FIVE-TILE KPI ROW
+   .kpis is a fixed four-column grid, which leaves a fifth tile stranded on a
+   row of its own. This keeps the row even where a page has five figures.
+   -------------------------------------------------------------------------- */
+.kpis-5{grid-template-columns:repeat(5,1fr)}
+@media (max-width:1200px){ .kpis-5{grid-template-columns:repeat(3,1fr)} }
+@media (max-width:860px){ .kpis-5{grid-template-columns:repeat(2,1fr)} }
+@media (max-width:560px){ .kpis-5{grid-template-columns:1fr} }
+
+/* --------------------------------------------------------------------------
+   07.3c  PER-EMPLOYEE PERFORMANCE BARS (IT ADMIN DASHBOARD)
+   Every bar is drawn against the busiest officer's total, so the widths are
+   comparable down the column rather than each row filling itself.
+   -------------------------------------------------------------------------- */
+.perf-legend{display:flex;gap:16px;margin-bottom:14px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.perf-legend span{display:inline-flex;align-items:center;gap:6px}
+.perf-legend .sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+.perf-chart{display:flex;flex-direction:column;gap:12px}
+.perf-row{display:grid;grid-template-columns:150px 1fr 96px;align-items:center;gap:12px}
+
+.perf-name{display:flex;flex-direction:column;min-width:0}
+.perf-name b{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.perf-name span{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.perf-bar{display:flex;height:10px;border-radius:99px;background:#EEF1F4;overflow:hidden}
+.perf-bar .seg{display:block;height:100%;transition:width .25s ease}
+.perf-bar .seg.done{background:var(--green)}
+.perf-bar .seg.open{background:var(--amber)}
+
+.perf-num{display:flex;align-items:baseline;justify-content:flex-end;gap:8px;font-size:12px}
+.perf-num b{font-weight:700}
+.perf-num span{font-weight:700}
+.perf-num em{font-style:normal;font-size:11px;color:var(--muted);min-width:32px;text-align:right}
+
+@media (max-width:900px){
+  .perf-row{grid-template-columns:1fr;gap:6px}
+  .perf-num{justify-content:flex-start}
+}
+
+/* --------------------------------------------------------------------------
+   07.3b  CARD-HEAD TOOLS (FILTER + SEARCH + EXPORT ON ONE LINE)
+   -------------------------------------------------------------------------- */
+.head-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.head-tools .searchbox input{width:220px;padding-top:8px;padding-bottom:8px}
+.head-tools .stage-filter{height:36px}
+
+@media (max-width:720px){
+  .head-tools{width:100%}
+  .head-tools .searchbox,.head-tools .searchbox input{width:100%}
+}
+
+/* --------------------------------------------------------------------------
+   07.4  LOGIN
+   -------------------------------------------------------------------------- */
+.login-wrap{min-height:100vh;display:grid;place-items:center;padding:16px;background:linear-gradient(160deg,var(--ink) 0%,var(--ink-2) 60%,#0B4F48 130%)}
+.login-card{background:#fff;border-radius:16px;padding:34px;width:400px;max-width:92vw;box-shadow:0 24px 64px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:16px}
+.login-card h1{font-size:20px}
+.login-sub{font-size:12.5px;color:var(--muted);margin-top:-10px}
+
+/* --------------------------------------------------------------------------
+   07.5  JOB PORTAL CARDS
+   -------------------------------------------------------------------------- */
+.job-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.job-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px;border-top:4px solid var(--line)}
+.job-card.u-GREEN{border-top-color:var(--green)}
+.job-card.u-AMBER{border-top-color:#D99A06}
+.job-card.u-RED{border-top-color:var(--red)}
+.job-card .head{display:flex;justify-content:space-between;align-items:center}
+.job-card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12px}
+.job-card dt{color:var(--muted)}
+.job-card dd{font-weight:500}
+.hours{font-size:11px;font-weight:700}
+.h-GREEN{color:var(--green)} .h-AMBER{color:#B7820A} .h-RED{color:var(--red)}
+
+/* --------------------------------------------------------------------------
+   07.6  MY JOBS
+   -------------------------------------------------------------------------- */
+.two-col{display:grid;grid-template-columns:330px 1fr;gap:20px;align-items:start}
+.req-item{display:flex;flex-direction:column;gap:4px;padding:13px 18px;border-bottom:1px solid #F0F2F5;border-left:3px solid transparent;text-align:left;width:100%}
+.req-item:hover{background:#FAFBFC}
+.req-item.sel{background:var(--accent-soft);border-left-color:var(--accent)}
+.req-item .r1{display:flex;justify-content:space-between;align-items:center}
+.req-item .r2{font-size:12px;color:var(--muted)}
+.info-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 20px;padding:14px 20px;background:#F8FAFB;border-bottom:1px solid var(--line)}
+.info-strip label{display:block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:3px}
+.info-strip .val{font-size:12.5px;font-weight:600}
+.section-title{padding:16px 20px 10px;font-size:13px;font-weight:700;color:var(--accent-dark)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{padding:7px 18px;font-size:12px;font-weight:600;background:#fff;color:var(--muted)}
+.seg .on-yes{background:var(--green-bg);color:var(--green)}
+.seg .on-no{background:var(--red-bg);color:var(--red)}
+.collection-box{margin:0 20px 18px;border:1px dashed var(--red);background:#FFF7F6;border-radius:10px;padding:16px}
+.collection-box h3{font-size:13px;color:var(--red);margin-bottom:12px}
+.draft-note{font-size:11px;color:var(--muted);font-style:italic}
+
+
+/* Search bar wrapper */
+.search-bar {
+  display: flex;
+  gap: 6px;
+  padding: 0 16px 12px;
+}
+
+.search-bar input {
+  flex: 1;
+  padding: 7px 11px;
+  font-size: 12.5px;
+}
+
+.search-bar .btn-ghost {
+  padding: 6px 10px;
+}
+
+/* --------------------------------------------------------------------------
+   07.7  PIE
+   -------------------------------------------------------------------------- */
+.pie-wrap{display:flex;gap:26px;align-items:center;padding:6px 20px 20px}
+.pie{width:150px;height:150px;border-radius:50%;position:relative;flex-shrink:0}
+.pie::after{content:"";position:absolute;inset:22%;background:#fff;border-radius:50%}
+.pie-center{position:absolute;inset:0;display:grid;place-items:center;z-index:1;font-family:'Manrope';font-weight:800;font-size:22px}
+.legend{display:flex;flex-direction:column;gap:8px;font-size:12.5px}
+.legend .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}
+
+/* --------------------------------------------------------------------------
+   07.8  TABS
+   -------------------------------------------------------------------------- */
+.tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;width:fit-content;box-shadow:var(--shadow);flex-wrap:wrap}
+.tab{padding:8px 16px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.tab.active{background:var(--accent);color:#fff}
+
+.todo-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #F0F2F5;font-size:13px}
+.todo-row.done span{text-decoration:line-through;color:var(--faint)}
+.todo-row span{flex:1}
+
+.pf-row{display:flex;justify-content:space-between;padding:11px 20px;border-bottom:1px solid #F0F2F5;font-size:12.5px}
+.pf-row span{color:var(--muted)}
+.pf-row b{font-weight:600}
+
+/* --------------------------------------------------------------------------
+   07.9  RESPONSIVE
+   -------------------------------------------------------------------------- */
+
+/* Hamburger button + backdrop: hidden on desktop, shown on tablet/mobile */
+.hamburger{display:none;align-items:center;justify-content:center;width:40px;height:40px;border-radius:9px;background:var(--card);border:1px solid var(--line);cursor:pointer;flex-shrink:0}
+.hamburger span{position:relative;width:18px;height:2px;background:var(--text);border-radius:2px;transition:.2s}
+.hamburger span::before,.hamburger span::after{content:"";position:absolute;left:0;width:18px;height:2px;background:var(--text);border-radius:2px;transition:.2s}
+.hamburger span::before{top:-6px}
+.hamburger span::after{top:6px}
+.sidebar-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;opacity:0;transition:opacity .2s}
+.sidebar-close{display:none}
+
+/* ---- Laptop / small desktop ---- */
+@media (max-width:1200px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .cards-3{grid-template-columns:1fr}
+  .two-col{grid-template-columns:1fr}
+  .info-strip{grid-template-columns:1fr 1fr}
+  .content{padding:20px 20px}
+  .topbar{padding:12px 20px}
+}
+
+/* ---- Tablet: sidebar becomes a slide-in drawer ---- */
+@media (max-width:900px){
+  .hamburger{display:flex}
+  .sidebar{position:fixed;top:0;left:0;height:100vh;width:250px;z-index:50;
+           transform:translateX(-100%);transition:transform .25s ease;box-shadow:0 0 40px rgba(0,0,0,.35)}
+  .sidebar.open{transform:translateX(0)}
+  .sidebar-backdrop.show{display:block;opacity:1}
+  .sidebar-close{display:grid;place-items:center;position:absolute;top:14px;right:12px;width:30px;height:30px;
+                 border-radius:7px;background:rgba(255,255,255,.12);color:#fff;font-size:16px;cursor:pointer}
+  .grid-2{grid-template-columns:1fr}
+  .content{padding:18px 16px;gap:16px}
+  .topbar{padding:12px 16px}
+  .topbar h1{font-size:16px}
+  /* wide tables scroll horizontally inside their card */
+  .card{overflow-x:auto}
+  .card > table{min-width:640px}
+}
+
+/* ---- Mobile phones ---- */
+@media (max-width:600px){
+  .kpis{grid-template-columns:1fr;gap:12px}
+  .cards-3{gap:12px}
+  .kpi-value{font-size:24px}
+  .topbar .sub{display:none}
+  .topbar .chip{display:none}
+  .content{padding:14px 12px}
+  .card-head{flex-wrap:wrap;gap:8px;padding:14px}
+  .toolbar{gap:8px}
+  .toolbar .btn{width:100%;justify-content:center}
+  th,td{padding:10px 12px;font-size:12px}
+  .card > table{min-width:560px}
+  .login-card{padding:24px;width:100%}
+  .btn{padding:10px 14px}
+  /* stacked form grids already 1fr from tablet; tighten gaps */
+  .grid-3{grid-template-columns:1fr}
+  .checks{grid-template-columns:1fr}
+  .flow-rail{gap:4px}
+  .flow-line{width:28px;margin:0 6px}
+}
+
+/* Small phones */
+@media (max-width:380px){
+  .brand-name{font-size:14px}
+  .kpi-value{font-size:22px}
+  .card > table{min-width:480px}
+}
+
+/* Users who prefer reduced motion */
+@media (prefers-reduced-motion:reduce){
+  .sidebar,.sidebar-backdrop,.hamburger span,.hamburger span::before,.hamburger span::after{transition:none}
+}
+
+
+/* ═════════════════════════════════════════════════════════════════════
+   SECTION 30 — SHARED CONTROLS ADDED IN THIS UPDATE
+   Details pop-up grid, serial-list entry box, toolbar row and the
+   priority pills. Same palette, same primitives — nothing redesigned.
+   ═════════════════════════════════════════════════════════════════════ */
+
+/* ---- details pop-up (DetailsModal): label / value pairs ---- */
+/* Each label/value pair is a soft card rather than a ruled row — the pop-up
+   then reads as a record sheet instead of a stack of table lines. */
+.dm-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dm-row{
+  display:flex;flex-direction:column;gap:3px;min-width:0;
+  background:#FAFBFC;border:1px solid var(--line);border-radius:9px;padding:9px 12px;
+  transition:border-color .12s ease,background .12s ease;
+}
+.dm-row:hover{background:#fff;border-color:#D8DEE5}
+.dm-row.full{grid-column:1/-1}
+.dm-k{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.dm-v{font-size:13.5px;font-weight:650;word-break:break-word;white-space:pre-line}
+.dm-v a{color:var(--accent);font-weight:700;text-decoration:none}
+.dm-v a:hover{text-decoration:underline}
+@media (max-width:640px){.dm-grid{grid-template-columns:1fr}}
+
+/* ---- serial-list entry (SerialListInput) ---- */
+.sl-box{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#FCFCFC}
+.sl-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
+.sl-head label{font-size:12px;font-weight:700;color:var(--text)}
+.sl-count{font-size:11px;font-weight:700;color:var(--muted);background:#EFEFEF;border-radius:99px;padding:2px 9px}
+.sl-count.done{background:var(--green-bg);color:var(--green)}
+.sl-input{display:flex;gap:6px}
+.sl-input input{flex:1;min-width:0;padding:8px 11px;border:1px solid var(--line);border-radius:8px;
+  font-size:13px;font-family:inherit;background:#fff}
+.sl-input input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(192,20,44,.12)}
+.sl-input input:disabled{background:#F4F4F4;color:var(--faint)}
+.sl-warn{margin-top:7px;background:var(--amber-bg);color:var(--amber);border-radius:7px;
+  padding:6px 10px;font-size:11.5px;font-weight:600}
+.sl-hint{margin-top:7px;font-size:11.5px;color:var(--faint);line-height:1.5}
+.sl-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;
+  max-height:220px;overflow-y:auto}
+.sl-list li{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line);
+  border-radius:7px;padding:5px 8px}
+.sl-no{width:20px;height:20px;flex-shrink:0;border-radius:50%;background:var(--accent);color:#fff;
+  display:grid;place-items:center;font-size:10.5px;font-weight:800}
+.sl-val{flex:1;min-width:0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl-del{width:22px;height:22px;flex-shrink:0;border-radius:6px;background:none;color:var(--muted);
+  font-size:15px;line-height:1;display:grid;place-items:center;cursor:pointer}
+.sl-del:hover{background:var(--red-bg);color:var(--red)}
+
+/* ---- toolbar: search + filters + export, one row, wraps on mobile ---- */
+.tbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tbar .grow{flex:1;min-width:0}
+.tbar select,.tbar input[type="date"]{padding:8px 11px;border:1px solid var(--line);border-radius:8px;
+  font-size:12.5px;font-family:inherit;background:#fff;color:var(--text)}
+.tbar select:focus,.tbar input[type="date"]:focus{outline:none;border-color:var(--accent)}
+.tbar-label{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+
+/* ---- priority pills (jobs, customers) ---- */
+.pill-HIGH{background:var(--red-bg);color:var(--red)}
+.pill-MEDIUM{background:var(--amber-bg);color:var(--amber)}
+.pill-LOW{background:var(--green-bg);color:var(--green)}
+
+/* ---- rows that open a pop-up on double click ---- */
+.dtable tbody tr.dbl{cursor:pointer}
+.dtable tbody tr.dbl:hover{background:var(--accent-soft)}
+/* The admin / IT-admin job registers use the plain <table> styling from
+   section 07, not .dtable, so they need the same affordance. */
+tbody tr.dbl{cursor:pointer}
+tbody tr.dbl:hover{background:var(--accent-soft)}
+.dbl-hint{font-size:11.5px;color:var(--faint);font-style:italic}
+
+/* ---- repair / return stage pills ---- */
+.pill-REPAIR_PENDING,.pill-PENDING{background:var(--amber-bg);color:var(--amber)}
+.pill-IN_PROGRESS{background:var(--blue-bg);color:var(--blue)}
+.pill-COMPLETED{background:var(--green-bg);color:var(--green)}
+.pill-DRAFT{background:#ECECEC;color:#555}
+
+/* ---- tiny inline bar graph used by the analytics panels ---- */
+.minibars{display:flex;flex-direction:column;gap:10px;padding:4px 0}
+.minibar .top{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;margin-bottom:4px}
+.minibar .top b{font-weight:700}
+.minibar .track{height:8px;border-radius:5px;background:#F0F0F0;overflow:hidden}
+.minibar .fill{height:100%;border-radius:5px;background:var(--accent)}
+.minibar .fill.alt{background:var(--green)}
+
+/* ---- stock quantity chip: red at/below the reorder level, green above ---- */
+.lg-avail{font-weight:700}
+.lg-avail.low{color:var(--red)}
+.lg-avail.ok{color:var(--green)}

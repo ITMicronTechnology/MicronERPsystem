@@ -1,0 +1,8 @@
+Account section
+
+* users can see stocks details
+* export as csv and filter options by items by dates by quantity 
+* search and see details option
+* see all details as pop up window
+* leave section
+* profile section

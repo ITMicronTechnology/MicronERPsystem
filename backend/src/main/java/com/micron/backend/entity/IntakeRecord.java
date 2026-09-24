@@ -1,0 +1,97 @@
+package com.micron.backend.entity;
+
+import jakarta.persistence.*;
+import lombok.*;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Customer Management — Product Acceptance Form (Intake). */
+@Entity
+@Table(name = "cm_intake")
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+public class IntakeRecord {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true)
+    private String jobNo;
+
+    private LocalDate dateIn;
+    private LocalTime timeIn;
+
+    /* Customer information */
+    @Column(nullable = false) private String customerName;
+    private String company;
+    @Column(nullable = false) private String contactNo;
+    private String email;
+
+    /* Product information */
+    private String productType;
+    private String brandModel;
+    private String serial;
+    private String invoice;
+    /** In-Warranty / Out-of-Warranty / Other */
+    private String warranty;
+
+    @Column(length = 3000)
+    private String reportedIssue;
+
+    /* Physical condition check (Y/N) */
+    private Boolean adapterReceived;
+    private Boolean sealsIntact;
+    private Boolean visibleDamage;
+    private Boolean powersOn;
+
+    /* Accessories */
+    private Boolean accPower;
+    private Boolean accUsb;
+    private Boolean accNetwork;
+    private Boolean accDriver;
+    private Boolean accTray;
+    private Boolean accOther;
+    private String damageNotes;
+
+    /* Product lines — one job can bring in several units at once. The single
+       productType/brandModel/serial above are kept for the older records and
+       are filled from the first line when a form is saved. */
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "intake_id")
+    @Builder.Default
+    private List<IntakeItem> items = new ArrayList<>();
+
+    /* Signatures taken when the unit is handed IN */
+    private String collectedBy;
+    private String customerSign;
+    private String authorizedBy;
+
+    /* ---- handed back OUT: delivery, feedback and the second set of signatures
+       ---- filled in when the unit goes back to the customer, so they stay
+       empty until then. */
+    private LocalDate deliveryDate;
+    private LocalTime deliveryTime;
+
+    @Column(length = 3000)
+    private String deliveryDetails;
+
+    @Column(length = 3000)
+    private String customerFeedback;
+
+    private String deliveryCustomerSign;
+    private String deliveryCollectedBy;
+    private String deliveryAuthorizedBy;
+
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    private IntakeStage stage = IntakeStage.INTAKE;
+
+    private LocalDateTime createdAt;
+
+    @PrePersist
+    void pre() {
+        if (createdAt == null) createdAt = LocalDateTime.now();
+        if (stage == null) stage = IntakeStage.INTAKE;
+    }
+}
