@@ -6,7 +6,10 @@ import com.micron.backend.dto.RepairHistoryDto;
 import com.micron.backend.entity.Item;
 import com.micron.backend.entity.JobStatus;
 import com.micron.backend.entity.SourceType;
+<<<<<<< HEAD
 import com.micron.backend.entity.WarehouseName;
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 import com.micron.backend.dto.StockTxnRequest;
 import com.micron.backend.repository.ItemRepository;
 import com.micron.backend.repository.SupplierRepository;
@@ -95,9 +98,15 @@ public class ItemService {
 
         int qty = req.quantity() == null ? 1 : req.quantity();
         if (qty > 0) {
+<<<<<<< HEAD
             Long mainId = warehouseRepo.findByWarehouseNameIgnoreCase(WarehouseName.HEAD_OFFICE)
                     .orElseThrow(() -> new IllegalArgumentException(
                             "Head Office warehouse missing - restart the app to let the seeder create it"))
+=======
+            Long mainId = warehouseRepo.findByWarehouseNameIgnoreCase("Main Store")
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "Main Store warehouse missing - restart the app to let the seeder create it"))
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                     .getId();
             var serials = (req.serial() == null || req.serial().isBlank())
                     ? null

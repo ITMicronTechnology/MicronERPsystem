@@ -20,10 +20,17 @@ export function Crumbs({ trail }: { trail: string[] }) {
 }
 
 /* ---------- section header ---------- */
+<<<<<<< HEAD
 export function SecHead({ title, children }: { title?: string; children?: ReactNode }) {
   return (
     <div className="sec-head">
       {title && <h1>{title}</h1>}
+=======
+export function SecHead({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="sec-head">
+      <h1>{title}</h1>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
       <div className="actions">{children}</div>
     </div>
   );

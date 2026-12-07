@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { get, post } from '../../api/client';
 import { Item, StockTransaction, Warehouse, SerialEntry, nn } from '../../api/invTypes';
@@ -41,6 +42,14 @@ const MOVEMENT_CSV: CsvColumn<StockTransaction>[] = [
   { header: 'By', value: t => t.performedBy },
 ];
 
+=======
+import { FormEvent, useEffect, useState } from 'react';
+import { get, post } from '../../api/client';
+import { Item, Warehouse, SerialEntry, nn } from '../../api/invTypes';
+
+type Mode = 'IN' | 'OUT' | 'ADJUSTMENT' | 'TRANSFER';
+
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 export default function InvMovePage() {
   const [items, setItems] = useState<Item[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
@@ -57,6 +66,7 @@ export default function InvMovePage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
+<<<<<<< HEAD
   /* the log below the form */
   const [moves, setMoves] = useState<StockTransaction[]>([]);
   const [q, setQ] = useState('');
@@ -122,6 +132,13 @@ export default function InvMovePage() {
     { label: 'Remarks', value: t.remarks, full: true },
   ];
 
+=======
+  useEffect(() => {
+    get<Item[]>('/api/inv/items').then(setItems).catch(e => setError(e.message));
+    get<Warehouse[]>('/api/inv/warehouses').then(setWarehouses).catch(() => {});
+  }, []);
+
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   const reset = () => {
     setItemId(''); setWarehouseId(''); setToWarehouseId(''); setQuantity('');
     setReference(''); setRemarks(''); setSerials([]); setWarrantyStart(''); setWarrantyEnd('');
@@ -154,7 +171,10 @@ export default function InvMovePage() {
         setNotice(`Stock ${mode === 'IN' ? 'received' : mode === 'OUT' ? 'issued' : 'adjusted'} — ${quantity} unit(s).`);
       }
       reset();
+<<<<<<< HEAD
       loadMoves();
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     } catch (err) { setError(err instanceof Error ? err.message : 'Movement failed'); }
   };
 
@@ -162,11 +182,25 @@ export default function InvMovePage() {
 
   return (
     <>
+<<<<<<< HEAD
+=======
+      <div className="toolbar">
+        <div className="seg" style={{ flexWrap: 'wrap' }}>
+          {(['IN', 'OUT', 'ADJUSTMENT', 'TRANSFER'] as Mode[]).map(m => (
+            <button key={m} type="button" className={mode === m ? 'on-yes' : ''}
+                    onClick={() => { setMode(m); setError(''); setNotice(''); }}>
+              {m === 'IN' ? 'Goods In' : m === 'OUT' ? 'Goods Out' : m === 'ADJUSTMENT' ? 'Adjustment' : 'Transfer'}
+            </button>
+          ))}
+        </div>
+      </div>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
       {error && <div className="error">{error}</div>}
       {notice && <div className="ok">{notice}</div>}
 
       <form className="card" onSubmit={submit}>
         <div className="card-head">
+<<<<<<< HEAD
           <h2>Record a stock movement</h2>
           <div className="head-tools">
             <select
@@ -180,6 +214,12 @@ export default function InvMovePage() {
           </div>
         </div>
         <div className="grid-2" style={{ padding: '16px 20px' }}>
+=======
+          <h2>{mode === 'IN' ? 'Goods In — receive stock' : mode === 'OUT' ? 'Goods Out — issue stock'
+               : mode === 'ADJUSTMENT' ? 'Stock adjustment' : 'Warehouse transfer'}</h2>
+        </div>
+        <div className="grid-2" style={{ padding: '0 20px 16px' }}>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
           <div className="f-input"><label>Item *</label>
             <select required value={itemId} onChange={e => setItemId(e.target.value)}>
               <option value="">— select item —</option>
@@ -221,6 +261,7 @@ export default function InvMovePage() {
               Serial numbers {mode === 'IN' ? '(register received units)' : mode === 'OUT' ? '(units leaving stock)' : '(units to move)'} — optional
             </div>
             {serials.map((s, i) => (
+<<<<<<< HEAD
               <div key={i} className="serial-row">
                 <input placeholder="Serial no" value={s.serialNo}
                        onChange={e => setSerial(i, 'serialNo', e.target.value)} />
@@ -230,6 +271,14 @@ export default function InvMovePage() {
                 )}
                 <button type="button" className="ph-del" onClick={() => removeSerial(i)}
                         aria-label="Remove serial">✕</button>
+=======
+              <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+                <input placeholder="Serial no" value={s.serialNo} onChange={e => setSerial(i, 'serialNo', e.target.value)}
+                       style={{ flex: '1 1 160px', padding: '8px 10px', border: '1px solid var(--line)', borderRadius: 6 }} />
+                {mode === 'IN' && <input placeholder="IMEI (optional)" value={s.imei} onChange={e => setSerial(i, 'imei', e.target.value)}
+                       style={{ flex: '1 1 140px', padding: '8px 10px', border: '1px solid var(--line)', borderRadius: 6 }} />}
+                <button type="button" className="btn btn-danger" style={{ padding: '6px 10px' }} onClick={() => removeSerial(i)}>✕</button>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
               </div>
             ))}
             <button type="button" className="btn btn-ghost" onClick={addSerial}>＋ Add serial</button>
@@ -244,6 +293,7 @@ export default function InvMovePage() {
           </button>
         </div>
       </form>
+<<<<<<< HEAD
 
       {/* ---- what has been posted ---- */}
       <div className="card">
@@ -356,6 +406,8 @@ export default function InvMovePage() {
           onClose={() => setDetails(null)}
         />
       )}
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     </>
   );
 }

@@ -4,10 +4,14 @@ import JsBarcode from 'jsbarcode';
 // npm install jsbarcode
 import { get, post, put } from '../../api/client';
 import { StockSummary } from '../../api/invTypes';
+<<<<<<< HEAD
 import { SearchBox, Pill } from '../procrument/ui';
 import { exportCsv } from '../../lib/csv';
 import type { CsvColumn } from '../../lib/csv';
 import { IcDownload } from '../../components/icons';
+=======
+import { SecHead, SearchBox, Pill } from '../procrument/ui';
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
 // ===========================================================================
 // TYPES
@@ -1088,14 +1092,21 @@ function AddStockModal({
 // assigned — it is printed on a physical sticker, so it must not drift.
 // ===========================================================================
 function ItemDetailsModal({
+<<<<<<< HEAD
   itemId, byWarehouse, onClose, onSaved, readOnly,
+=======
+  itemId, byWarehouse, onClose, onSaved,
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 }: {
   itemId: number;
   byWarehouse: WarehouseStockLine[];
   onClose: () => void;
   onSaved: () => void;
+<<<<<<< HEAD
   /** Hides every write control — the pop-up becomes a view. */
   readOnly?: boolean;
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 }) {
   const [item, setItem] = useState<ItemDetail | null>(null);
   const [draft, setDraft] = useState<ItemDetail | null>(null);
@@ -1336,8 +1347,11 @@ function ItemDetailsModal({
                 <button type="button" className="btn-secondary" onClick={() => { setDraft(item); setEditing(false); }} disabled={saving}>Cancel</button>
                 <button type="button" className="btn-primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save Changes'}</button>
               </>
+<<<<<<< HEAD
             ) : readOnly ? (
               <button type="button" className="btn-secondary" onClick={onClose}>Close</button>
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
             ) : (
               <>
                 <button type="button" className="btn-secondary" onClick={onClose}>Close</button>
@@ -1364,6 +1378,7 @@ function ItemDetailsModal({
 
 // ===========================================================================
 // STOCK PAGE
+<<<<<<< HEAD
 //
 // Filters (category / brand / warehouse / status / search) narrow the table,
 // and every export writes exactly what those filters left on screen — the
@@ -1432,10 +1447,15 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 type StatusFilter = 'ALL' | 'LOW' | 'OUT';
 
 export default function StockPage({ readOnly = false }: { readOnly?: boolean } = {}) {
+=======
+// ===========================================================================
+export default function StockPage() {
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   const [rows, setRows] = useState<StockSummary[]>([]);
   const [allItems, setAllItems] = useState<Item[]>([]);
   const [warehouses, setWarehouses] = useState<WarehouseOption[]>([]);
   const [q, setQ] = useState('');
+<<<<<<< HEAD
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [categoryTab, setCategoryTab] = useState<CategoryTab>('All');
   const [brandFilter, setBrandFilter] = useState('');
@@ -1444,6 +1464,13 @@ export default function StockPage({ readOnly = false }: { readOnly?: boolean } =
   const [showAddStock, setShowAddStock] = useState(false);
   const [detailsItemId, setDetailsItemId] = useState<number | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+=======
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'LOW' | 'OUT'>('ALL');
+  const [categoryTab, setCategoryTab] = useState<CategoryTab>('All');
+  const [error, setError] = useState('');
+  const [showAddStock, setShowAddStock] = useState(false);
+  const [detailsItemId, setDetailsItemId] = useState<number | null>(null);
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
   const loadRows = useCallback(
     () => get<StockSummary[]>('/api/inv/stock').then(setRows).catch((e) => setError((e as Error).message)),
@@ -1469,15 +1496,28 @@ export default function StockPage({ readOnly = false }: { readOnly?: boolean } =
     return m;
   }, [allItems]);
 
+<<<<<<< HEAD
   const rowsWithCategory = useMemo<StockRow[]>(
+=======
+  const rowsWithCategory = useMemo(
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     () => rows.map((r) => ({ ...r, categoryBucket: bucketForCategory(r.category) })),
     [rows],
   );
 
+<<<<<<< HEAD
   const brandOptions = useMemo(
     () => Array.from(new Set(rows.map((r) => (r.brand ?? '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b)),
     [rows],
   );
+=======
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = { All: rows.length };
+    for (const tab of ITEM_CATEGORIES) counts[tab] = 0;
+    for (const r of rowsWithCategory) counts[r.categoryBucket] = (counts[r.categoryBucket] ?? 0) + 1;
+    return counts;
+  }, [rowsWithCategory, rows.length]);
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
   const shown = useMemo(() => {
     const n = q.trim().toLowerCase();
@@ -1485,18 +1525,26 @@ export default function StockPage({ readOnly = false }: { readOnly?: boolean } =
       if (statusFilter === 'LOW' && !r.lowStock) return false;
       if (statusFilter === 'OUT' && r.totalQuantity !== 0) return false;
       if (categoryTab !== 'All' && r.categoryBucket !== categoryTab) return false;
+<<<<<<< HEAD
       if (brandFilter && (r.brand ?? '').trim() !== brandFilter) return false;
       if (warehouseFilter !== '' && !r.byWarehouse.some((w) => w.warehouseId === warehouseFilter)) return false;
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
       if (!n) return true;
       const item = itemsById.get(r.itemId);
       return [r.itemName, r.itemCode, r.category, r.brand, item?.officeSerialNo, item?.serial, item?.modelNo]
         .some((v) => (v ?? '').toLowerCase().includes(n));
     });
+<<<<<<< HEAD
   }, [rowsWithCategory, q, statusFilter, categoryTab, brandFilter, warehouseFilter, itemsById]);
+=======
+  }, [rowsWithCategory, q, statusFilter, categoryTab, itemsById]);
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
   const lowCount = useMemo(() => rows.filter((r) => r.lowStock).length, [rows]);
   const outCount = useMemo(() => rows.filter((r) => r.totalQuantity === 0).length, [rows]);
 
+<<<<<<< HEAD
   const filtersOn =
     !!q.trim() || statusFilter !== 'ALL' || categoryTab !== 'All' || !!brandFilter || warehouseFilter !== '';
 
@@ -1688,6 +1736,43 @@ export default function StockPage({ readOnly = false }: { readOnly?: boolean } =
 
         <div className="panel-body stock-table-wrap">
           <table className="dtable stock-table">
+=======
+  return (
+    <div className="stock-page">
+     
+      {error && <div className="error">{error}</div>}
+
+      <div className="panel" style={{ marginBottom: 12 }}>
+        <div className="category-tabs">
+          {CATEGORY_TABS.map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              className={`chip-tab${categoryTab === tab ? ' on' : ''}`}
+              onClick={() => setCategoryTab(tab)}
+            >
+              {tab} ({categoryCounts[tab] ?? 0})
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="panel">
+        <div className="panel-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          <div className="seg-filter">
+            <button type="button" className={statusFilter === 'ALL' ? 'on' : ''} onClick={() => setStatusFilter('ALL')}>All ({rows.length})</button>
+            <button type="button" className={statusFilter === 'LOW' ? 'on' : ''} onClick={() => setStatusFilter('LOW')}>Low ({lowCount})</button>
+            <button type="button" className={statusFilter === 'OUT' ? 'on' : ''} onClick={() => setStatusFilter('OUT')}>Out ({outCount})</button>
+          </div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <SearchBox value={q} onChange={setQ} placeholder="Search..." />
+           
+          </div>
+        </div>
+
+        <div className="panel-body" style={{ overflowX: 'auto' }}>
+          <table className="dtable">
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
             <thead>
               <tr>
                 <th>Code</th>
@@ -1696,7 +1781,10 @@ export default function StockPage({ readOnly = false }: { readOnly?: boolean } =
                 <th>Brand</th>
                 <th>Office Serial</th>
                 <th style={{ textAlign: 'right' }}>Quantity</th>
+<<<<<<< HEAD
                 <th style={{ textAlign: 'right' }}>Reorder</th>
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                 <th>Status</th>
                 <th>By Warehouse</th>
               </tr>
@@ -1713,7 +1801,10 @@ export default function StockPage({ readOnly = false }: { readOnly?: boolean } =
                     <td>{r.brand ?? '—'}</td>
                     <td className="serial-cell">{item?.officeSerialNo ? formatOfficeSerial(item.officeSerialNo) : '—'}</td>
                     <td style={{ textAlign: 'right', fontWeight: 700, color: out ? 'var(--red)' : r.lowStock ? 'var(--amber)' : 'var(--green)' }}>{r.totalQuantity}</td>
+<<<<<<< HEAD
                     <td style={{ textAlign: 'right' }} className="muted">{r.reorderLevel ?? '—'}</td>
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                     <td>{out ? <Pill cls="pill-red">Out of Stock</Pill> : r.lowStock ? <Pill cls="pill-amber">Low</Pill> : <Pill cls="pill-green">In Stock</Pill>}</td>
                     <td>
                       {r.byWarehouse.length === 0 ? <span className="muted">—</span> :
@@ -1726,6 +1817,7 @@ export default function StockPage({ readOnly = false }: { readOnly?: boolean } =
                   </tr>
                 );
               })}
+<<<<<<< HEAD
               {shown.length === 0 && (
                 <tr>
                   <td colSpan={9} className="empty">
@@ -1733,6 +1825,9 @@ export default function StockPage({ readOnly = false }: { readOnly?: boolean } =
                   </td>
                 </tr>
               )}
+=======
+              {shown.length === 0 && <tr><td colSpan={8} className="empty">No items match.</td></tr>}
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
             </tbody>
           </table>
         </div>
@@ -1754,9 +1849,16 @@ export default function StockPage({ readOnly = false }: { readOnly?: boolean } =
           byWarehouse={rows.find((r) => r.itemId === detailsItemId)?.byWarehouse ?? []}
           onClose={() => setDetailsItemId(null)}
           onSaved={refreshAll}
+<<<<<<< HEAD
           readOnly={readOnly}
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         />
       )}
     </div>
   );
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07

@@ -4,11 +4,17 @@ import com.micron.backend.dto.*;
 import com.micron.backend.entity.*;
 import com.micron.backend.service.SalesService;
 import lombok.RequiredArgsConstructor;
+<<<<<<< HEAD
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+=======
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 import java.util.List;
 import java.util.Map;
 
@@ -27,6 +33,7 @@ public class SalesController {
     /** Customer list for the quotation / order pickers (sales officers can't hit /api/admin). */
     @GetMapping("/customers")
     public List<Client> customers() { return service.customers(); }
+<<<<<<< HEAD
     /** Quick add from the quotation screen. */
     @PostMapping("/customers")
     public Client createCustomer(@RequestBody QuoteCustomerRequest r) { return service.createCustomer(r); }
@@ -53,14 +60,25 @@ public class SalesController {
     public Quotation quotation(@PathVariable Long id) { return service.getQuotation(id); }
     @GetMapping("/quotations/{id}/print")
     public QuotationPrintResponse printQuotation(@PathVariable Long id) { return service.printQuotation(id); }
+=======
+
+    /* ---- quotations (key customer / email & post) ---- */
+    @GetMapping("/quotations")
+    public List<Quotation> quotations(@RequestParam String channel) { return service.byChannel(channel); }
+    @GetMapping("/quotations/{id}")
+    public Quotation quotation(@PathVariable Long id) { return service.getQuotation(id); }
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     @PostMapping("/quotations")
     public Quotation createQuotation(@RequestBody QuotationRequest r, Authentication a) { return service.createQuotation(r, user(a)); }
     @PutMapping("/quotations/{id}")
     public Quotation updateQuotation(@PathVariable Long id, @RequestBody QuotationRequest r) { return service.updateQuotation(id, r); }
+<<<<<<< HEAD
     @PutMapping("/quotations/{id}/status")
     public Quotation quotationStatus(@PathVariable Long id, @RequestBody Map<String, String> body) {
         return service.setQuotationStatus(id, body.getOrDefault("status", "DRAFT"));
     }
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     @DeleteMapping("/quotations/{id}")
     public void deleteQuotation(@PathVariable Long id) { service.deleteQuotation(id); }
 

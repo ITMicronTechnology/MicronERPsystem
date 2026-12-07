@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { get, post, put, del } from '../../api/client';
 import { Tender, money, day, num } from '../../api/commercialTypes';
@@ -8,6 +9,15 @@ import { SecHead, Tabs, SubCard, Field, MoneyInput, AddButton, Pill, OUTCOME_PIL
 
 const TABS = ['General', 'Financials', 'Meeting & Sample', 'Readings'];
 const OUTCOMES = ['OPEN', 'SUBMITTED', 'WON', 'LOST', 'CANCELLED'];
+=======
+import { FormEvent, useEffect, useState } from 'react';
+import { get, post, put, del } from '../../api/client';
+import { Tender, money, day, num } from '../../api/commercialTypes';
+import { IcClose, IcExport, IcFilter } from '../../components/icons';
+import { Crumbs, SecHead, Tabs, SubCard, Field, MoneyInput, SearchBox, AddButton, Pill, OUTCOME_PILL } from './ui';
+
+const TABS = ['General', 'Financials', 'Meeting & Sample', 'Readings'];
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 const RD = { companyName: '', itemName: '', qty: null as number | null, make: '', model: '', unitPrice: null as number | null, vat: null as number | null, usdRate: null as number | null, sample: '', bidBond: null as number | null, salesPerson: '', purchaser: '' };
 
 export default function TendersPage() {
@@ -19,6 +29,7 @@ export default function TendersPage() {
   const [f, setF] = useState<Record<string, any>>({});
   const [rd, setRd] = useState({ ...RD });
   const [error, setError] = useState(''); const [notice, setNotice] = useState('');
+<<<<<<< HEAD
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [outcomeF, setOutcomeF] = useState('');
   const [salesF, setSalesF] = useState('');
@@ -36,6 +47,11 @@ export default function TendersPage() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [formOpen]);
+=======
+
+  const load = () => get<Tender[]>('/api/sales/tenders').then(setRows).catch(e => setError(e.message));
+  useEffect(() => { load(); }, []);
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   const set = (k: string, v: any) => setF(p => ({ ...p, [k]: v }));
   const current = rows.find(r => r.id === editingId) || null;
 
@@ -63,6 +79,7 @@ export default function TendersPage() {
   };
   const delReading = async (rid: number) => { if (!editingId) return; try { await del(`/api/sales/tenders/${editingId}/readings/${rid}`); load(); } catch (err) { setError(err instanceof Error ? err.message : 'Failed'); } };
 
+<<<<<<< HEAD
   const uniq = (vals: (string | null)[]) => [...new Set(vals.map(v => v?.trim()).filter((v): v is string => !!v))].sort();
   const salesPeople = useMemo(() => uniq(rows.map(r => r.salesPerson)), [rows]);
   const cities = useMemo(() => uniq(rows.map(r => r.cityLocation)), [rows]);
@@ -178,6 +195,24 @@ export default function TendersPage() {
         )}
 
         <div className="q-table">
+=======
+  const shown = rows.filter(r => { const n = q.trim().toLowerCase(); return !n || [r.tenderNo, r.customer, r.referenceNo, r.salesPerson].some(v => (v ?? '').toLowerCase().includes(n)); });
+
+  return (
+    <>
+      <Crumbs trail={['Tender Management']} />
+      <SecHead title="Tender Management">
+        <button className="btn btn-ghost btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}><IcExport width={15} height={15} />Export</button>
+        <button className="btn btn-ghost btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}><IcFilter width={15} height={15} />Filter</button>
+        <AddButton label="New Tender" onClick={startCreate} />
+      </SecHead>
+      {error && <div className="error">{error}</div>}
+      {notice && <div className="ok">{notice}</div>}
+
+      <div className="panel">
+        <div className="panel-head"><h2>Tenders List</h2><SearchBox value={q} onChange={setQ} placeholder="Search tender..." /></div>
+        <div className="panel-body" style={{ overflowX: 'auto' }}>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
           <table className="dtable">
             <thead><tr><th>Tender No</th><th>Customer</th><th>Closing</th><th className="icell" style={{ textAlign: 'right' }}>Value</th><th>Outcome</th><th>Action</th></tr></thead>
             <tbody>
@@ -196,17 +231,22 @@ export default function TendersPage() {
                   </div></td>
                 </tr>
               ))}
+<<<<<<< HEAD
               {shown.length === 0 && (
                 <tr><td colSpan={6} className="empty">
                   {rows.length === 0 ? 'No tenders yet.' : 'Nothing matches the current search or filters.'}
                 </td></tr>
               )}
+=======
+              {shown.length === 0 && <tr><td colSpan={6} className="empty">No tenders yet.</td></tr>}
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
             </tbody>
           </table>
         </div>
       </div>
 
       {formOpen && (
+<<<<<<< HEAD
         <div className="modal-overlay q-modal-overlay" onMouseDown={e => { if (e.target === e.currentTarget) setFormOpen(false); }}>
         <form className="modal-panel q-modal" onSubmit={save} role="dialog" aria-modal="true" aria-labelledby="t-modal-title">
           <div className="q-modal-top">
@@ -219,6 +259,15 @@ export default function TendersPage() {
           <div className="q-modal-body">
             {error && <div className="error">{error}</div>}
             {notice && <div className="ok">{notice}</div>}
+=======
+        <form className="panel" onSubmit={save} style={{ marginTop: 18 }}>
+          <div className="panel-head">
+            <h2>{editingId ? `Tender ${current?.tenderNo ?? ''}` : 'New Tender'}</h2>
+            <button type="button" className="btn btn-ghost btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }} onClick={() => setFormOpen(false)}><IcClose width={14} height={14} />Close</button>
+          </div>
+          <div style={{ padding: '0 20px' }}><Tabs tabs={TABS} active={tab} onChange={setTab} /></div>
+          <div className="panel-body">
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
             {tab === 'General' && (
               <div className="subcards one"><SubCard title="Tender Information">
                 <div className="fgrid">
@@ -264,7 +313,11 @@ export default function TendersPage() {
               </SubCard></div>
             )}
             {tab === 'Readings' && (
+<<<<<<< HEAD
               <div style={{ padding: '4px 0', overflowX: 'auto' }}>
+=======
+              <div style={{ padding: '18px 0' }}>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                 {!editingId && <div className="empty">Save the tender first, then add competitor readings here.</div>}
                 {editingId && (
                   <table className="items-table">
@@ -297,6 +350,7 @@ export default function TendersPage() {
                 )}
               </div>
             )}
+<<<<<<< HEAD
           </div>
           <div className="q-modal-foot">
             <button type="button" className="btn btn-ghost" onClick={() => setFormOpen(false)}>Cancel</button>
@@ -304,6 +358,14 @@ export default function TendersPage() {
           </div>
         </form>
         </div>
+=======
+            <div className="form-foot">
+              <button type="button" className="btn btn-ghost" onClick={() => setFormOpen(false)}>Cancel</button>
+              <button className="btn btn-primary">{editingId ? 'Save & Update' : 'Save & Submit'}</button>
+            </div>
+          </div>
+        </form>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
       )}
     </>
   );

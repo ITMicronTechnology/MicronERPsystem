@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 public record JobCardDto(
         Long id,
         String jobNo,
+<<<<<<< HEAD
         Long customerId,
         String customerName,
         String company,
@@ -25,20 +26,32 @@ public record JobCardDto(
         String contactNo,
         /** Job level: HIGH | MEDIUM | LOW. */
         String priority,
+=======
+        String customerName,
+        String company,
+        String contactPerson,
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         String reportedIssue,
         String productType,
         String productName,
         String serial,
+<<<<<<< HEAD
         Integer quantity,
         java.util.List<String> serials,
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         String invoice,
         String supportType,
         String status,
         LocalDateTime createdAt,
         long hoursOpen,
         String urgency,
+<<<<<<< HEAD
         String assignedToName,
         boolean emergency
+=======
+        String assignedToName
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 ) {
     public static JobCardDto of(SupportJob j) {
         long hours = Duration.between(j.getCreatedAt(), LocalDateTime.now()).toHours();
@@ -46,6 +59,7 @@ public record JobCardDto(
                 : hours < 1 ? "GREEN" : hours <= 4 ? "AMBER" : "RED";
         return new JobCardDto(
                 j.getId(), j.getJobNo(),
+<<<<<<< HEAD
                 j.getClient() != null ? j.getClient().getId() : null,
                 j.getClient() != null ? j.getClient().getCustomerName() : null,
                 j.getClient() != null ? j.getClient().getCompany() : null,
@@ -85,5 +99,13 @@ public record JobCardDto(
                 .filter(java.util.Objects::nonNull).map(String::trim)
                 .filter(v -> !v.isEmpty()).distinct().toList();
         return clean.isEmpty() ? null : String.join("\n", clean);
+=======
+                j.getClient().getCustomerName(), j.getClient().getCompany(),
+                j.getContactPerson(), j.getReportedIssue(),
+                j.getProductType(), j.getProductName(), j.getSerial(), j.getInvoice(),
+                j.getSupportType() != null ? j.getSupportType().name() : null,
+                j.getStatus().name(), j.getCreatedAt(), hours, urgency,
+                j.getAssignedTo() != null ? j.getAssignedTo().getFullName() : null);
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     }
 }

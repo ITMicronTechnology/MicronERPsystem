@@ -1,11 +1,20 @@
+<<<<<<< HEAD
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+=======
+import { FormEvent, useEffect, useRef, useState } from 'react';
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 import { get, post } from '../../api/client';
 import { Item, Warehouse, StockTransaction } from '../../api/invTypes';
 import { day } from '../../api/storeTypes';
 import { DeliveryAdvice } from '../../api/storeTypes';
+<<<<<<< HEAD
 import { SubCard, Field, Pill } from '../procrument/ui';
 import { exportCsv, csvDateTime } from '../../lib/csv';
 import type { CsvColumn } from '../../lib/csv';
+=======
+import { SecHead, SubCard, Field, Pill } from '../procrument/ui';
+import { IcClose } from '../../components/icons';
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
 const TXN_PILL: Record<string, string> = {
   IN: 'pill-green', OPENING: 'pill-green', TRANSFER_IN: 'pill-green',
@@ -14,6 +23,7 @@ const TXN_PILL: Record<string, string> = {
 
 type OutLine = { itemId: number; itemCode?: string; name: string; quantity: number };
 
+<<<<<<< HEAD
 const TXN_TYPES = ['IN', 'OUT', 'ADJUSTMENT', 'OPENING', 'TRANSFER_IN', 'TRANSFER_OUT'];
 const txnLabel = (t: string) => { const s = t.replace(/_/g, ' ').toLowerCase(); return s[0].toUpperCase() + s.slice(1); };
 /** Units that left the store show as negative whatever sign the row was stored with. */
@@ -21,6 +31,8 @@ const signed = (t: StockTransaction) =>
   (t.txnType === 'OUT' || t.txnType === 'TRANSFER_OUT') ? -Math.abs(t.quantity) : t.quantity;
 const localDay = (iso: string) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 export default function GoodsPage() {
   const [items, setItems] = useState<Item[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
@@ -29,6 +41,7 @@ export default function GoodsPage() {
   const [f, setF] = useState<Record<string, any>>({ quantity: 1 });
   const [error, setError] = useState(''); const [notice, setNotice] = useState('');
 
+<<<<<<< HEAD
   // --- movement list: search, filters, export ---
   const [q, setQ] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -39,6 +52,8 @@ export default function GoodsPage() {
   const [toDate, setToDate] = useState('');
   const [limit, setLimit] = useState(50);
 
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   // --- Issue mode: type-to-search item picker + multi-item list ---
   const [outLines, setOutLines] = useState<OutLine[]>([]);
   const [itemQuery, setItemQuery] = useState('');
@@ -158,6 +173,7 @@ export default function GoodsPage() {
     } catch (err) { setError(err instanceof Error ? err.message : 'Failed'); }
   };
 
+<<<<<<< HEAD
   /* ---------------- movement list ---------------- */
   const people = useMemo(
     () => [...new Set(txns.map(t => t.performedBy?.trim()).filter((v): v is string => !!v))].sort(),
@@ -255,14 +271,30 @@ export default function GoodsPage() {
             <h2>Record a movement</h2>
             <p className="q-sub">{modeHint}</p>
           </div>
+=======
+  return (
+    <>
+      
+      {error && <div className="error">{error}</div>}
+      {notice && <div className="ok">{notice}</div>}
+
+      <form className="panel" onSubmit={submit} style={{ marginBottom: 18 }}>
+        <div className="panel-head">
+          <h2>Record Movement</h2>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
           <div className="seg-filter">
             <button type="button" className={mode === 'IN' ? 'on' : ''} onClick={() => setMode('IN')}>Receive</button>
             <button type="button" className={mode === 'OUT' ? 'on' : ''} onClick={() => setMode('OUT')}>Issue</button>
             <button type="button" className={mode === 'ADJUSTMENT' ? 'on' : ''} onClick={() => setMode('ADJUSTMENT')}>Adjust</button>
           </div>
         </div>
+<<<<<<< HEAD
         <div className="pad">
           <div className="subcards one"><SubCard title={modeTitle}>
+=======
+        <div className="panel-body">
+          <div className="subcards one"><SubCard title={mode === 'IN' ? 'Goods Received' : mode === 'OUT' ? 'Goods Issued' : 'Stock Adjustment'}>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
             <div className="fgrid">
               {mode !== 'OUT' && (
                 <Field label="Item" required>
@@ -296,9 +328,15 @@ export default function GoodsPage() {
             </div>
 
             {mode === 'OUT' && (
+<<<<<<< HEAD
               <div className="gd-lines">
                 <div className="section-title">Items to issue</div>
                 <div className="gd-add">
+=======
+              <div style={{ marginTop: 16 }}>
+                <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 8 }}>Items</div>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                   <div style={{ position: 'relative', flex: '1 1 260px', minWidth: 220 }}>
                     <Field label="Product">
                       <input
@@ -310,6 +348,7 @@ export default function GoodsPage() {
                       />
                     </Field>
                     {showSuggestions && itemQuery.trim() && (
+<<<<<<< HEAD
                       <div className="gd-suggest">
                         {suggestions.length === 0 && <div className="q-meta" style={{ padding: '8px 10px' }}>No matching products.</div>}
                         {suggestions.map(it => (
@@ -320,6 +359,25 @@ export default function GoodsPage() {
                           >
                             <b>{it.name}</b>{it.itemCode ? <span> · {it.itemCode}</span> : null}
                           </button>
+=======
+                      <div className="panel" style={{
+                        position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 20,
+                        marginTop: 2, maxHeight: 220, overflowY: 'auto', padding: 4,
+                      }}>
+                        {suggestions.length === 0 && (
+                          <div className="muted" style={{ padding: '8px 10px', fontSize: 13 }}>No matching products.</div>
+                        )}
+                        {suggestions.map(it => (
+                          <div
+                            key={it.id}
+                            onMouseDown={() => { if (blurTimer.current) clearTimeout(blurTimer.current); pickItem(it); }}
+                            style={{ padding: '8px 10px', cursor: 'pointer', borderRadius: 6, fontSize: 13 }}
+                            onMouseEnter={e => (e.currentTarget.style.background = 'var(--hover, #f2f4f7)')}
+                            onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+                          >
+                            <b>{it.name}</b>{it.itemCode ? <span className="muted"> · {it.itemCode}</span> : null}
+                          </div>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                         ))}
                       </div>
                     )}
@@ -329,6 +387,7 @@ export default function GoodsPage() {
                       <input type="number" min="1" value={pendingQty} onChange={e => setPendingQty(e.target.value === '' ? '' : Number(e.target.value))} />
                     </Field>
                   </div>
+<<<<<<< HEAD
                   <button type="button" className="btn btn-ghost" onClick={addOutLine}>Add item</button>
                 </div>
 
@@ -351,16 +410,42 @@ export default function GoodsPage() {
                 ) : (
                   <div className="q-meta" style={{ marginTop: 8 }}>No items added yet — search above and click Add item.</div>
                 )}
+=======
+                  <button type="button" className="btn btn-ghost" style={{ marginBottom: 2 }} onClick={addOutLine}>Add Item</button>
+                </div>
+
+                {outLines.length > 0 && (
+                  <table className="items-table" style={{ marginTop: 12 }}>
+                    <thead><tr><th>Item Code</th><th>Product</th><th style={{ width: 80 }}>Qty</th><th style={{ width: 40 }} /></tr></thead>
+                    <tbody>
+                      {outLines.map(l => (
+                        <tr key={l.itemId}>
+                          <td>{l.itemCode ?? '—'}</td>
+                          <td>{l.name}</td>
+                          <td>{l.quantity}</td>
+                          <td><button type="button" className="btn btn-danger btn-sm" onClick={() => removeOutLine(l.itemId)} aria-label="Remove"><IcClose width={13} height={13} /></button></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+                {outLines.length === 0 && <div className="muted" style={{ fontSize: 13, marginTop: 8 }}>No items added yet — search above and click Add Item.</div>}
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
               </div>
             )}
           </SubCard></div>
           <div className="form-foot">
+<<<<<<< HEAD
             {mode === 'OUT' && outLines.length > 0 && <span className="q-sub" style={{ marginRight: 'auto' }}>{outLines.length} item{outLines.length === 1 ? '' : 's'} · {outLines.reduce((s, l) => s + l.quantity, 0)} units</span>}
             <button className="btn btn-primary">{mode === 'IN' ? 'Receive goods' : mode === 'OUT' ? 'Issue goods' : 'Post adjustment'}</button>
+=======
+            <button className="btn btn-primary">{mode === 'IN' ? 'Receive Goods' : mode === 'OUT' ? 'Issue Goods' : 'Post Adjustment'}</button>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
           </div>
         </div>
       </form>
 
+<<<<<<< HEAD
       <div className="card">
         <div className="card-head">
           <div>
@@ -466,3 +551,31 @@ export default function GoodsPage() {
     </>
   );
 }
+=======
+      <div className="panel">
+        <div className="panel-head"><h2>Recent Movements</h2></div>
+        <div className="panel-body" style={{ overflowX: 'auto' }}>
+          <table className="dtable">
+            <thead><tr><th>Txn No</th><th>Type</th><th>Item</th><th>Warehouse</th><th style={{ textAlign: 'right' }}>Qty</th><th style={{ textAlign: 'right' }}>Balance</th><th>Ref</th><th>Date</th></tr></thead>
+            <tbody>
+              {txns.slice(0, 25).map(t => (
+                <tr key={t.id}>
+                  <td className="doc">{t.txnNo}</td>
+                  <td><Pill cls={TXN_PILL[t.txnType] ?? 'pill-blue'}>{t.txnType.replace('_', ' ')}</Pill></td>
+                  <td><b>{t.item?.name ?? '—'}</b></td>
+                  <td>{t.warehouse?.warehouseName ?? '—'}</td>
+                  <td style={{ textAlign: 'right', color: t.quantity < 0 ? 'var(--red)' : 'var(--green)' }}>{t.quantity > 0 ? '+' : ''}{t.quantity}</td>
+                  <td style={{ textAlign: 'right' }}>{t.balanceAfter ?? '—'}</td>
+                  <td className="muted">{t.reference ?? '—'}</td>
+                  <td>{day(t.createdAt)}</td>
+                </tr>
+              ))}
+              {txns.length === 0 && <tr><td colSpan={8} className="empty">No movements yet.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
+  );
+}
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07

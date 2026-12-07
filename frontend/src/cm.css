@@ -1,0 +1,36 @@
+/* ===== Customer Management — paper-form styling (matches the approved prototype) ===== */
+.nav-label{font-size:10px;letter-spacing:.1em;color:#7A7A7A;padding:14px 12px 6px;font-weight:700}
+.paper-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:2px solid var(--accent)}
+.paper-head h2{font-size:15px;font-weight:800;letter-spacing:.03em;text-transform:uppercase}
+.form-section{padding:14px 20px 4px}
+.form-section-title{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);border-left:4px solid var(--accent);padding-left:8px;margin-bottom:12px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px 16px}
+.grid-3 .full{grid-column:1/-1}
+.yn-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed #EAEAEA;font-size:12.5px}
+.yn-row:last-child{border-bottom:none}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
+.check{display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer}
+.check input{width:15px;height:15px;accent-color:var(--accent)}
+.check-list{display:flex;flex-direction:column}
+.check-list .check{padding:7px 0;border-bottom:1px dashed #EAEAEA}
+.check-list .check:last-child{border-bottom:none}
+.cut-divider{display:flex;align-items:center;gap:12px;padding:6px 20px;color:var(--accent);font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.cut-divider::before,.cut-divider::after{content:"";flex:1;border-top:2px dashed var(--accent-soft)}
+.parts-table td,.parts-table th{padding:8px 12px}
+.parts-table input{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;font-size:12.5px}
+.flow-rail{display:flex;align-items:center;padding:18px 20px;overflow-x:auto}
+.flow-step{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.flow-node{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;font-family:'Manrope';border:2px solid var(--line);background:#fff;color:var(--faint)}
+.flow-step.done .flow-node{background:var(--accent);border-color:var(--accent);color:#fff}
+.flow-step small{font-size:11.5px;font-weight:600;color:var(--muted)}
+.flow-step.done small{color:var(--text)}
+.flow-line{width:60px;height:2px;background:var(--line);margin:0 12px;flex-shrink:0}
+.flow-line.done{background:var(--accent)}
+/* stage badges */
+.b-INTAKE{background:var(--gray-bg,#E9E9E9);color:var(--gray,#3D3D3D)}
+.b-DIAGNOSIS{background:var(--amber-bg);color:var(--amber)}
+.b-REPAIR{background:var(--accent-soft);color:var(--accent-dark)}
+.b-READY{background:var(--green-bg);color:var(--green)}
+.b-DELIVERED{background:var(--green-bg);color:var(--green)}
+@media (max-width:900px){.grid-3{grid-template-columns:1fr}.checks{grid-template-columns:1fr}}
+

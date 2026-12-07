@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { get, post, put } from '../../api/client';
 import { Item, ItemDetail, SourceType } from '../../api/types';
@@ -22,6 +23,11 @@ import { IcClose, IcDownload, IcSearch } from '../../components/icons';
  *
  * The repair-history section the client asked to remove is gone.
  */
+=======
+import { FormEvent, useEffect, useState } from 'react';
+import { get, post, put } from '../../api/client';
+import { Item, ItemDetail, SourceType } from '../../api/types';
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
 const EMPTY_ADD = {
   category: '', brand: '', name: '', warrantyYears: 0, warrantyMonths: 0,
@@ -51,11 +57,16 @@ const toEditForm = (i: Item): EditForm => ({
 const sourceLabel = (s?: SourceType | string) =>
   s === 'SUPPLIER' ? 'Supplier' : s === 'CUSTOMER' ? 'Customer' : s === 'THIRD_PARTY' ? '3rd party' : '—';
 
+<<<<<<< HEAD
 const money = (n: number | null | undefined) =>
   n == null ? '' : Number(n).toFixed(2);
 
 // ---- shared inline style fragments (kept local since no new CSS classes
 // exist for modals/overlays in the global stylesheet) ----------------------
+=======
+// ---- shared inline style fragments (kept local since no new CSS classes
+// exist for modals/overlays/timeline in the global stylesheet) -------------
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
 const overlayStyle: React.CSSProperties = {
   position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)',
@@ -80,6 +91,7 @@ const modalCloseStyle: React.CSSProperties = {
 
 export default function ProductPage() {
   const [q, setQ] = useState('');
+<<<<<<< HEAD
   const [items, setItems] = useState<StockItemRow[]>([]);
   const [detail, setDetail] = useState<ItemDetail | null>(null);
   const [showAdd, setShowAdd] = useState(false);
@@ -89,11 +101,20 @@ export default function ProductPage() {
   const [addError, setAddError] = useState('');
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
+=======
+  const [items, setItems] = useState<Item[]>([]);
+  const [detail, setDetail] = useState<ItemDetail | null>(null);
+  const [showAdd, setShowAdd] = useState(false);
+  const [add, setAdd] = useState({ ...EMPTY_ADD });
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   const [loadingDetail, setLoadingDetail] = useState(false);
 
   const [editing, setEditing] = useState(false);
   const [edit, setEdit] = useState<EditForm | null>(null);
 
+<<<<<<< HEAD
   /* Registered serial numbers, so the "Serials" filter and column know which
      entries are serial-tracked even when several units share one item row. */
   const [serialRows, setSerialRows] = useState<SerialNumber[]>([]);
@@ -117,18 +138,30 @@ export default function ProductPage() {
     loadSerials();
     get<Warehouse[]>('/api/inv/warehouses').then(setWarehouses).catch(() => setWarehouses([]));
   }, []);
+=======
+  const search = (query: string) =>
+    get<Item[]>(`/api/items/search?q=${encodeURIComponent(query)}`)
+      .then(setItems).catch(e => setError(e.message));
+
+  useEffect(() => { search(''); }, []);
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (detail) closeDetail();
+<<<<<<< HEAD
       else if (showAdd) closeAdd();
+=======
+      else if (showAdd) setShowAdd(false);
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detail, showAdd]);
 
+<<<<<<< HEAD
   /** itemId -> the serial numbers registered against it. */
   const serialsByItem = useMemo(() => {
     const m = new Map<number, string[]>();
@@ -205,6 +238,13 @@ export default function ProductPage() {
   const open = (id: number) => {
     setLoadingDetail(true);
     return get<ItemDetail>(`/api/items/${id}`)
+=======
+  const submitSearch = (e: FormEvent) => { e.preventDefault(); search(q); };
+
+  const open = (id: number) => {
+    setLoadingDetail(true);
+    get<ItemDetail>(`/api/items/${id}`)
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
       .then(d => { setDetail(d); setEditing(false); })
       .catch(e => setError(e.message))
       .finally(() => setLoadingDetail(false));
@@ -212,6 +252,7 @@ export default function ProductPage() {
 
   const closeDetail = () => { setDetail(null); setEditing(false); setEdit(null); };
 
+<<<<<<< HEAD
   const openAdd = () => {
     setAdd({ ...EMPTY_ADD }); setSerials([]); setAddError(''); setShowAdd(true);
   };
@@ -291,6 +332,21 @@ export default function ProductPage() {
     } finally {
       setSaving(false);
     }
+=======
+  const saveItem = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(''); setNotice('');
+    try {
+      await post('/api/items', {
+        ...add,
+        supplierId: add.sourceType === 'SUPPLIER' && add.supplierId ? Number(add.supplierId) : null
+      });
+      setNotice(`Item "${add.name}" added.`);
+      setAdd({ ...EMPTY_ADD });
+      setShowAdd(false);
+      search(q);
+    } catch (err) { setError(err instanceof Error ? err.message : 'Save failed'); }
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   };
 
   const setA = (k: string, v: string | number | boolean) => setAdd(a => ({ ...a, [k]: v }));
@@ -312,6 +368,7 @@ export default function ProductPage() {
       setNotice(`"${edit.name}" updated.`);
       setEditing(false);
       await open(detail.item.id);
+<<<<<<< HEAD
       await search(q);
     } catch (err) { setError(err instanceof Error ? err.message : 'Update failed'); }
   };
@@ -420,6 +477,45 @@ export default function ProductPage() {
                 {items.length === 0 ? 'No items found.' : 'No items match these filters.'}
               </td></tr>
             )}
+=======
+      search(q);
+    } catch (err) { setError(err instanceof Error ? err.message : 'Update failed'); }
+  };
+
+  return (
+    <>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+        <form onSubmit={submitSearch} style={{ display: 'flex', gap: 8, flex: 1, minWidth: 320 }}>
+          <div className="f-input" style={{ flex: 1 }}>
+         
+            <input value={q} onChange={e => setQ(e.target.value)}
+                   placeholder="Search…" />
+          </div>
+          <button className="btn btn-primary" style={{ height: 38, alignSelf: 'flex-end' }}>Search</button>
+        </form>
+        <button className="btn btn-primary" onClick={() => setShowAdd(true)}>＋ Add product</button>
+      </div>
+
+      {error && <div className="error" style={{ marginTop: 12 }}>{error}</div>}
+      {notice && <div className="ok" style={{ marginTop: 12 }}>{notice}</div>}
+
+      <div className="card" style={{ marginTop: 16 }}>
+        <div className="card-head"><h2>Items</h2><span className="chip">{items.length} results</span></div>
+        <table>
+          <thead><tr><th>Item</th><th>Serial</th><th>Invoice</th><th>Warranty</th><th>Type</th><th>Source</th></tr></thead>
+          <tbody>
+            {items.map(i => (
+              <tr key={i.id} onClick={() => open(i.id)} style={{ cursor: 'pointer' }}>
+                <td><b>{i.name}</b><br /><span style={{ color: 'var(--muted)', fontSize: 11 }}>{i.brand} · {i.category}</span></td>
+                <td className="mono">{i.serial ?? '—'}</td>
+                <td className="mono">{i.invoice ?? '—'}{i.invoiceLocked ? ' 🔒' : ''}</td>
+                <td>{i.warrantyYears ?? 0}y {i.warrantyMonths ?? 0}m</td>
+                <td><span className="chip">{i.productType ?? '—'}</span></td>
+                <td>{sourceLabel(i.sourceType ?? undefined)}</td>
+              </tr>
+            ))}
+            {items.length === 0 && <tr><td colSpan={6} style={{ color: 'var(--muted)' }}>No items found.</td></tr>}
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
           </tbody>
         </table>
       </div>
@@ -428,11 +524,16 @@ export default function ProductPage() {
       {/* Add product — popup modal                                        */}
       {/* ---------------------------------------------------------------- */}
       {showAdd && (
+<<<<<<< HEAD
         <div style={overlayStyle} onClick={closeAdd}>
+=======
+        <div style={overlayStyle} onClick={() => setShowAdd(false)}>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
           <form className="card" style={{ ...modalBaseStyle, maxWidth: 780 }} onSubmit={saveItem} onClick={e => e.stopPropagation()}>
             <div style={modalHeadStyle}>
               <div>
                 <h2 style={{ fontSize: 18, fontWeight: 700 }}>Add product</h2>
+<<<<<<< HEAD
                 <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
                   Enter the quantity for this model, then add a serial for each unit
                 </p>
@@ -442,6 +543,13 @@ export default function ProductPage() {
 
             {addError && <div className="error" style={{ margin: '14px 22px 0' }}>{addError}</div>}
 
+=======
+                <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>Add products, serials, quantity and details</p>
+              </div>
+              <button type="button" style={modalCloseStyle} onClick={() => setShowAdd(false)} aria-label="Close">✕</button>
+            </div>
+
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
             <div className="grid-2" style={{ padding: '16px 22px 4px' }}>
               <div className="f-input"><label>Item name *</label>
                 <input required value={add.name} onChange={e => setA('name', e.target.value)} /></div>
@@ -451,6 +559,7 @@ export default function ProductPage() {
                 <input value={add.brand} onChange={e => setA('brand', e.target.value)} /></div>
               <div className="f-input"><label>Model no</label>
                 <input value={add.modelNo} onChange={e => setA('modelNo', e.target.value)} /></div>
+<<<<<<< HEAD
               <div className="f-input"><label>Quantity</label>
                 <input type="number" min={1} value={add.quantity}
                        onChange={e => setA('quantity', Number(e.target.value))} /></div>
@@ -472,10 +581,23 @@ export default function ProductPage() {
                 </div>
               </div>
 
+=======
+              <div className="f-input"><label>Serial</label>
+                <input className="mono" value={add.serial} onChange={e => setA('serial', e.target.value)} /></div>
+              <div className="f-input"><label>Quantity</label>
+                <input type="number" min={1} value={add.quantity} onChange={e => setA('quantity', Number(e.target.value))} /></div>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
               <div className="f-input"><label>Warranty years</label>
                 <input type="number" min={0} value={add.warrantyYears} onChange={e => setA('warrantyYears', Number(e.target.value))} /></div>
               <div className="f-input"><label>Warranty months</label>
                 <input type="number" min={0} max={11} value={add.warrantyMonths} onChange={e => setA('warrantyMonths', Number(e.target.value))} /></div>
+<<<<<<< HEAD
+=======
+              <div className="f-input"><label>Product type</label>
+                <select value={add.productType} onChange={e => setA('productType', e.target.value)}>
+                  <option>New</option><option>Returned</option>
+                </select></div>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
               <div className="f-input"><label>Source (from supplier / customer / 3rd party)</label>
                 <select value={add.sourceType} onChange={e => setA('sourceType', e.target.value)}>
                   <option value="SUPPLIER">Supplier</option>
@@ -501,8 +623,13 @@ export default function ProductPage() {
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '16px 22px 22px' }}>
+<<<<<<< HEAD
               <button type="button" className="btn btn-ghost" onClick={closeAdd}>Cancel</button>
               <button className="btn btn-primary" disabled={saving}>{saving ? 'Saving…' : 'Save item'}</button>
+=======
+              <button type="button" className="btn btn-ghost" onClick={() => setShowAdd(false)}>Cancel</button>
+              <button className="btn btn-primary">Save item</button>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
             </div>
           </form>
         </div>
@@ -513,7 +640,11 @@ export default function ProductPage() {
       {/* ---------------------------------------------------------------- */}
       {(detail || loadingDetail) && (
         <div style={overlayStyle} onClick={closeDetail}>
+<<<<<<< HEAD
           <div className="card" style={{ ...modalBaseStyle, maxWidth: 760 }} onClick={e => e.stopPropagation()}>
+=======
+          <div className="card" style={{ ...modalBaseStyle, maxWidth: 980 }} onClick={e => e.stopPropagation()}>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
             {loadingDetail && !detail && (
               <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--muted)', fontWeight: 600 }}>
@@ -536,6 +667,7 @@ export default function ProductPage() {
                   </div>
                 </div>
 
+<<<<<<< HEAD
                 <div style={{ padding: '18px 22px 24px' }}>
                   <div className="section-title" style={{ padding: '0 0 10px', borderBottom: '2px solid var(--accent)', marginBottom: 8 }}>
                     Item details
@@ -559,6 +691,75 @@ export default function ProductPage() {
                   <div className="pf-row" style={{ padding: '8px 0' }}><span>Quantity</span><b>{detail.item.quantity}</b></div>
                   <div className="pf-row" style={{ padding: '8px 0' }}><span>Description</span><b>{detail.item.description ?? '—'}</b></div>
                   <div className="pf-row" style={{ padding: '8px 0', border: 'none' }}><span>Added</span><b>{new Date(detail.item.createdAt).toLocaleString()}</b></div>
+=======
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0, padding: '18px 22px 24px' }}>
+                  <div style={{ paddingRight: 20, borderRight: '1px solid var(--line)' }}>
+                    <div className="section-title" style={{ padding: '0 0 10px', borderBottom: '2px solid var(--accent)', marginBottom: 8 }}>
+                      Item details
+                    </div>
+                    <div className="pf-row" style={{ padding: '8px 0' }}><span>Warranty details</span><b>{detail.warrantySummary}</b></div>
+                    <div className="pf-row" style={{ padding: '8px 0' }}><span>Serial</span><b className="mono">{detail.item.serial ?? '—'}</b></div>
+                    <div className="pf-row" style={{ padding: '8px 0' }}><span>Model</span><b className="mono">{detail.item.modelNo ?? '—'}</b></div>
+                    <div className="pf-row" style={{ padding: '8px 0' }}><span>Invoice</span>
+                      <b className="mono">{detail.item.invoice ?? '—'} {detail.item.invoiceLocked &&
+                        <span className="chip" style={{ background: 'var(--accent-soft)', color: 'var(--accent-dark)', marginLeft: 6 }}>🔒 locked</span>}</b></div>
+                    <div className="pf-row" style={{ padding: '8px 0' }}><span>Product type</span><b>{detail.item.productType ?? '—'}</b></div>
+                    <div className="pf-row" style={{ padding: '8px 0' }}><span>Purchased / source</span>
+                      <b>{sourceLabel(detail.item.sourceType ?? undefined)}{detail.item.sourceName ? ` · ${detail.item.sourceName}` : ''}</b></div>
+                    <div className="pf-row" style={{ padding: '8px 0' }}><span>EMI</span><b>{detail.item.emi ?? '—'}</b></div>
+                    <div className="pf-row" style={{ padding: '8px 0' }}><span>Quantity</span><b>{detail.item.quantity}</b></div>
+                    <div className="pf-row" style={{ padding: '8px 0' }}><span>Description</span><b>{detail.item.description ?? '—'}</b></div>
+                    <div className="pf-row" style={{ padding: '8px 0', border: 'none' }}><span>Added</span><b>{new Date(detail.item.createdAt).toLocaleString()}</b></div>
+                  </div>
+
+                  <div style={{ paddingLeft: 20 }}>
+                    <div className="section-title" style={{ padding: '0 0 10px', borderBottom: '2px solid var(--accent)', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
+                      Repair history
+                      <span className="chip" style={{ background: 'var(--text)', color: '#fff' }}>{detail.repairHistory.length}</span>
+                    </div>
+
+                    {detail.repairHistory.length === 0 && (
+                      <div style={{ textAlign: 'center', padding: '32px 14px', color: 'var(--muted)', background: 'var(--bg)', border: '1px dashed var(--line)', borderRadius: 'var(--radius)' }}>
+                        <div style={{ fontSize: 24, marginBottom: 6 }}>🛠</div>
+                        No completed repairs for this item.
+                      </div>
+                    )}
+
+                    {detail.repairHistory.length > 0 && (
+                      <div style={{ position: 'relative', paddingLeft: 20, maxHeight: 420, overflowY: 'auto' }}>
+                        <div style={{ position: 'absolute', left: 5, top: 6, bottom: 6, width: 2, background: 'linear-gradient(180deg, var(--accent) 0%, var(--line) 100%)' }} />
+                        {detail.repairHistory.map(h => (
+                          <div key={h.jobNo} style={{ position: 'relative', marginBottom: 14 }}>
+                            <div style={{
+                              position: 'absolute', left: -20, top: 14, width: 11, height: 11, borderRadius: '50%',
+                              background: 'var(--accent)', border: '2px solid #fff', boxShadow: '0 0 0 2px var(--accent)'
+                            }} />
+                            <div style={{
+                              background: '#fff', border: '1px solid var(--line)', borderLeft: '3px solid var(--accent)',
+                              borderRadius: 'var(--radius)', padding: '12px 14px', boxShadow: 'var(--shadow)'
+                            }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                                <span className="mono chip">{h.jobNo}</span>
+                                <span className="badge b-COMPLETED">{h.completedAt ? new Date(h.completedAt).toLocaleDateString() : 'Completed'}</span>
+                              </div>
+                              <p style={{ fontSize: 12.5, margin: '0 0 10px', lineHeight: 1.4 }}>{h.problemFound ?? h.reportedIssue}</p>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--muted)' }}>
+                                <span style={{
+                                  width: 22, height: 22, borderRadius: '50%', background: 'var(--accent-soft)',
+                                  color: 'var(--accent-dark)', display: 'inline-flex', alignItems: 'center',
+                                  justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0
+                                }}>
+                                  {(h.completedByOfficer ?? '?').charAt(0).toUpperCase()}
+                                </span>
+                                Completed by <b style={{ color: 'var(--text)' }}>{h.completedByOfficer ?? 'Unassigned'}</b>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                 </div>
               </>
             )}
@@ -622,4 +823,8 @@ export default function ProductPage() {
       )}
     </>
   );
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07

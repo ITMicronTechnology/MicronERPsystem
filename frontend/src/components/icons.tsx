@@ -21,9 +21,12 @@ export const IcPlus = (p: P) => (<svg {...base(p)}><path d="M12 5v14M5 12h14" />
 export const IcSearch = (p: P) => (<svg {...base(p)}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>);
 export const IcClose = (p: P) => (<svg {...base(p)}><path d="M6 6l12 12M18 6 6 18" /></svg>);
 export const IcExport = (p: P) => (<svg {...base(p)}><path d="M12 15V3" /><path d="m7 8 5-5 5 5" /><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" /></svg>);
+<<<<<<< HEAD
 /* Download: the same tray as IcExport, arrow pointing INTO it — the file comes
    down to the user, which is what every "Download Excel" button does. */
 export const IcDownload = (p: P) => (<svg {...base(p)}><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" /></svg>);
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 export const IcFilter = (p: P) => (<svg {...base(p)}><path d="M3 4h18l-7 8v6l-4 2v-8L3 4Z" /></svg>);
 export const IcSettings = (p: P) => (<svg {...base(p)}><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.82 1.17V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 6.6 19.4l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15H4.5a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 6 9.4l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 12 5.6V4.5a2 2 0 0 1 4 0v.09A1.65 1.65 0 0 0 19.4 6l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 21.4 12h.1a2 2 0 0 1 0 4h-.1Z" /></svg>);
 
@@ -39,6 +42,9 @@ export const IcWarning = (p: P) => (<svg {...base(p)}><path d="M12 3 2 20h20L12 
 export const IcPackagePlus = (p: P) => (<svg {...base(p)}><path d="M21 10V8l-9-5-9 5v8l9 5 4-2.2" /><path d="M3 8l9 5 9-5" /><path d="M18 15v6M15 18h6" /></svg>);
 export const IcChart = (p: P) => (<svg {...base(p)}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>);
 export const IcValue = (p: P) => (<svg {...base(p)}><circle cx="12" cy="12" r="9" /><path d="M12 7v10M9.5 9.5a2.5 2 0 0 1 2.5-1.5c1.4 0 2.5.7 2.5 1.8 0 2.4-5 1.6-5 4 0 1.1 1.1 1.9 2.5 1.9a2.6 2 0 0 0 2.5-1.4" /></svg>);
+<<<<<<< HEAD
 
 /* Sidebar: Messages. */
 export const IcMessage = (p: P) => (<svg {...base(p)}><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /><path d="M8 10h8M8 13h5" /></svg>);
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07

@@ -75,9 +75,15 @@ public class InventoryController {
      * Called by the Stock page while the user fills the form so the code shown
      * is the code that will actually be issued.
      *
+<<<<<<< HEAD
      * Declared before "/items/{id}": literal paths cannot be swallowed by the
      * path variable because Spring prefers exact matches, but keeping the
      * order makes that guarantee obvious.
+=======
+     * NOTE: declared before "/items/{id}" is irrelevant for GET here (no GET by
+     * id exists), but the literal path also cannot collide with it because
+     * Spring prefers exact matches over path variables.
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
      */
     @GetMapping("/items/next-code")
     public Map<String, String> nextItemCode(@RequestParam(required = false) String category,
@@ -91,10 +97,13 @@ public class InventoryController {
         return Map.of("officeSerialNo", service.nextOfficeSerial());
     }
 
+<<<<<<< HEAD
     /** Item details for the Stock page. */
     @GetMapping("/items/{id}")
     public Item item(@PathVariable Long id) { return service.getItem(id); }
 
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     @PostMapping("/items")
     public Item createItem(@RequestBody ItemUpsertRequest r) { return service.createItem(r); }
     @PutMapping("/items/{id}")

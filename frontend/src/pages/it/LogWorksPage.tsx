@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { get, post } from '../../api/client';
 import { csvDateTime, exportCsv } from '../../lib/csv';
@@ -13,6 +14,10 @@ import { IcClose, IcDownload, IcSearch } from '../../components/icons';
  * only has room for the first few fields, so a row opens into a pop-up
  * carrying everything that was written down.
  */
+=======
+import { FormEvent, useEffect, useState } from 'react';
+import { get, post } from '../../api/client';
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
 type Tab = 'design' | 'social' | 'internal-support' | 'software-job' | 'software-update' | 'hardware-update';
 
@@ -71,6 +76,7 @@ const FIELDS: Record<Tab, { name: string; label: string; type?: 'select' | 'text
 
 type Entry = Record<string, unknown> & { id: number; dateTime: string };
 
+<<<<<<< HEAD
 const text = (v: unknown) => (v == null ? '' : String(v));
 
 /** yyyy-MM-dd for a date compare that is also a string compare. */
@@ -84,16 +90,21 @@ const startOfWeek = () => {
   return d.toISOString().slice(0, 10);
 };
 
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 export default function LogWorksPage() {
   const [tab, setTab] = useState<Tab>('design');
   const [form, setForm] = useState<Record<string, string>>({});
   const [entries, setEntries] = useState<Entry[]>([]);
+<<<<<<< HEAD
 
   const [q, setQ] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [details, setDetails] = useState<Entry | null>(null);
 
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
@@ -102,7 +113,10 @@ export default function LogWorksPage() {
 
   useEffect(() => {
     setForm({}); setNotice(''); setError('');
+<<<<<<< HEAD
     setQ(''); setFrom(''); setTo('');
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     load(tab);
   }, [tab]);
 
@@ -118,6 +132,7 @@ export default function LogWorksPage() {
   };
 
   const fields = FIELDS[tab];
+<<<<<<< HEAD
   const label = TABS.find(t => t.key === tab)?.label ?? '';
 
   const shown = useMemo(() => {
@@ -194,10 +209,29 @@ export default function LogWorksPage() {
       <form className="card" onSubmit={submit}>
         <div className="card-head"><h2>Log {label.toLowerCase()}</h2></div>
         <div className="grid-2" style={{ padding: '16px 20px' }}>
+=======
+
+  return (
+    <>
+      <div className="tabs">
+        {TABS.map(t => (
+          <button key={t.key} className={`tab ${tab === t.key ? 'active' : ''}`} onClick={() => setTab(t.key)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <form className="card" onSubmit={submit}>
+        <div className="card-head"><h2>Log {TABS.find(t => t.key === tab)?.label.toLowerCase()}</h2></div>
+        {error && <div className="error" style={{ margin: '0 20px 12px' }}>{error}</div>}
+        {notice && <div className="ok" style={{ margin: '0 20px 12px' }}>{notice}</div>}
+        <div className="grid-2" style={{ padding: '0 20px 16px' }}>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
           {fields.map(f => (
             <div key={f.name} className={`f-input ${f.type === 'textarea' ? 'full' : ''}`}>
               <label>{f.label}</label>
               {f.type === 'select' ? (
+<<<<<<< HEAD
                 <select value={form[f.name] ?? f.options![0]}
                         onChange={e => setForm(s => ({ ...s, [f.name]: e.target.value }))}>
                   {f.options!.map(o => <option key={o}>{o}</option>)}
@@ -208,6 +242,15 @@ export default function LogWorksPage() {
               ) : (
                 <input value={form[f.name] ?? ''}
                        onChange={e => setForm(s => ({ ...s, [f.name]: e.target.value }))} />
+=======
+                <select value={form[f.name] ?? f.options![0]} onChange={e => setForm(s => ({ ...s, [f.name]: e.target.value }))}>
+                  {f.options!.map(o => <option key={o}>{o}</option>)}
+                </select>
+              ) : f.type === 'textarea' ? (
+                <textarea rows={2} value={form[f.name] ?? ''} onChange={e => setForm(s => ({ ...s, [f.name]: e.target.value }))} />
+              ) : (
+                <input value={form[f.name] ?? ''} onChange={e => setForm(s => ({ ...s, [f.name]: e.target.value }))} />
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
               )}
             </div>
           ))}
@@ -218,6 +261,7 @@ export default function LogWorksPage() {
       </form>
 
       <div className="card">
+<<<<<<< HEAD
         <div className="card-head">
           <h2>My entries</h2>
           <div className="head-tools">
@@ -271,6 +315,9 @@ export default function LogWorksPage() {
           Double-click an entry to see everything you wrote down.
         </div>
 
+=======
+        <div className="card-head"><h2>My entries</h2><span className="chip">{entries.length}</span></div>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         <table>
           <thead>
             <tr>
@@ -279,6 +326,7 @@ export default function LogWorksPage() {
             </tr>
           </thead>
           <tbody>
+<<<<<<< HEAD
             {shown.length === 0 && (
               <tr>
                 <td colSpan={fields.slice(0, 4).length + 1} style={{ color: 'var(--muted)' }}>
@@ -308,6 +356,18 @@ export default function LogWorksPage() {
           onClose={() => setDetails(null)}
         />
       )}
+=======
+            {entries.map(en => (
+              <tr key={en.id}>
+                <td style={{ whiteSpace: 'nowrap' }}>{new Date(en.dateTime).toLocaleString()}</td>
+                {fields.slice(0, 4).map(f => <td key={f.name}>{String(en[f.name] ?? '—')}</td>)}
+              </tr>
+            ))}
+            {entries.length === 0 && <tr><td colSpan={5} style={{ color: 'var(--muted)' }}>No entries yet.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     </>
   );
 }

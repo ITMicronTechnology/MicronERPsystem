@@ -18,9 +18,12 @@ public interface SerialNumberRepository extends JpaRepository<SerialNumber, Long
     java.util.Optional<SerialNumber> findByBarcode(String barcode);
     long countByItemId(Long itemId);
 
+<<<<<<< HEAD
     /** How many serials already carry a format prefix, so the next unit number can follow on. */
     long countBySerialNoStartingWith(String prefix);
 
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     List<SerialNumber> findByItemIdOrderByCreatedAtDesc(Long itemId);
 
     List<SerialNumber> findByStatusOrderByCreatedAtDesc(SerialStatus status);
@@ -32,6 +35,9 @@ public interface SerialNumberRepository extends JpaRepository<SerialNumber, Long
         order by s.createdAt desc
         """)
     List<SerialNumber> search(@Param("q") String q);
+<<<<<<< HEAD
 
     java.util.List<com.micron.backend.entity.SerialNumber> findByItemId(Long itemId);
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 }

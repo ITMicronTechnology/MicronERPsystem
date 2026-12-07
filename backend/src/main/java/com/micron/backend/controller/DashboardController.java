@@ -15,6 +15,7 @@ public class DashboardController {
 
     private final DashboardService dashboardService;
 
+<<<<<<< HEAD
     /**
      * Pie chart data, performance %, counts and todo list.
      *
@@ -26,6 +27,12 @@ public class DashboardController {
     public DashboardResponse myDashboard(
             @RequestParam(required = false, defaultValue = "ALL") String period) {
         return dashboardService.myDashboard(period);
+=======
+    /** Pie chart data, monthly performance %, counts and todo list. */
+    @GetMapping
+    public DashboardResponse myDashboard() {
+        return dashboardService.myDashboard();
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     }
 
     @PostMapping("/todos")

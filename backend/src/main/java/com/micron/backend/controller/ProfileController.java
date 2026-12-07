@@ -1,8 +1,12 @@
 package com.micron.backend.controller;
 
+<<<<<<< HEAD
 import com.micron.backend.dto.ProfileResponse;
 import com.micron.backend.entity.Employee;
 import com.micron.backend.entity.User;
+=======
+import com.micron.backend.entity.Employee;
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 import com.micron.backend.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -14,6 +18,7 @@ public class ProfileController {
 
     private final AuthService authService;
 
+<<<<<<< HEAD
     /** 06 My Profile — the logged-in employee's own record. */
     @GetMapping
     public ProfileResponse myProfile() {
@@ -40,3 +45,11 @@ public class ProfileController {
                 .build();
     }
 }
+=======
+    /** 06 My Profile - the logged-in employee's own record. */
+    @GetMapping
+    public Employee myProfile() {
+        return authService.currentEmployee();
+    }
+}
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07

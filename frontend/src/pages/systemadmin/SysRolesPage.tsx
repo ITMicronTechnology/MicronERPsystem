@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { get, post, put, del } from '../../api/client';
 import { Role, UserView } from '../../api/types';
@@ -13,6 +14,11 @@ import { IcClose, IcDownload, IcSearch } from '../../components/icons';
  * holds is usually a typo or a leftover, and a role several people hold is
  * one you cannot rename casually — neither is visible from the name alone.
  */
+=======
+import { FormEvent, useEffect, useState } from 'react';
+import { get, post, put, del } from '../../api/client';
+import { Role } from '../../api/types';
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
 const EMPTY = { roleName: '', description: '', status: 'Active' };
 
@@ -24,6 +30,7 @@ const SUGGESTED = [
 
 export default function SysRolesPage() {
   const [rows, setRows] = useState<Role[]>([]);
+<<<<<<< HEAD
   const [users, setUsers] = useState<UserView[]>([]);
 
   const [form, setForm] = useState({ ...EMPTY });
@@ -35,20 +42,30 @@ export default function SysRolesPage() {
   const [usage, setUsage] = useState<'' | 'USED' | 'UNUSED'>('');
   const [details, setDetails] = useState<Role | null>(null);
 
+=======
+  const [form, setForm] = useState({ ...EMPTY });
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [showForm, setShowForm] = useState(false);
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
   const load = () => get<Role[]>('/api/sysadmin/roles').then(setRows).catch(e => setError(e.message));
+<<<<<<< HEAD
 
   useEffect(() => {
     load();
     /* Holder counts are a bonus column — never block the page on them. */
     get<UserView[]>('/api/sysadmin/users').then(setUsers).catch(() => {});
   }, []);
+=======
+  useEffect(() => { load(); }, []);
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
   const existing = new Set(rows.map(r => r.roleName.toUpperCase()));
   const missing = SUGGESTED.filter(r => !existing.has(r));
 
+<<<<<<< HEAD
   /** How many logins hold each role, keyed by role name. */
   const holders = useMemo(() => {
     const map: Record<string, number> = {};
@@ -94,6 +111,8 @@ export default function SysRolesPage() {
     setShowForm(true);
   };
 
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   const save = async (ev: FormEvent) => {
     ev.preventDefault();
     setError(''); setNotice('');
@@ -107,6 +126,7 @@ export default function SysRolesPage() {
 
   const quickAdd = async (name: string) => {
     setError(''); setNotice('');
+<<<<<<< HEAD
     try {
       await post('/api/sysadmin/roles', { roleName: name, description: name.replace(/_/g, ' '), status: 'Active' });
       setNotice(`Role ${name} created.`);
@@ -121,10 +141,19 @@ export default function SysRolesPage() {
       : `Delete role "${r.roleName}"?`;
     if (!window.confirm(warn)) return;
     setError(''); setNotice('');
+=======
+    try { await post('/api/sysadmin/roles', { roleName: name, description: name.replace(/_/g, ' '), status: 'Active' }); setNotice(`Role ${name} created.`); load(); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Failed'); }
+  };
+
+  const remove = async (r: Role) => {
+    if (!window.confirm(`Delete role "${r.roleName}"?`)) return;
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     try { await del(`/api/sysadmin/roles/${r.id}`); setNotice('Role deleted.'); load(); }
     catch (err) { setError(err instanceof Error ? err.message : 'Delete failed'); }
   };
 
+<<<<<<< HEAD
   /** Who holds this role — shown inside the details pop-up. */
   const holderList = (r: Role) => users.filter(u => u.roleName === r.roleName);
 
@@ -178,12 +207,32 @@ export default function SysRolesPage() {
                       style={{ padding: '6px 12px' }} onClick={() => quickAdd(name)}>
                 ＋ {name}
               </button>
+=======
+  return (
+    <>
+      <div className="toolbar">
+        <span className="chip">{rows.length} roles</span>
+        <button className="btn btn-primary" onClick={() => { setForm({ ...EMPTY }); setEditingId(null); setShowForm(true); }}>＋ Add role</button>
+      </div>
+      {error && <div className="error">{error}</div>}
+      {notice && <div className="ok">{notice}</div>}
+
+      {missing.length > 0 && (
+        <div className="card" style={{ padding: 16 }}>
+          <div style={{ fontSize: 12.5, color: 'var(--muted)', marginBottom: 10 }}>
+            Quick-add the standard ERP roles you haven't created yet:
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {missing.map(name => (
+              <button key={name} className="btn btn-ghost" style={{ padding: '6px 12px' }} onClick={() => quickAdd(name)}>＋ {name}</button>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
             ))}
           </div>
         </div>
       )}
 
       {showForm && (
+<<<<<<< HEAD
         <div
           className="modal-overlay"
           onClick={e => { if (e.target === e.currentTarget) setShowForm(false); }}
@@ -360,6 +409,50 @@ export default function SysRolesPage() {
           )}
         </DetailsModal>
       )}
+=======
+        <form className="card" onSubmit={save}>
+          <div className="card-head">
+            <h2>{editingId ? 'Edit role' : 'Add role'}</h2>
+            <button type="button" className="btn btn-ghost" onClick={() => setShowForm(false)}>Close</button>
+          </div>
+          <div className="grid-2" style={{ padding: '0 20px 16px' }}>
+            <div className="f-input"><label>Role name *</label>
+              <input required value={form.roleName} onChange={e => setForm(f => ({ ...f, roleName: e.target.value.toUpperCase().replace(/\s+/g, '_') }))} placeholder="e.g. SALES_OFFICER" />
+              <span style={{ fontSize: 11, color: 'var(--muted)' }}>Uppercase with underscores. Used in security checks.</span></div>
+            <div className="f-input"><label>Description</label>
+              <input value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} /></div>
+            <div className="f-input"><label>Status</label>
+              <select value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value }))}>
+                <option>Active</option><option>Inactive</option>
+              </select></div>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '0 20px 20px' }}>
+            <button className="btn btn-primary">{editingId ? 'Save changes' : 'Create role'}</button>
+          </div>
+        </form>
+      )}
+
+      <div className="card">
+        <table>
+          <thead><tr><th>Role</th><th>Description</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {rows.map(r => (
+              <tr key={r.id}>
+                <td><b className="mono">{r.roleName}</b></td>
+                <td>{r.description || '—'}</td>
+                <td><span className={`badge ${r.status === 'Active' ? 'b-COMPLETED' : 'b-PENDING'}`}>{r.status}</span></td>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  <button className="btn btn-ghost" style={{ padding: '5px 10px', marginRight: 6 }}
+                          onClick={() => { setForm({ roleName: r.roleName, description: r.description || '', status: r.status }); setEditingId(r.id); setShowForm(true); }}>Edit</button>
+                  <button className="btn btn-danger" style={{ padding: '5px 10px' }} onClick={() => remove(r)}>Delete</button>
+                </td>
+              </tr>
+            ))}
+            {rows.length === 0 && <tr><td colSpan={4} style={{ color: 'var(--muted)' }}>No roles yet — use the quick-add buttons above.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     </>
   );
 }

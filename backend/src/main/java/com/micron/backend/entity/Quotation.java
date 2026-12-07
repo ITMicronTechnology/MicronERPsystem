@@ -22,6 +22,7 @@ public class Quotation {
     private Long id;
 
     @Column(unique = true)
+<<<<<<< HEAD
     private String quotationNo;              // auto QUO-00001 (internal register number)
 
     /**
@@ -34,6 +35,9 @@ public class Quotation {
 
     /** Letterhead entity the reference is issued under: MT or MTH. */
     @Builder.Default private String entityCode = "MTH";
+=======
+    private String quotationNo;              // auto QUO-00001 (a.k.a. "our reference")
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
     @Enumerated(EnumType.STRING) @Column(nullable = false)
     private QuoteChannel channel;            // PROMISE | KEY_CUSTOMER | EMAIL_POST
@@ -47,8 +51,12 @@ public class Quotation {
     private LocalDate closingDate;           // Closing date
     private String closingTime;              // Promise / Email&Post: closing time
     private String sendingMethod;            // Email&Post: Sending method
+<<<<<<< HEAD
     /** DRAFT | SENT | PENDING | WON | LOST | CANCELLED - free text column, normalised upper case on save. */
     @Builder.Default private String quotationStatus = "DRAFT";
+=======
+    private String quotationStatus;          // Draft / Sent / Won / Lost ...
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     private boolean jobComplete;             // Promise: is job complete
 
     /* ---- Promise workflow-only columns ---- */
@@ -63,11 +71,15 @@ public class Quotation {
     private String location;                 // Promise: Location
 
     /* ---- customer ---- */
+<<<<<<< HEAD
     /** Customer's own reference, printed as "Ref No: DHQC/PROC/2026/STY/16". */
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     private String customerReference;        // Customer references
     @ManyToOne @JoinColumn(name = "customer_id")
     private Client customer;                 // linked client (optional)
     private String customerName;             // free-text fallback
+<<<<<<< HEAD
     /** Multi-line address block printed above the salutation. */
     @Column(length = 500) private String customerAddress;
     private String salesPerson;              // Sales person
@@ -96,6 +108,17 @@ public class Quotation {
 
     /* ---- money (totals roll up from lines) ---- */
     @Column(precision = 14, scale = 2) @Builder.Default private BigDecimal subTotal = BigDecimal.ZERO;
+=======
+    private String salesPerson;              // Sales person
+    private String contactPerson;            // Key Customer: Contact person
+
+    /* ---- terms ---- */
+    private String delivery;                 // Delivery
+    private String validity;                 // Validity
+    private String warrantyToCustomer;       // Warranty to customer
+
+    /* ---- money (totals roll up from lines) ---- */
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     @Column(precision = 14, scale = 2) @Builder.Default private BigDecimal totalCost = BigDecimal.ZERO;
     @Column(precision = 14, scale = 2) @Builder.Default private BigDecimal totalQuoted = BigDecimal.ZERO;
     @Column(precision = 14, scale = 2) @Builder.Default private BigDecimal totalVat = BigDecimal.ZERO;
@@ -118,9 +141,13 @@ public class Quotation {
     private List<QuotationLine> lines = new ArrayList<>();
 
     private LocalDateTime createdAt;
+<<<<<<< HEAD
     @PrePersist void pre() {
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (quotationStatus == null || quotationStatus.isBlank()) quotationStatus = "DRAFT";
         if (entityCode == null || entityCode.isBlank()) entityCode = "MTH";
     }
+=======
+    @PrePersist void pre() { if (createdAt == null) createdAt = LocalDateTime.now(); }
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 }

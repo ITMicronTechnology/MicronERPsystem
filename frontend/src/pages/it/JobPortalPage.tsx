@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { get, post } from '../../api/client';
@@ -17,13 +18,22 @@ const URGENCIES: { key: string; label: string }[] = [
   { key: 'AMBER', label: 'Waiting a while' },
   { key: 'GREEN', label: 'Just opened' },
 ];
+=======
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { get, post } from '../../api/client';
+import { JobPortalResponse } from '../../api/types';
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
 export default function JobPortalPage() {
   const [data, setData] = useState<JobPortalResponse | null>(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
+<<<<<<< HEAD
   const [q, setQ] = useState('');
   const [urgency, setUrgency] = useState('');
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   const navigate = useNavigate();
 
   const load = () =>
@@ -41,6 +51,7 @@ export default function JobPortalPage() {
     }
   };
 
+<<<<<<< HEAD
   const shown = useMemo(() => {
     const term = q.trim().toLowerCase();
     return (data?.availableJobs ?? []).filter(j => {
@@ -55,6 +66,8 @@ export default function JobPortalPage() {
   const filtersOn = !!q.trim() || !!urgency;
   const clearFilters = () => { setQ(''); setUrgency(''); };
 
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   if (error) return <div className="error">{error}</div>;
   if (!data) return <div>Loading…</div>;
 
@@ -69,6 +82,7 @@ export default function JobPortalPage() {
         </div>
       )}
 
+<<<<<<< HEAD
       <div className="figs figs-3">
         <div className="fig">
           <div className="k">Total jobs</div>
@@ -143,6 +157,22 @@ export default function JobPortalPage() {
 
       <div className="job-grid">
         {shown.map(j => (
+=======
+      <div className="kpis" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}>
+        <div className="kpi"><div className="kpi-label">Total job numbers</div><div className="kpi-value">{data.totalJobs}</div></div>
+        <div className="kpi"><div className="kpi-label">Assigned job numbers</div><div className="kpi-value">{data.assignedJobs}</div></div>
+        <div className="kpi"><div className="kpi-label">Pending job numbers</div><div className="kpi-value">{data.pendingJobs}</div></div>
+      </div>
+
+      {data.availableJobs.length === 0 && (
+        <div className="card"><div className="pad" style={{ padding: 20, color: 'var(--muted)' }}>
+          No open jobs right now — everything has been accepted. 🎉
+        </div></div>
+      )}
+
+      <div className="job-grid">
+        {data.availableJobs.map(j => (
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
           <div key={j.id} className={`job-card u-${j.urgency}`}>
             <div className="head">
               <span className="mono" style={{ color: 'var(--accent-dark)', fontSize: 13 }}>{j.jobNo}</span>
@@ -153,8 +183,11 @@ export default function JobPortalPage() {
             <dl>
               <dt>Company</dt><dd>{j.company ?? '—'}</dd>
               <dt>Contact person</dt><dd>{j.contactPerson ?? j.customerName}</dd>
+<<<<<<< HEAD
               <dt>Contact no</dt>
               <dd className="mono">{j.contactNo ? <a href={`tel:${j.contactNo}`}>{j.contactNo}</a> : '—'}</dd>
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
               <dt>Reported issue</dt><dd>{j.reportedIssue}</dd>
               <dt>Product</dt><dd>{j.productType} · {j.productName}</dd>
               <dt>Serial</dt><dd className="mono">{j.serial ?? '—'}</dd>

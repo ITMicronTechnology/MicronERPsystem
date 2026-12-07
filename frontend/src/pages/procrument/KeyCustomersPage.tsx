@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { useSearchParams } from 'react-router-dom';
 import QuotationPage, { QChannelCfg } from './QuotationPage';
 import KeyCustomerList from './KeyCustomerList';
@@ -35,3 +36,11 @@ export default function KeyCustomersPage() {
     </>
   );
 }
+=======
+import QuotationPage, { QChannelCfg } from './QuotationPage';
+const cfg: QChannelCfg = {
+  channel: 'KEY_CUSTOMER', apiBase: '/api/sales/quotations', usesChannelParam: true,
+  section: 'Key Customers', addLabel: 'Add Key Customer', dateMode: 'received', showContactPerson: true,
+};
+export default function KeyCustomersPage() { return <QuotationPage cfg={cfg} />; }
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07

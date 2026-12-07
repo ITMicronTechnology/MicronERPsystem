@@ -20,6 +20,7 @@ public class Supplier {
     private String mobile;
     private String email;
     private String address;
+<<<<<<< HEAD
 
     /** VAT registration number. */
     private String vatNo;
@@ -43,6 +44,13 @@ public class Supplier {
     /** DEPRECATED with warrantyMonths above — no longer on the form. */
     @Deprecated private String warrantyContactPerson;
     @Deprecated private String warrantyContactNo;
+=======
+    private Integer warrantyMonths;
+
+    /* Phase 1 additions: dedicated warranty contact + status */
+    private String warrantyContactPerson;
+    private String warrantyContactNo;
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     @Builder.Default
     private String status = "Active";
 }

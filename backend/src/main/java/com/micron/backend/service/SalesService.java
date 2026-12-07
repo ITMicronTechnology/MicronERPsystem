@@ -26,6 +26,7 @@ public class SalesService {
     private final PurchaseOrderSummaryRepository poRepo;
     private final CommissionRepository commissionRepo;
     private final ClientRepository clientRepo;
+<<<<<<< HEAD
     private final MessageService messages;
 
     /* ==================== QUOTATIONS (key customer / email & post) ==================== */
@@ -47,6 +48,16 @@ public class SalesService {
         return quotationService.previewOurReference(entityCode, date);
     }
 
+=======
+
+    /* ==================== QUOTATIONS (key customer / email & post) ==================== */
+
+    public List<Quotation> byChannel(String channel) {
+        return quotationRepo.findByChannelOrderByCreatedAtDesc(parseChannel(channel));
+    }
+    public Quotation getQuotation(Long id) { return quotationService.get(id); }
+
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     @Transactional
     public Quotation createQuotation(QuotationRequest r, String user) {
         String ch = r.channel() == null ? "KEY_CUSTOMER" : r.channel().trim().toUpperCase();
@@ -56,8 +67,11 @@ public class SalesService {
     @Transactional
     public Quotation updateQuotation(Long id, QuotationRequest r) { return quotationService.update(id, r); }
     @Transactional
+<<<<<<< HEAD
     public Quotation setQuotationStatus(Long id, String status) { return quotationService.setStatus(id, status); }
     @Transactional
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     public void deleteQuotation(Long id) { quotationService.delete(id); }
 
     /* ==================== TENDERS ==================== */
@@ -171,6 +185,7 @@ public class SalesService {
         PurchaseOrderSummary p = new PurchaseOrderSummary();
         p.setCreatedBy(user);
         applyPo(p, r);
+<<<<<<< HEAD
         PurchaseOrderSummary saved = poRepo.save(p);
         messages.notifyAccounts(saved.getOrderNo(),
                 "New purchase order " + (saved.getOrderNo() != null ? saved.getOrderNo() : "#" + saved.getId()) + " — " + poCustomer(saved),
@@ -210,6 +225,12 @@ public class SalesService {
                 "Invoice no", p.getInvoiceNo(),
                 "Recorded by", by);
     }
+=======
+        return poRepo.save(p);
+    }
+    @Transactional
+    public PurchaseOrderSummary updatePo(Long id, PurchaseOrderSummaryRequest r) { PurchaseOrderSummary p = getPo(id); applyPo(p, r); return poRepo.save(p); }
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     @Transactional
     public void deletePo(Long id) { poRepo.delete(getPo(id)); }
     private void applyPo(PurchaseOrderSummary p, PurchaseOrderSummaryRequest r) {
@@ -243,6 +264,7 @@ public class SalesService {
         c.setCommissionNo(QuotationService.nextNo(commissionRepo::existsByCommissionNo, "CMS", commissionRepo.count()));
         c.setCreatedBy(user);
         applyCommission(c, r);
+<<<<<<< HEAD
         Commission saved = commissionRepo.save(c);
         messages.notifyAccounts(saved.getCommissionNo(),
                 "Commission to pay " + saved.getCommissionNo() + " — " + (saved.getSalesPerson() != null ? saved.getSalesPerson() : "sales"),
@@ -255,6 +277,9 @@ public class SalesService {
                         "Commission", saved.getCommission() != null ? "LKR " + saved.getCommission().toPlainString() : null,
                         "Recorded by", user));
         return saved;
+=======
+        return commissionRepo.save(c);
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     }
     @Transactional
     public Commission updateCommission(Long id, CommissionRequest r) { Commission c = getCommission(id); applyCommission(c, r); return commissionRepo.save(c); }
@@ -304,6 +329,7 @@ public class SalesService {
     /* ==================== CUSTOMERS (picker) ==================== */
     public java.util.List<Client> customers() { return clientRepo.findAll(); }
 
+<<<<<<< HEAD
     /** Register a client without leaving the quotation screen. */
     @Transactional
     public Client createCustomer(QuoteCustomerRequest r) { return quotationService.createCustomer(r); }
@@ -319,6 +345,8 @@ public class SalesService {
         return clientRepo.save(c);
     }
 
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     private QuoteChannel parseChannel(String v) {
         try { return QuoteChannel.valueOf(v == null ? "" : v.trim().toUpperCase()); }
         catch (IllegalArgumentException e) { throw new IllegalArgumentException("Invalid channel: " + v); }

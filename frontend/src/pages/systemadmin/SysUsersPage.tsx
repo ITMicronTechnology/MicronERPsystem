@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { get, post, put, del } from '../../api/client';
 import { UserView, Role, Employee } from '../../api/types';
@@ -21,10 +22,19 @@ const EMPTY = { username: '', password: '', roleName: '', employeeId: '' as stri
 /** Sentinel for the role dropdown — "" already means "no filter". */
 const NO_ROLE = '—none—';
 
+=======
+import { FormEvent, useEffect, useState } from 'react';
+import { get, post, put, del } from '../../api/client';
+import { UserView, Role, Employee } from '../../api/types';
+
+const EMPTY = { username: '', password: '', roleName: '', employeeId: '' as string };
+
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 export default function SysUsersPage() {
   const [rows, setRows] = useState<UserView[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
+<<<<<<< HEAD
 
   const [form, setForm] = useState({ ...EMPTY });
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -36,6 +46,11 @@ export default function SysUsersPage() {
   const [link, setLink] = useState<'' | 'LINKED' | 'UNLINKED'>('');
   const [details, setDetails] = useState<UserView | null>(null);
 
+=======
+  const [form, setForm] = useState({ ...EMPTY });
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [showForm, setShowForm] = useState(false);
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -46,6 +61,7 @@ export default function SysUsersPage() {
   };
   useEffect(() => { load(); }, []);
 
+<<<<<<< HEAD
   /** The employee behind a login, for the department column and the pop-up. */
   const staffById = useMemo(() => {
     const map: Record<number, Employee> = {};
@@ -104,6 +120,11 @@ export default function SysUsersPage() {
       roleName: u.roleName ?? '',
       employeeId: u.employeeId ? String(u.employeeId) : '',
     });
+=======
+  const startCreate = () => { setForm({ ...EMPTY }); setEditingId(null); setShowForm(true); };
+  const startEdit = (u: UserView) => {
+    setForm({ username: u.username, password: '', roleName: u.roleName ?? '', employeeId: u.employeeId ? String(u.employeeId) : '' });
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     setEditingId(u.id);
     setShowForm(true);
   };
@@ -122,11 +143,15 @@ export default function SysUsersPage() {
 
   const remove = async (u: UserView) => {
     if (!window.confirm(`Delete login "${u.username}"?`)) return;
+<<<<<<< HEAD
     setError(''); setNotice('');
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     try { await del(`/api/sysadmin/users/${u.id}`); setNotice('User deleted.'); load(); }
     catch (err) { setError(err instanceof Error ? err.message : 'Delete failed'); }
   };
 
+<<<<<<< HEAD
   const detailRows = (u: UserView): DetailRow[] => {
     const emp = u.employeeId != null ? staffById[u.employeeId] : undefined;
     return [
@@ -342,12 +367,65 @@ export default function SysUsersPage() {
                           onClick={() => startEdit(u)}>Edit</button>
                   <button className="btn btn-danger" style={{ padding: '5px 10px' }}
                           onClick={() => remove(u)}>Delete</button>
+=======
+  return (
+    <>
+      <div className="toolbar">
+        <span className="chip">{rows.length} login accounts</span>
+        <button className="btn btn-primary" onClick={startCreate}>＋ Add user</button>
+      </div>
+      {error && <div className="error">{error}</div>}
+      {notice && <div className="ok">{notice}</div>}
+      {roles.length === 0 && <div className="error">No roles exist yet. Create roles first (Roles screen) before assigning them to users.</div>}
+
+      {showForm && (
+        <form className="card" onSubmit={save}>
+          <div className="card-head">
+            <h2>{editingId ? 'Edit user' : 'Add user'}</h2>
+            <button type="button" className="btn btn-ghost" onClick={() => setShowForm(false)}>Close</button>
+          </div>
+          <div className="grid-2" style={{ padding: '0 20px 16px' }}>
+            <div className="f-input"><label>Username *</label>
+              <input required value={form.username} onChange={e => setForm(f => ({ ...f, username: e.target.value }))} /></div>
+            <div className="f-input"><label>Password {editingId ? '(blank = keep current)' : '*'}</label>
+              <input type="password" required={!editingId} value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} /></div>
+            <div className="f-input"><label>Role</label>
+              <select value={form.roleName} onChange={e => setForm(f => ({ ...f, roleName: e.target.value }))}>
+                <option value="">— no role —</option>
+                {roles.map(r => <option key={r.id} value={r.roleName}>{r.roleName}</option>)}
+              </select></div>
+            <div className="f-input"><label>Linked employee</label>
+              <select value={form.employeeId} onChange={e => setForm(f => ({ ...f, employeeId: e.target.value }))}>
+                <option value="">— none —</option>
+                {employees.map(emp => <option key={emp.id} value={emp.id}>{emp.fullName}</option>)}
+              </select></div>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '0 20px 20px' }}>
+            <button className="btn btn-primary">{editingId ? 'Save changes' : 'Create user'}</button>
+          </div>
+        </form>
+      )}
+
+      <div className="card">
+        <table>
+          <thead><tr><th>Username</th><th>Role</th><th>Linked employee</th><th></th></tr></thead>
+          <tbody>
+            {rows.map(u => (
+              <tr key={u.id}>
+                <td><b>{u.username}</b></td>
+                <td>{u.roleName ? <span className="badge b-IN_PROGRESS mono">{u.roleName}</span> : <span style={{ color: 'var(--muted)' }}>No role</span>}</td>
+                <td>{u.employeeName ?? '—'}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  <button className="btn btn-ghost" style={{ padding: '5px 10px', marginRight: 6 }} onClick={() => startEdit(u)}>Edit</button>
+                  <button className="btn btn-danger" style={{ padding: '5px 10px' }} onClick={() => remove(u)}>Delete</button>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+<<<<<<< HEAD
 
       {details && (
         <DetailsModal
@@ -363,6 +441,8 @@ export default function SysUsersPage() {
           }
         />
       )}
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     </>
   );
 }

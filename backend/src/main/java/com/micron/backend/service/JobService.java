@@ -20,7 +20,10 @@ public class JobService {
     private final TechnicalResponseRepository responseRepo;
     private final CollectionItemRepository collectionRepo;
     private final AuthService authService;
+<<<<<<< HEAD
     private final AdminService adminService;
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
     /* ---------- Job Portal ---------- */
 
@@ -36,6 +39,7 @@ public class JobService {
                 available);
     }
 
+<<<<<<< HEAD
     /**
      * Emergency job the IT officer took directly, outside the job portal.
      * Uses the same details an admin-created job carries, is flagged as an
@@ -53,6 +57,8 @@ public class JobService {
                 req.invoice(), req.supportType(), me.getId(), priority, Boolean.TRUE));
     }
 
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     /** Employee presses Accept on a job card. */
     @Transactional
     public JobCardDto accept(Long jobId) {

@@ -2,6 +2,7 @@
 
 export type IntakeStage = 'INTAKE' | 'DIAGNOSIS' | 'REPAIR' | 'READY' | 'DELIVERED';
 
+<<<<<<< HEAD
 /** One product line on the acceptance form. */
 export interface IntakeItem {
   id?: number;
@@ -17,6 +18,8 @@ export interface IntakeItem {
   serials: string;
 }
 
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 export interface Intake {
   id?: number;
   jobNo?: string;
@@ -29,6 +32,7 @@ export interface Intake {
   adapterReceived: boolean; sealsIntact: boolean; visibleDamage: boolean; powersOn: boolean;
   accPower: boolean; accUsb: boolean; accNetwork: boolean;
   accDriver: boolean; accTray: boolean; accOther: boolean;
+<<<<<<< HEAD
   damageNotes: string;
   /** Product lines — a job can bring in several units at once. */
   items: IntakeItem[];
@@ -38,6 +42,9 @@ export interface Intake {
   deliveryDate: string | null; deliveryTime: string | null;
   deliveryDetails: string; customerFeedback: string;
   deliveryCustomerSign: string; deliveryCollectedBy: string; deliveryAuthorizedBy: string;
+=======
+  damageNotes: string; collectedBy: string; customerSign: string;
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   stage?: IntakeStage;
   createdAt?: string;
 }

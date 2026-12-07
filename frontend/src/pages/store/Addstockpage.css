@@ -1,0 +1,972 @@
+/* ==========================================================================
+   Add Stock — design tokens
+   Palette:  canvas #EEF1F6 · surface #FFFFFF · ink #10182B · slate #5B6478
+             border #E1E5EE · blue #1656D9 (primary / scan / pending)
+             red #D6293D (accent) · red #E1483B (danger/duplicate)
+             green #17A768 (success)
+   Type:     Space Grotesk (headings) · Inter (body/UI) · IBM Plex Mono (codes)
+   Signature: barcode-bar rule under every card title, and a die-cut sticker
+              preview with a slow scanner-sweep across the barcode canvas.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
+
+.as-page {
+  --as-canvas: #EEF1F6;
+  --as-surface: #FFFFFF;
+  --as-ink: #10182B;
+  --as-slate: #5B6478;
+  --as-slate-soft: #8891A3;
+  --as-border: #E1E5EE;
+  --as-border-strong: #CBD2E1;
+
+  /* blue */
+  --as-primary: #e31a13;
+  --as-primary-dark: #0D3EA8;
+  --as-primary-tint: #E8EFFE;
+
+  /* red (accent) */
+  --as-accent: #D6293D;
+  --as-accent-tint: #FBE3E6;
+  --as-accent-dark: #7A1620;
+
+  /* green (success) */
+  --as-success: #17A768;
+  --as-success-tint: #E6F7EF;
+
+  /* red (errors / duplicates) */
+  --as-danger: #E1483B;
+  --as-danger-tint: #FCEAE8;
+
+  /* blue (pending — kept in the RGB family instead of amber) */
+  --as-pending: #e41b0d;
+  --as-pending-tint: #E8EFFE;
+
+  --as-font-display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  --as-font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --as-font-mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+
+  --as-radius-sm: 8px;
+  --as-radius: 12px;
+  --as-radius-lg: 18px;
+  --as-shadow-sm: 0 1px 2px rgba(16, 24, 43, 0.06);
+  --as-shadow: 0 6px 20px -6px rgba(16, 24, 43, 0.14), 0 1px 2px rgba(16, 24, 43, 0.06);
+  --as-shadow-lg: 0 20px 45px -18px rgba(16, 24, 43, 0.32);
+
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 28px;
+
+
+  font-family: var(--as-font-body);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.as-page *,
+.as-page *::before,
+.as-page *::after {
+  box-sizing: border-box;
+}
+
+.as-page ::selection {
+  background: var(--as-primary);
+  color: #fff;
+}
+
+/* --------------------------------------------------------------------- */
+/* Alert                                                                  */
+/* --------------------------------------------------------------------- */
+
+.as-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--as-danger-tint);
+  border: 1px solid #F3C3BD;
+  color: #9A2E24;
+  font-weight: 600;
+  padding: 12px 16px;
+  border-radius: var(--as-radius-sm);
+  margin-bottom: 18px;
+}
+
+.as-alert::before {
+  content: '⚠';
+  font-size: 15px;
+}
+
+/* --------------------------------------------------------------------- */
+/* Layout grids                                                          */
+/* --------------------------------------------------------------------- */
+
+.as-top-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.as-main-grid {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 80px;
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .as-top-grid,
+  .as-main-grid {
+    grid-template-columns: 1fr;
+  }
+  .as-side {
+    position: static !important;
+  }
+}
+
+/* --------------------------------------------------------------------- */
+/* Cards                                                                  */
+/* --------------------------------------------------------------------- */
+
+.as-card {
+  background: var(--as-surface);
+  border: 1px solid var(--as-border);
+  border-radius: var(--as-radius-lg);
+  box-shadow: var(--as-shadow-sm);
+  padding: 22px 24px 26px;
+}
+
+.as-card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--as-font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--as-ink);
+  margin: 0 0 8px;
+  padding-bottom: 12px;
+  position: relative;
+}
+
+/* Signature device: a thin barcode-bar rule under every card title —
+   ties every panel back to the page's subject without shouting about it. */
+.as-card-title::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--as-ink) 0px, var(--as-ink) 2px,
+    transparent 2px, transparent 4px,
+    var(--as-ink) 4px, var(--as-ink) 5px,
+    transparent 5px, transparent 9px,
+    var(--as-primary) 9px, var(--as-primary) 12px,
+    transparent 12px, transparent 15px
+  );
+  background-size: 15px 3px;
+  opacity: 0.14;
+  border-radius: 2px;
+}
+
+.as-card-title-plain::after {
+  opacity: 0.1;
+}
+
+.as-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  font-size: 13px;
+  background: var(--as-primary-tint);
+  color: var(--as-primary-dark);
+  flex-shrink: 0;
+}
+
+.as-icon-red {
+  background: var(--as-accent-tint);
+  color: var(--as-accent-dark);
+}
+
+/* --------------------------------------------------------------------- */
+/* Key/value form fields                                                 */
+/* --------------------------------------------------------------------- */
+
+.as-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.as-kv label {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--as-slate);
+}
+
+.as-kv-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.as-req {
+  color: var(--as-danger);
+  font-weight: 700;
+}
+
+.as-page input[type='text'],
+.as-page input[type='number'],
+.as-page input[type='date'],
+.as-page input:not([type]),
+.as-page select {
+  width: 100%;
+  padding: 9px 12px;
+  font-family: var(--as-font-body);
+  font-size: 13.5px;
+  color: var(--as-ink);
+  background: var(--as-surface);
+  border: 1.5px solid var(--as-border);
+  border-radius: var(--as-radius-sm);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.as-page input::placeholder {
+  color: var(--as-slate-soft);
+}
+
+.as-page input:hover,
+.as-page select:hover {
+  border-color: var(--as-border-strong);
+}
+
+.as-page input:focus,
+.as-page select:focus,
+.as-page button:focus-visible {
+  border-color: var(--as-primary);
+  box-shadow: 0 0 0 3.5px var(--as-primary-tint);
+}
+
+.as-page select:disabled {
+
+  color: var(--as-slate-soft);
+}
+
+/* --------------------------------------------------------------------- */
+/* Stock information / quantity row                                     */
+/* --------------------------------------------------------------------- */
+
+.as-stock-card {
+  min-height: 100%;
+}
+
+.as-stock-row {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 22px;
+  align-items: end;
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px dashed var(--as-border-strong);
+}
+
+@media (max-width: 640px) {
+  .as-stock-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.as-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.as-field > label {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--as-slate);
+}
+
+.as-checkbox-field {
+  padding-bottom: 2px;
+}
+
+.as-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--as-ink);
+  padding: 9px 12px;
+  
+  border: 1.5px solid var(--as-border);
+  border-radius: var(--as-radius-sm);
+  cursor: pointer;
+}
+
+.as-checkbox input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--as-primary);
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------------------- */
+/* Serial numbers section                                                */
+/* --------------------------------------------------------------------- */
+
+.as-serial-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.as-serial-head h4 {
+  margin: 0 0 3px;
+  font-family: var(--as-font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.as-serial-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.as-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--as-slate);
+  cursor: pointer;
+  user-select: none;
+}
+
+.as-toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.as-toggle-track {
+  position: relative;
+  width: 34px;
+  height: 19px;
+  background: var(--as-border-strong);
+  border-radius: 999px;
+  transition: background 0.18s ease;
+  flex-shrink: 0;
+}
+
+.as-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(16, 24, 43, 0.3);
+  transition: transform 0.18s ease;
+}
+
+.as-toggle input:checked + .as-toggle-track {
+  background: var(--as-primary);
+}
+
+.as-toggle input:checked + .as-toggle-track .as-toggle-thumb {
+  transform: translateX(15px);
+}
+
+.as-toggle input:focus-visible + .as-toggle-track {
+  box-shadow: 0 0 0 3px var(--as-primary-tint);
+}
+
+/* --------------------------------------------------------------------- */
+/* Buttons                                                                */
+/* --------------------------------------------------------------------- */
+
+.as-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-family: var(--as-font-body);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 16px;
+  border-radius: var(--as-radius-sm);
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.06s ease;
+  white-space: nowrap;
+}
+
+.as-btn:active {
+  transform: translateY(1px);
+}
+
+.as-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  transform: none;
+}
+
+.as-btn-block {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.as-btn-primary {
+  background: var(--as-primary);
+  border-color: var(--as-primary);
+  color: #fff;
+}
+
+.as-btn-primary:hover:not(:disabled) {
+  background: var(--as-primary-dark);
+  border-color: var(--as-primary-dark);
+}
+
+.as-btn-outline {
+  background: var(--as-surface);
+  border-color: var(--as-border-strong);
+  color: var(--as-ink);
+}
+
+.as-btn-outline:hover:not(:disabled) {
+  border-color: var(--as-primary);
+  color: var(--as-primary-dark);
+  background: var(--as-primary-tint);
+}
+
+.as-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--as-slate);
+  padding: 7px 10px;
+}
+
+.as-btn-ghost:hover:not(:disabled) {
+  background: var(--as-danger-tint);
+  color: #9A2E24;
+}
+
+/* --------------------------------------------------------------------- */
+/* Serial table                                                          */
+/* --------------------------------------------------------------------- */
+
+.as-serial-table {
+  border: 1px solid var(--as-border);
+  border-radius: var(--as-radius);
+  overflow: hidden;
+}
+
+.as-serial-table-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 14px;
+
+  border-bottom: 1px solid var(--as-border);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--as-slate);
+}
+
+.as-serial-table-head > span:nth-child(1) { width: 68px; flex-shrink: 0; }
+.as-serial-table-head > span:nth-child(2) { flex: 1; }
+.as-serial-table-head > span:nth-child(3) { width: 168px; flex-shrink: 0; }
+.as-serial-table-head > span:nth-child(4) { width: 118px; flex-shrink: 0; text-align: right; }
+
+.as-serial-table-body {
+  max-height: 460px;
+  overflow-y: auto;
+}
+
+.as-serial-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--as-border);
+  background: var(--as-surface);
+  cursor: pointer;
+  transition: background 0.12s ease;
+  position: relative;
+}
+
+.as-serial-row:last-child {
+  border-bottom: none;
+}
+
+
+
+.as-row-active {
+  background: var(--as-primary-tint) !important;
+}
+
+.as-row-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--as-primary);
+}
+
+.as-row-num {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--as-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+
+
+  border-radius: 50%;
+}
+
+.as-row-check {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  border-radius: 50%;
+  border: 1.5px solid var(--as-border-strong);
+  color: transparent;
+}
+
+.as-row-check-on {
+  background: var(--as-success);
+  border-color: var(--as-success);
+  color: #fff;
+}
+
+.as-serial-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+
+.as-mono {
+  font-family: var(--as-font-mono);
+  letter-spacing: 0.02em;
+}
+
+.as-serial-row > .as-mono.as-muted {
+  width: 168px;
+  flex-shrink: 0;
+  font-size: 12px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-input-error {
+  border-color: var(--as-danger) !important;
+  background: var(--as-danger-tint);
+}
+
+.as-input-error:focus {
+  box-shadow: 0 0 0 3.5px rgba(225, 72, 59, 0.15) !important;
+}
+
+.as-status {
+  width: 118px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.as-status-ok {
+  color: #0F7A4E;
+}
+
+.as-status-error {
+  color: #B5352A;
+}
+
+.as-status-pending {
+  color: var(--as-pending);
+}
+
+/* --------------------------------------------------------------------- */
+/* Progress                                                               */
+/* --------------------------------------------------------------------- */
+
+.as-progress {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.as-progress-segments {
+  display: flex;
+  gap: 3px;
+  flex: 1;
+}
+
+.as-progress-segments span {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--as-border);
+}
+
+.as-progress-segments span.on {
+  background: linear-gradient(90deg, var(--as-primary), var(--as-success));
+}
+
+.as-progress-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--as-slate);
+  white-space: nowrap;
+  font-family: var(--as-font-mono);
+}
+
+/* --------------------------------------------------------------------- */
+/* Sidebar / barcode preview                                            */
+/* --------------------------------------------------------------------- */
+
+.as-side {
+  position: sticky;
+  top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.as-barcode-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 16px 22px;
+  margin-bottom: 16px;
+  background: linear-gradient(180deg, #FCFCFD 0%, #F6F7FA 100%);
+  border: 1.5px dashed var(--as-border-strong);
+  border-radius: var(--as-radius);
+  text-align: center;
+}
+
+.as-barcode-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--as-slate-soft);
+}
+
+.as-barcode-value {
+  font-family: var(--as-font-mono);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--as-ink);
+  letter-spacing: 0.02em;
+}
+
+.as-barcode-canvas {
+  width: 100%;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 10px;
+  background: #fff;
+  border: 1px solid var(--as-border);
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Signature motion: a faint scanner sweep drifting across the barcode
+   canvas — reads as "actively reading a barcode," stays subtle. */
+.as-barcode-canvas::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -30%;
+  width: 30%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(22, 86, 217, 0.09), transparent);
+  animation: as-scan-sweep 4.5s ease-in-out infinite;
+}
+
+@keyframes as-scan-sweep {
+  0% { left: -30%; }
+  50% { left: 100%; }
+  100% { left: 100%; }
+}
+
+.as-barcode-svg svg {
+  display: block;
+  width: 100%;
+  height: 56px;
+}
+
+.as-barcode-caption {
+  font-family: var(--as-font-mono);
+  font-size: 11.5px;
+  color: var(--as-slate);
+  letter-spacing: 0.04em;
+}
+
+.as-muted {
+  color: var(--as-slate-soft);
+  font-size: 12.5px;
+}
+
+.as-error {
+  color: var(--as-danger);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------- */
+/* Action row (inline, not a fixed bar)                                  */
+/* --------------------------------------------------------------------- */
+
+.as-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.as-footer-draft {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.as-draft-saved {
+  color: var(--as-success);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  animation: as-fade-in 0.15s ease;
+}
+
+@keyframes as-fade-in {
+  from { opacity: 0; transform: translateY(2px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* --------------------------------------------------------------------- */
+/* Modal / label preview                                                 */
+/* --------------------------------------------------------------------- */
+
+.as-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(16, 24, 43, 0.5);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 20px;
+}
+
+.as-modal {
+  width: min(420px, 100%);
+  background: var(--as-surface);
+  border-radius: var(--as-radius-lg);
+  box-shadow: var(--as-shadow-lg);
+  overflow: hidden;
+}
+
+.as-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--as-border);
+}
+
+.as-modal-head h3 {
+  margin: 0;
+  font-family: var(--as-font-display);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.as-modal-close {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  color: var(--as-slate);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.as-modal-close:hover {
+  background: var(--as-danger-tint);
+  color: #9A2E24;
+}
+
+.as-modal-body {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Die-cut sticker preview: dashed cut-line, drop shadow, rounded corners —
+   reads as an actual peel-off label rather than a generic card.
+   Order: barcode -> item name -> S/N (tracked only) -> generated serial. */
+.as-preview-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  background: #fff;
+  border: 1.5px dashed var(--as-border-strong);
+  border-radius: 6px;
+  box-shadow: var(--as-shadow);
+  position: relative;
+}
+
+.as-preview-card::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid var(--as-border);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.as-preview-barcode {
+  width: 90%;
+}
+
+.as-preview-barcode svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.as-preview-name {
+  font-family: var(--as-font-display);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--as-ink);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-preview-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.as-preview-sn {
+  font-family: var(--as-font-mono);
+  font-size: 10px;
+  color: var(--as-slate);
+}
+
+.as-preview-sn span {
+  font-weight: 700;
+  color: var(--as-primary-dark);
+  margin-right: 4px;
+}
+
+.as-preview-serial {
+  font-family: var(--as-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--as-ink);
+}
+
+/* --------------------------------------------------------------------- */
+/* Accessibility                                                         */
+/* --------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .as-page * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* --------------------------------------------------------------------- */
+/* Small screens                                                         */
+/* --------------------------------------------------------------------- */
+
+@media (max-width: 640px) {
+  .as-page {
+    padding: 18px 16px;
+  }
+  .as-card {
+    padding: 18px 16px 20px;
+  }
+  .as-serial-table-head > span:nth-child(3),
+  .as-serial-row > .as-mono.as-muted {
+    display: none;
+  }
+  .as-actions {
+    flex-wrap: wrap;
+  }
+  .as-actions .as-btn {
+    flex: 1;
+  }
+}

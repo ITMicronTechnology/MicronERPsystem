@@ -12,6 +12,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     }
   });
 
+<<<<<<< HEAD
   if (res.status === 401) {
     // The token is missing or has expired. Drop the stale session and send the
     // user back to the login screen - otherwise every screen just shows a
@@ -25,6 +26,10 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   }
   if (res.status === 403) {
     // Logged in, but the role does not allow this - surface a clear message.
+=======
+  if (res.status === 401 || res.status === 403) {
+    // 403 can also mean "logged in but lacking the role" - surface a clear message
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     const body = await res.json().catch(() => null);
     throw new Error(body?.error || 'You do not have permission for this action (403).');
   }

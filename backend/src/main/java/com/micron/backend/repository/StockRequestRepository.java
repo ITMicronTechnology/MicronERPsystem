@@ -12,6 +12,9 @@ public interface StockRequestRepository extends JpaRepository<StockRequest, Long
 
 
     List<StockRequest> findByRequestedByOrderByCreatedAtDesc(String requestedBy);
+<<<<<<< HEAD
 
     java.util.List<com.micron.backend.entity.StockRequest> findByItemId(Long itemId);
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 }

@@ -1,0 +1,416 @@
+/* =====================================================================
+   PHASE 8 — Store & Inventory module. Builds on commercial.css tokens.
+   ===================================================================== */
+
+.stock-page {
+  --store-primary: var(--red, #DC2626);
+  --store-primary-dark: #B91C1C;
+  --store-primary-soft: rgba(220, 38, 38, .08);
+  --store-shadow-sm: 0 2px 6px rgba(220, 38, 38, .22);
+  --store-shadow-md: 0 4px 14px rgba(220, 38, 38, .30);
+  --store-shadow-lg: 0 6px 20px rgba(220, 38, 38, .38);
+}
+
+/* ---- KPI tiles: allow 4-per-row wrapping to a tidy grid ---- */
+.store-kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:20px; }
+@media (max-width:1100px){ .store-kpis { grid-template-columns:repeat(2,1fr); } }
+@media (max-width:600px){ .store-kpis { grid-template-columns:1fr; } }
+
+/* ---- colored status chip (warranty / age) ---- */
+.chip-dot { display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:600; white-space:nowrap; }
+.chip-dot .dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+.chip-bar { height:6px; border-radius:3px; background:var(--line); overflow:hidden; min-width:60px; }
+.chip-bar > span { display:block; height:100%; }
+
+/* ---- stock-movement bar chart (dashboard) ---- */
+.movechart { width:100%; }
+.movechart svg { width:100%; height:auto; display:block; }
+.move-legend { display:flex; gap:16px; font-size:12.5px; margin-top:6px; }
+.move-legend .li { display:flex; align-items:center; gap:6px; color:var(--muted); }
+.move-legend .sw { width:11px; height:11px; border-radius:3px; }
+
+/* ---- category inventory bars ---- */
+.catbars { display:flex; flex-direction:column; gap:12px; padding:4px 0; }
+.catbar .top { display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px; }
+.catbar .top b { font-weight:700; }
+.catbar .track { height:9px; border-radius:5px; background:#F0F0F0; overflow:hidden; }
+.catbar .fill { height:100%; border-radius:5px; background:var(--accent); }
+
+/* ---- barcode + sticker (printed / delivery-doc contexts) ---- */
+.barcode svg { display:block; }
+.sticker { width:300px; border:1px solid #000; border-radius:6px; padding:12px 14px; background:#fff; color:#000;
+  font-family:Arial, Helvetica, sans-serif; }
+.sticker .s-top { display:flex; justify-content:space-between; align-items:flex-start; }
+.sticker .s-brand { font-size:13px; font-weight:800; letter-spacing:.02em; }
+.sticker .s-store { font-size:9px; color:#444; }
+.sticker .s-name { font-size:13px; font-weight:700; margin:6px 0 2px; line-height:1.2; }
+.sticker .s-meta { font-size:9.5px; color:#333; line-height:1.5; }
+.sticker .s-code { display:flex; flex-direction:column; align-items:center; margin-top:8px; }
+.sticker .s-code .num { font-size:12px; font-weight:700; letter-spacing:.18em; margin-top:3px; }
+.sticker-grid { display:grid; grid-template-columns:repeat(auto-fill, 300px); gap:16px; }
+
+/* ---- print: only the print area shows on paper ---- */
+@media print {
+  body * { visibility:hidden !important; }
+  .print-area, .print-area * { visibility:visible !important; }
+  .print-area { position:absolute; inset:0; padding:16px; }
+  .no-print { display:none !important; }
+}
+
+/* =====================================================================
+   Delivery-advice print document — professional letterhead layout.
+   Uses the --store-primary tokens defined on .stock-page above so it
+   stays in sync with the rest of the module's palette; falls back to
+   #DC2626 if rendered outside that scope (e.g. a detached print window).
+   ===================================================================== */
+
+.da-doc {
+  max-width: 800px;
+  margin: 0 auto;
+  background: #fff;
+  color: #1c1c1c;
+  padding: 26px 30px;
+  font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.da-letterhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 3px solid var(--store-primary, #DC2626);
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+}
+.da-brand { display: flex; align-items: center; gap: 12px; }
+.da-brand img { height: 52px; width: auto; }
+.da-brand-text .name { font-size: 20px; font-weight: 800; letter-spacing: .5px; color: var(--store-primary, #DC2626); line-height: 1.1; }
+.da-brand-text .sub { font-size: 12px; color: #555; margin-top: 2px; }
+
+.da-title-block { text-align: right; }
+.da-title-block .title { font-size: 15px; font-weight: 700; letter-spacing: 1.5px; color: #333; }
+.da-title-block .no { font-size: 17px; font-weight: 800; color: #111; margin-top: 3px; }
+.da-title-block .date { font-size: 12px; color: #666; margin-top: 2px; }
+
+.da-stamp {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 12px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  border: 1px solid;
+}
+
+.da-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+.da-meta-col { padding: 12px 16px; font-size: 12.5px; line-height: 1.7; }
+.da-meta-col:first-child { border-right: 1px solid #ddd; }
+.da-meta-col .row .k { display: inline-block; min-width: 78px; color: #777; font-weight: 600; }
+.da-meta-col .row .v { color: #1c1c1c; }
+
+.da-doc table.items { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+.da-doc table.items thead th {
+  background: var(--store-primary, #DC2626);
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  padding: 8px 10px;
+  text-align: left;
+}
+.da-doc table.items thead th.num { text-align: right; }
+.da-doc table.items tbody td { padding: 7px 10px; font-size: 12.5px; border-bottom: 1px solid #eee; }
+.da-doc table.items tbody td.num { text-align: right; }
+.da-doc table.items tbody tr:last-child td { border-bottom: 1px solid #ccc; }
+.da-doc table.items tfoot td { padding: 8px 10px; font-size: 12.5px; font-weight: 700; border-top: 2px solid #333; }
+
+.da-remarks {
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: #fafafa;
+  border: 1px solid #eee;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.da-remarks b { color: #333; }
+
+.da-sign {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-top: 46px;
+}
+.da-sign .box { border-top: 1px solid #333; padding-top: 6px; font-size: 11.5px; color: #555; }
+
+.da-footnote {
+  margin-top: 30px;
+  padding-top: 10px;
+  border-top: 1px solid #eee;
+  font-size: 10.5px;
+  color: #999;
+  text-align: center;
+}
+
+@media print {
+  @page { margin: 14mm; }
+  .da-doc { max-width: 100%; }
+}
+
+/* =====================================================================
+   Stock page modals — Add Stock / Product Details (view + edit)
+   ===================================================================== */
+
+.modal-overlay {
+  position:fixed; inset:0; z-index:1000;
+  background:rgba(15,15,15,.45);
+  backdrop-filter:blur(2px);
+  display:flex; align-items:center; justify-content:center;
+  padding:20px;
+  animation:store-fade-in .12s ease-out;
+}
+.modal-panel {
+  width:480px; max-width:100%; max-height:88vh; overflow-y:auto;
+  background:#fff; border-radius:12px;
+  box-shadow:0 20px 60px rgba(0,0,0,.25);
+  animation:store-panel-in .16s ease-out;
+}
+.modal-panel.wide { width:720px; }
+.modal-head {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:16px 20px; border-bottom:1px solid var(--line);
+  position:sticky; top:0; background:#fff; border-radius:12px 12px 0 0;
+}
+.modal-head h3 { margin:0; font-size:16px; font-weight:700; }
+.modal-body { padding:18px 20px 20px; }
+
+@keyframes store-fade-in { from { opacity:0; } to { opacity:1; } }
+@keyframes store-panel-in { from { opacity:0; transform:translateY(6px) scale(.98); } to { opacity:1; transform:none; } }
+
+.modal-close {
+  width:32px; height:32px; padding:0; margin:0;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:none; border:none; box-shadow:none;
+  font-size:16px; line-height:1; border-radius:8px;
+  cursor:pointer; color:var(--muted);
+}
+.modal-close:hover { color:#111; background:#F2F2F2; }
+.modal-close:active { background:#E9E9EA; }
+
+.dtable tr.row-link { cursor:pointer; }
+.dtable tr.row-link:hover { background:#FAFAFA; }
+.dtable tr.row-link.on { background:var(--store-primary-soft, rgba(220,38,38,.08)); }
+
+.form-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:0 16px; }
+@media (max-width:560px){ .form-grid-2 { grid-template-columns:1fr; } }
+
+.stock-page .field { margin-bottom:12px; }
+.stock-page .field > label {
+  display:block; font-size:12px; font-weight:600; margin-bottom:4px; color:var(--muted);
+}
+.stock-page .field input,
+.stock-page .field select,
+.stock-page .field textarea {
+  width:100%; padding:8px 10px; border-radius:8px;
+  border:1px solid var(--line); background:#fff; color:#111;
+  font-size:13.5px; font-family:inherit;
+  transition:border-color .12s ease, box-shadow .12s ease;
+}
+.stock-page .field textarea { min-height:60px; resize:vertical; }
+.stock-page .field input:focus,
+.stock-page .field select:focus,
+.stock-page .field textarea:focus {
+  outline:none; border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(var(--accent-rgb, 37,99,235), .15);
+}
+.field-row-2 { display:flex; gap:6px; }
+.field-row-2 input { width:100%; }
+.field-static { font-size:13.5px; color:#222; padding:8px 0; }
+
+.modal-actions {
+  display:flex; justify-content:flex-end; gap:8px;
+  margin-top:16px; padding-top:14px; border-top:1px solid var(--line);
+}
+
+.wh-stock-table { margin-top:6px; }
+
+/* =====================================================================
+   Category tabs, serial/barcode fields, sticker preview & print
+   ===================================================================== */
+
+.category-tabs {
+  display:flex; gap:8px; flex-wrap:wrap; padding:10px 4px;
+}
+.chip-tab {
+  padding:7px 14px; border-radius:999px; border:1px solid var(--line);
+  background:#fff; color:var(--muted); font-size:12.5px; font-weight:600;
+  cursor:pointer; white-space:nowrap;
+  transition:background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.chip-tab:hover { border-color:var(--store-primary); color:var(--store-primary); }
+.chip-tab.on {
+  background:var(--store-primary); border-color:var(--store-primary);
+  box-shadow:var(--store-shadow-sm); color:#fff;
+}
+.chip-tab.on:hover { color:#fff; }
+
+.serial-input-row { display:flex; gap:6px; }
+.serial-input-row input { flex:1; }
+.serial-input-row input.mono { background:#FAFAFA; letter-spacing:.03em; }
+.serial-input-row input.mono:focus { background:#fff; }
+.serial-input-row button {
+  padding:0 12px; border-radius:8px; border:1px solid var(--line);
+  background:#fff; font-size:12.5px; font-weight:600; cursor:pointer; white-space:nowrap;
+  transition:border-color .12s ease, color .12s ease, background .12s ease;
+}
+.serial-input-row button:hover:not(:disabled) {
+  border-color:var(--store-primary); color:var(--store-primary); background:var(--store-primary-soft);
+}
+.mono { font-family:'Courier New', Consolas, monospace; }
+
+.dtable td.serial-cell { font-family:'Courier New', Consolas, monospace; font-size:12px; color:#444; letter-spacing:.02em; }
+
+.sticker-size-select select { width:100%; }
+.sticker-size-select .custom-dims { display:flex; gap:6px; margin-top:8px; }
+.sticker-size-select .custom-dims input { width:100%; }
+
+/* =====================================================================
+   Button system — scoped with :where(.stock-page) so this catch-all
+   reset carries ZERO specificity. Every variant below (.chip-tab,
+   .mode-toggle button, .serial-input-row button, .btn-print, .btn-*)
+   wins over it automatically, regardless of source order.
+   ===================================================================== */
+
+:where(.stock-page) button {
+  font-family:inherit; cursor:pointer; border-radius:8px; font-size:13px; font-weight:600;
+  padding:8px 14px; border:1px solid var(--line); background:#fff; color:#333;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; line-height:1;
+  transition:background-color .15s ease, border-color .15s ease, color .15s ease, transform .1s ease, box-shadow .15s ease;
+}
+:where(.stock-page) button:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
+:where(.stock-page) button:active:not(:disabled) { transform:translateY(1px); }
+:where(.stock-page) button:disabled { opacity:.5; cursor:not-allowed; }
+:where(.stock-page) button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+:where(.stock-page) button svg { flex-shrink:0; }
+
+.stock-page .btn-primary {
+  background:var(--store-primary); border-color:var(--store-primary); color:#fff;
+  box-shadow:var(--store-shadow-sm);
+}
+.stock-page .btn-primary:hover:not(:disabled) { color:#fff; filter:brightness(1.08); box-shadow:var(--store-shadow-md); border-color:var(--store-primary); }
+
+.stock-page .btn-secondary { background:#fff; border-color:var(--line); color:#444; }
+.stock-page .btn-secondary:hover:not(:disabled) { background:#F7F7F8; border-color:#ccc; color:#111; }
+
+.stock-page .btn-ghost { background:transparent; border-color:transparent; color:var(--store-primary); }
+.stock-page .btn-ghost:hover:not(:disabled) { background:var(--store-primary-soft); }
+
+.stock-page .btn-lg { padding:10px 20px; font-size:13.5px; border-radius:9px; }
+.stock-page .btn-sm { padding:6px 10px; font-size:12px; border-radius:7px; }
+
+.stock-page .btn-icon {
+  width:32px; height:32px; padding:0; border-radius:8px;
+}
+.stock-page .btn-icon svg { width:16px; height:16px; }
+
+.stock-page .btn-add-stock {
+  background:linear-gradient(135deg, var(--store-primary), var(--store-primary-dark));
+  border:none; color:#fff; padding:10px 18px; border-radius:10px;
+  font-size:13.5px; font-weight:700; box-shadow:var(--store-shadow-md);
+}
+.stock-page .btn-add-stock:hover:not(:disabled) { color:#fff; transform:translateY(-1px); box-shadow:var(--store-shadow-lg); }
+.stock-page .btn-add-stock:active:not(:disabled) { transform:translateY(0); }
+
+.mode-toggle { display:inline-flex; background:#F1F2F5; border-radius:10px; padding:4px; gap:2px; }
+.mode-toggle button {
+  border:none; background:transparent; box-shadow:none; color:var(--muted);
+  padding:8px 18px; border-radius:7px; font-size:13px; font-weight:600;
+}
+.mode-toggle button:hover:not(.on) { color:#111; background:rgba(0,0,0,.03); }
+.mode-toggle button.on { background:#fff; color:var(--store-primary); box-shadow:0 1px 4px rgba(0,0,0,.14); }
+
+.sticker-preview-meta .btn-print {
+  background:var(--store-primary); border:1px solid var(--store-primary); color:#fff;
+  border-radius:8px; padding:8px 16px; font-size:12.5px; font-weight:700;
+  box-shadow:var(--store-shadow-sm);
+}
+.sticker-preview-meta .btn-print:disabled { background:#E5E5E5; border-color:#E5E5E5; color:#999; box-shadow:none; }
+.sticker-preview-meta .btn-print:not(:disabled):hover { filter:brightness(1.08); color:#fff; box-shadow:var(--store-shadow-md); }
+
+/* =====================================================================
+   Sticker section polish
+   ===================================================================== */
+
+.subpanel {
+  background:linear-gradient(180deg, #FAFAFA 0%, #F5F5F6 100%);
+  border:1px solid var(--line); border-radius:10px;
+  padding:16px 18px; margin-top:18px;
+}
+.subpanel h4 {
+  margin:0 0 12px; font-size:13px; font-weight:700; color:#111;
+  display:flex; align-items:center; gap:8px; text-transform:uppercase; letter-spacing:.04em;
+}
+.subpanel h4::before {
+  content:''; width:6px; height:6px; border-radius:50%; background:var(--store-primary); flex-shrink:0;
+}
+
+.sticker-preview-card {
+  position:relative;
+  background:
+    repeating-linear-gradient(45deg, rgba(0,0,0,.015) 0 2px, transparent 2px 8px),
+    #fff;
+  border:1.5px dashed #C9CBD1; border-radius:10px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:5px; padding:10px; margin:12px 0 8px; overflow:hidden;
+  box-shadow:0 1px 2px rgba(0,0,0,.04), inset 0 0 0 1px #fff;
+}
+.sticker-preview-card::before {
+  content:'PREVIEW'; position:absolute; top:6px; left:6px;
+  font-size:8px; font-weight:800; letter-spacing:.08em; color:#fff;
+  background:#9AA0AC; padding:2px 6px; border-radius:4px; line-height:1.4;
+}
+.sticker-preview-card .sp-name {
+  font-weight:700; text-align:center; line-height:1.15; color:#111;
+  max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.sticker-preview-card .sp-serial { font-family:'Courier New', Consolas, monospace; color:#222; }
+.sticker-preview-card .sp-code { color:#666; }
+
+.barcode-wrap {
+  display:flex; justify-content:center; align-items:center; width:100%;
+  background:#fff; border-radius:5px; padding:4px 8px;
+}
+.barcode-wrap svg { max-width:100%; height:auto; display:block; }
+
+.sticker-preview-meta {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  flex-wrap:wrap; margin-top:4px; padding-top:10px; border-top:1px dashed var(--line);
+}
+.sticker-preview-meta .muted { font-size:12px; color:var(--muted); }
+
+/* ---- generated-batch list rows (Generate Barcodes preview + batch modal) ---- */
+.generated-batch-list { background:#fff; }
+
+/* ---- error / notice banners ---- */
+.stock-page .error {
+  background:#FEF2F2; border:1px solid #FCA5A5; color:#991B1B;
+  border-radius:8px; padding:10px 14px; font-size:13px; margin-bottom:14px;
+}
+.stock-page .draft-note {
+  background:var(--store-primary-soft); border:1px solid rgba(220,38,38,.18); color:#7F1D1D;
+  border-radius:8px; padding:10px 14px; font-size:13px;
+}
+
+/* ---- responsive ---- */
+@media (max-width:720px){
+  .modal-panel { width:100%; }
+  .sticker-preview-meta { justify-content:center; text-align:center; }
+}

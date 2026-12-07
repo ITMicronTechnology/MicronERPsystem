@@ -3,6 +3,7 @@ package com.micron.backend.repository;
 import com.micron.backend.entity.Quotation;
 import com.micron.backend.entity.QuoteChannel;
 import org.springframework.data.jpa.repository.JpaRepository;
+<<<<<<< HEAD
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -47,5 +48,13 @@ public interface QuotationRepository extends JpaRepository<Quotation, Long> {
         """)
     Optional<Quotation> findWithLines(@Param("id") Long id);
 
+=======
+import java.util.List;
+
+public interface QuotationRepository extends JpaRepository<Quotation, Long> {
+    boolean existsByQuotationNo(String quotationNo);
+    List<Quotation> findByChannelOrderByCreatedAtDesc(QuoteChannel channel);
+    List<Quotation> findAllByOrderByCreatedAtDesc();
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     long countByChannel(QuoteChannel channel);
 }

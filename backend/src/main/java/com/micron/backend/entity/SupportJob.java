@@ -24,6 +24,7 @@ public class SupportJob {
 
     private String contactPerson;
 
+<<<<<<< HEAD
     /** Phone number for the contact person. Filled on the admin job form. */
     private String contactNo;
 
@@ -32,11 +33,14 @@ public class SupportJob {
     @Builder.Default
     private Priority priority = Priority.MEDIUM;
 
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     @Column(length = 2000, nullable = false)
     private String reportedIssue;
 
     private String productType;
     private String productName;
+<<<<<<< HEAD
 
     /** How many units the job covers. A serial may be recorded for each. */
     @Builder.Default
@@ -52,6 +56,9 @@ public class SupportJob {
     @Column(length = 4000)
     private String serials;
 
+=======
+    private String serial;
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     private String invoice;
 
     @Enumerated(EnumType.STRING)
@@ -61,10 +68,13 @@ public class SupportJob {
     @Builder.Default
     private JobStatus status = JobStatus.PENDING;
 
+<<<<<<< HEAD
     /** Emergency job taken directly by an IT officer, outside the job portal. */
     @Builder.Default
     private boolean emergency = false;
 
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     @ManyToOne
     @JoinColumn(name = "assigned_to")
     private Employee assignedTo;

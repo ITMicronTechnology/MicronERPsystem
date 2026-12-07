@@ -2,8 +2,12 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { get, post, put } from '../../api/client';
 import { Item, Warehouse } from '../../api/invTypes';
 import { StockTransfer, day } from '../../api/storeTypes';
+<<<<<<< HEAD
 import { SecHead, SubCard, Field, AddButton, Pill } from '../procrument/ui';
 import { exportCsv, csvDateTime } from '../../lib/csv';
+=======
+import { SecHead, SubCard, Field, SearchBox, AddButton, Pill } from '../procrument/ui';
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 import { IcClose } from '../../components/icons';
 
 const PILL: Record<string, string> = { PENDING: 'pill-amber', COMPLETED: 'pill-green', CANCELLED: 'pill-red' };
@@ -49,7 +53,11 @@ const newLine = (): LineDraft => ({ key: `l${++lineKeySeq}`, itemId: '', itemQue
 // suggested in a dropdown, click (or Enter) to pick one.
 // ---------------------------------------------------------------------------
 function ItemAutocomplete({
+<<<<<<< HEAD
   items, query, hasSelection, onQueryChange, onSelect, placeholder, available, disabled,
+=======
+  items, query, hasSelection, onQueryChange, onSelect, placeholder,
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 }: {
   items: Item[];
   query: string;
@@ -57,9 +65,12 @@ function ItemAutocomplete({
   onQueryChange: (v: string) => void;
   onSelect: (item: Item) => void;
   placeholder?: string;
+<<<<<<< HEAD
   /** itemId -> quantity the source warehouse can still give. */
   available?: Record<number, number>;
   disabled?: boolean;
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 }) {
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
@@ -84,7 +95,10 @@ function ItemAutocomplete({
       <input
         className="mi-ac-input"
         value={query}
+<<<<<<< HEAD
         disabled={disabled}
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         placeholder={placeholder ?? 'Type to search item…'}
         onFocus={() => setOpen(true)}
         onChange={e => { onQueryChange(e.target.value); setOpen(true); }}
@@ -99,7 +113,11 @@ function ItemAutocomplete({
       {hasSelection && <span className="mi-ac-check" title="Item selected">✓</span>}
       {open && (
         <div className="mi-ac-panel">
+<<<<<<< HEAD
           {matches.length === 0 && <div className="mi-ac-empty">{items.length === 0 ? 'Nothing in stock in this warehouse' : 'No matching item'}</div>}
+=======
+          {matches.length === 0 && <div className="mi-ac-empty">No matching item</div>}
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
           {matches.map((it, i) => (
             <div
               key={it.id}
@@ -108,9 +126,13 @@ function ItemAutocomplete({
               onMouseDown={e => { e.preventDefault(); pick(it); }}
             >
               <span className="mi-ac-name">{it.name}</span>
+<<<<<<< HEAD
               <span className="mi-ac-code">
                 {it.itemCode ?? ''}{available ? `${it.itemCode ? ' · ' : ''}${available[it.id] ?? 0} available` : ''}
               </span>
+=======
+              {it.itemCode && <span className="mi-ac-code">{it.itemCode}</span>}
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
             </div>
           ))}
         </div>
@@ -262,8 +284,11 @@ function ItemsSectionStyle() {
       .mi-ac-name{ color:#1f2328; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
       .mi-ac-code{ color:#9aa0a8; font-size:11px; flex-shrink:0; }
       .mi-ac-empty{ padding:10px; font-size:12px; color:#9aa0a8; text-align:center; }
+<<<<<<< HEAD
       .mi-ac-input:disabled, .mi-input:disabled{ background:#f4f5f6; color:#9aa0a8; cursor:not-allowed; }
       .mi-qty-hint{ font-size:10.5px; color:#22a06b; font-weight:700; }
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
       .mi-remove{
         margin-top:20px;
@@ -436,6 +461,7 @@ export default function TransfersPage() {
   const [f, setF] = useState<Record<string, any>>({});
   const [itemLines, setItemLines] = useState<LineDraft[]>([newLine()]);
   const [viewing, setViewing] = useState<StockTransfer | null>(null);
+<<<<<<< HEAD
   /** What the chosen From warehouse can still give, per item. */
   const [available, setAvailable] = useState<Record<number, number> | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -444,6 +470,8 @@ export default function TransfersPage() {
   const [toWhF, setToWhF] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   const [error, setError] = useState(''); const [notice, setNotice] = useState('');
 
   const load = () => {
@@ -454,6 +482,7 @@ export default function TransfersPage() {
   useEffect(() => { load(); }, []);
   const set = (k: string, v: any) => setF(p => ({ ...p, [k]: v }));
 
+<<<<<<< HEAD
   /* Picking the From warehouse loads what it holds and clears lines from another warehouse. */
   const pickFrom = (id: string) => {
     set('fromWarehouseId', id);
@@ -475,6 +504,8 @@ export default function TransfersPage() {
     return Math.max(0, (available[Number(itemId)] ?? 0) - used);
   };
 
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   const setLine = (key: string, patch: Partial<LineDraft>) =>
     setItemLines(prev => prev.map(l => (l.key === key ? { ...l, ...patch } : l)));
   const addLine = () => setItemLines(prev => [...prev, newLine()]);
@@ -483,7 +514,10 @@ export default function TransfersPage() {
   const startCreate = () => {
     setF({});
     setItemLines([newLine()]);
+<<<<<<< HEAD
     setAvailable(null);
+=======
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     setFormOpen(true); setError(''); setNotice('');
   };
 
@@ -495,6 +529,7 @@ export default function TransfersPage() {
     const validLines = itemLines.filter(l => l.itemId);
     if (!validLines.length) { setError('Add at least one item.'); return; }
     if (validLines.some(l => !l.quantity || Number(l.quantity) < 1)) { setError('Every item needs a quantity of at least 1.'); return; }
+<<<<<<< HEAD
     if (available) {
       const totals = new Map<string, number>();
       validLines.forEach(l => totals.set(l.itemId, (totals.get(l.itemId) ?? 0) + Number(l.quantity)));
@@ -510,6 +545,11 @@ export default function TransfersPage() {
 
     try {
       const made = await post<StockTransfer[]>('/api/store/transfers', {
+=======
+
+    try {
+      const t = await post<StockTransfer>('/api/store/transfers', {
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         fromWarehouseId: Number(f.fromWarehouseId),
         toWarehouseId: Number(f.toWarehouseId),
         requestedBy: f.requestedBy,
@@ -520,8 +560,12 @@ export default function TransfersPage() {
           remarks: l.remarks || null,
         })),
       });
+<<<<<<< HEAD
       const nos = (Array.isArray(made) ? made : [made]).map(t => (t as any).transferNo).join(', ');
       setNotice(`Created ${nos} (pending — stock moves when you complete it).`); setFormOpen(false); load();
+=======
+      setNotice(`Created ${(t as any).transferNo} (pending).`); setFormOpen(false); load();
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     } catch (err) { setError(err instanceof Error ? err.message : 'Save failed'); }
   };
 
@@ -530,6 +574,7 @@ export default function TransfersPage() {
   const shown = useMemo(() => {
     const n = q.trim().toLowerCase();
     return rows.filter(t => {
+<<<<<<< HEAD
       const anyT = t as any;
       if (statusF && t.status !== statusF) return false;
       if (fromWhF && String(anyT.fromWarehouse?.id ?? '') !== fromWhF) return false;
@@ -566,6 +611,13 @@ export default function TransfersPage() {
       { header: 'Transfer Remarks', value: x => a(x).remarks },
     ], flat);
   };
+=======
+      if (!n) return true;
+      const itemNames = linesOf(t).map(l => l.item?.name ?? '');
+      return [(t as any).transferNo, (t as any).fromWarehouse?.warehouseName, (t as any).toWarehouse?.warehouseName, ...itemNames].some(v => (v ?? '').toLowerCase().includes(n));
+    });
+  }, [rows, q]);
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
   return (
     <>
@@ -584,7 +636,11 @@ export default function TransfersPage() {
             <div className="subcards one"><SubCard title="Transfer Details">
               <div className="fgrid">
                 <Field label="From Warehouse" required>
+<<<<<<< HEAD
                   <select value={f.fromWarehouseId ?? ''} onChange={e => pickFrom(e.target.value)}>
+=======
+                  <select value={f.fromWarehouseId ?? ''} onChange={e => set('fromWarehouseId', e.target.value)}>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                     <option value="">— source —</option>
                     {warehouses.map(w => <option key={w.id} value={w.id}>{w.warehouseName}</option>)}
                   </select>
@@ -598,12 +654,16 @@ export default function TransfersPage() {
                 <Field label="Requested By"><input value={f.requestedBy ?? ''} onChange={e => set('requestedBy', e.target.value)} /></Field>
                 <Field label="Remarks" span={3}><input value={f.remarks ?? ''} onChange={e => set('remarks', e.target.value)} /></Field>
               </div>
+<<<<<<< HEAD
               <p className="muted" style={{ marginTop: 8 }}>
                 {f.fromWarehouseId
                   ? (available == null ? 'Loading what this warehouse holds…' : `${sourceItems.length} item${sourceItems.length === 1 ? '' : 's'} in stock in this warehouse — only those can be transferred.`)
                   : 'Choose the From warehouse first — the item list then shows only what that warehouse holds.'}
                 {' '}The transfer stays pending until you complete it — only then does stock move between warehouses.
               </p>
+=======
+              <p className="muted" style={{ marginTop: 8 }}>The transfer stays pending until you complete it — only then does stock move between warehouses.</p>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
             </SubCard></div>
 
             <div className="mi-card" style={{ marginTop: 14 }}>
@@ -619,6 +679,7 @@ export default function TransfersPage() {
                     <div className="mi-field">
                       <label>Item</label>
                       <ItemAutocomplete
+<<<<<<< HEAD
                         items={sourceItems}
                         available={available ?? undefined}
                         disabled={!f.fromWarehouseId || available == null}
@@ -630,10 +691,19 @@ export default function TransfersPage() {
                           const left = leftFor(String(it.id), l.key);
                           setLine(l.key, { itemId: String(it.id), itemQuery: it.name, quantity: Math.min(Math.max(1, l.quantity || 1), Math.max(1, left)) });
                         }}
+=======
+                        items={items}
+                        query={l.itemQuery}
+                        hasSelection={!!l.itemId}
+                        placeholder="Type item name or code…"
+                        onQueryChange={v => setLine(l.key, { itemQuery: v, itemId: '' })}
+                        onSelect={it => setLine(l.key, { itemId: String(it.id), itemQuery: it.name })}
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                       />
                     </div>
 
                     <div className="mi-field">
+<<<<<<< HEAD
                       <label>Qty{l.itemId ? ` (max ${leftFor(l.itemId, l.key)})` : ''}</label>
                       <input
                         className="mi-input"
@@ -649,6 +719,10 @@ export default function TransfersPage() {
                         }}
                       />
                       {l.itemId && <span className="mi-qty-hint">{leftFor(l.itemId, l.key)} available</span>}
+=======
+                      <label>Qty</label>
+                      <input className="mi-input" type="number" min="1" value={l.quantity} onChange={e => setLine(l.key, { quantity: Number(e.target.value) })} />
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                     </div>
 
                     <div className="mi-field">
@@ -679,6 +753,7 @@ export default function TransfersPage() {
       )}
 
       <div className="panel">
+<<<<<<< HEAD
         <div className="panel-head">
           <h2>Transfer Orders</h2>
           <div className="head-tools">
@@ -728,6 +803,9 @@ export default function TransfersPage() {
             </div>
           </div>
         )}
+=======
+        <div className="panel-head"><h2>Transfer Orders</h2><SearchBox value={q} onChange={setQ} placeholder="Search transfer..." /></div>
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         <div className="panel-body" style={{ overflowX: 'auto' }}>
           <table className="dtable">
             <thead><tr><th>Transfer No</th><th>Items</th><th>From &rarr; To</th><th style={{ textAlign: 'right' }}>Total Qty</th><th>Status</th><th>Action</th></tr></thead>
@@ -761,7 +839,11 @@ export default function TransfersPage() {
                   </tr>
                 );
               })}
+<<<<<<< HEAD
               {shown.length === 0 && <tr><td colSpan={6} className="empty">{rows.length ? 'No transfers match the search or filters.' : 'No transfers.'}</td></tr>}
+=======
+              {shown.length === 0 && <tr><td colSpan={6} className="empty">No transfers.</td></tr>}
+>>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
             </tbody>
           </table>
         </div>
