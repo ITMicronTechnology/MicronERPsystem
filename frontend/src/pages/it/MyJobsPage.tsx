@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { get, put } from '../../api/client';
 import { JobCard, JobDetail, ResponseForm } from '../../api/types';
-<<<<<<< HEAD
 import { csvDateTime, exportCsv } from '../../lib/csv';
 import type { CsvColumn } from '../../lib/csv';
 import { IcClose, IcDownload, IcSearch } from '../../components/icons';
@@ -48,8 +47,6 @@ const JOB_CSV: CsvColumn<JobCard>[] = [
   { header: 'Assigned To', value: j => j.assignedToName },
   { header: 'Opened', value: j => csvDateTime(j.createdAt) },
 ];
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
 const EMPTY: ResponseForm = {
   problemFound: '', givenSolution: '', updatedParts: '', serialNumbers: '',
@@ -63,13 +60,10 @@ export default function MyJobsPage() {
   const [form, setForm] = useState<ResponseForm>(EMPTY);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-<<<<<<< HEAD
   const [search, setSearch] = useState('');
   const [view, setView] = useState<ViewKey>('QUEUE');
   const [productType, setProductType] = useState('');
   const [supportType, setSupportType] = useState('');
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   const dirtyRef = useRef(false);
   const formRef = useRef(form);
   const jobIdRef = useRef<number | null>(null);
@@ -153,7 +147,6 @@ export default function MyJobsPage() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Submit failed'); }
   };
 
-<<<<<<< HEAD
   /* Only the types actually on your jobs, so no option returns an empty list. */
   const uniq = (vals: (string | null | undefined)[]) =>
     Array.from(new Set(vals.map(v => (v ?? '').trim()).filter(Boolean))).sort();
@@ -337,60 +330,6 @@ export default function MyJobsPage() {
                   : '—'}
               </div>
             </div>
-=======
-  const pendingQueue = queue.filter(j => j.status !== 'COMPLETED');
-  const completed = queue.filter(j => j.status === 'COMPLETED');
-
-  return (
-    <div className="two-col">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-        <div className="card">
-          <div className="card-head"><h2>My queue</h2><span className="chip">{pendingQueue.length} jobs</span></div>
-          {pendingQueue.map(j => (
-            <button key={j.id} className={`req-item ${detail?.job.id === j.id ? 'sel' : ''}`} onClick={() => openJob(j.id)}>
-              <div className="r1">
-                <span className="mono" style={{ color: 'var(--accent-dark)' }}>{j.jobNo}</span>
-                <span className={`badge b-${j.status}`}>{j.status.replace('_', ' ').toLowerCase()}</span>
-              </div>
-              <div className="r2">{j.customerName} · {j.reportedIssue}</div>
-            </button>
-          ))}
-          {pendingQueue.length === 0 && <div style={{ padding: 18, color: 'var(--muted)', fontSize: 12.5 }}>No open jobs — accept one from the Job Portal.</div>}
-        </div>
-
-        <div className="card">
-          <div className="card-head"><h2>Completed jobs</h2><span className="chip">{completed.length}</span></div>
-          {completed.map(j => (
-            <button key={j.id} className={`req-item ${detail?.job.id === j.id ? 'sel' : ''}`} onClick={() => openJob(j.id)}>
-              <div className="r1">
-                <span className="mono" style={{ color: 'var(--accent-dark)' }}>{j.jobNo}</span>
-                <span className="badge b-COMPLETED">completed</span>
-              </div>
-              <div className="r2">{j.customerName} · {j.reportedIssue}</div>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {detail ? (
-        <div className="card">
-          <div className="card-head" style={{ borderBottom: '1px solid var(--line)' }}>
-            <div>
-              <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span className="mono" style={{ fontSize: 14, color: 'var(--accent-dark)' }}>{detail.job.jobNo}</span>
-                <span className={`badge b-${detail.job.status}`}>{detail.job.status.replace('_', ' ').toLowerCase()}</span>
-              </h2>
-              <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 3 }}>
-                Opened {new Date(detail.job.createdAt).toLocaleString()}
-              </div>
-            </div>
-            {detail.response?.draft && <span className="draft-note">draft auto-saved</span>}
-          </div>
-
-          <div className="info-strip">
-            <div><label>Customer</label><div className="val">{detail.job.customerName} · {detail.job.company}</div></div>
-            <div><label>Contact</label><div className="val">{detail.job.contactPerson ?? '—'}</div></div>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
             <div><label>Support type</label><div className="val">{detail.job.supportType ?? '—'}</div></div>
             <div><label>Product</label><div className="val">{detail.job.productType} · {detail.job.productName}</div></div>
             <div><label>Serial</label><div className="val mono">{detail.job.serial ?? '—'}</div></div>
@@ -435,11 +374,7 @@ export default function MyJobsPage() {
 
           {form.qcPass === false && (
             <div className="collection-box">
-<<<<<<< HEAD
               <h3>QC failed — a collection item will be created on submit</h3>
-=======
-              <h3>⚠ QC failed — collection item will be created on submit</h3>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
               <div className="grid-2">
                 <div className="f-input"><label>From location</label>
                   <input value={form.fromLocation} onChange={e => set('fromLocation', e.target.value)} placeholder="Customer site, Kandy" /></div>
@@ -458,7 +393,6 @@ export default function MyJobsPage() {
             </button>
           </div>
         </div>
-<<<<<<< HEAD
         ) : (
           <div className="card">
             <div style={{ padding: 20, color: 'var(--muted)' }}>Select a job from the list.</div>
@@ -468,11 +402,3 @@ export default function MyJobsPage() {
     </>
   );
 }
-=======
-      ) : (
-        <div className="card"><div style={{ padding: 20, color: 'var(--muted)' }}>Select a job from your queue.</div></div>
-      )}
-    </div>
-  );
-}
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07

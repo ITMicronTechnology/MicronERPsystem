@@ -4,10 +4,7 @@ import com.micron.backend.dto.CmOverviewResponse;
 import com.micron.backend.entity.*;
 import com.micron.backend.repository.*;
 import lombok.RequiredArgsConstructor;
-<<<<<<< HEAD
 import org.springframework.data.domain.Sort;
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,15 +18,12 @@ public class CustomerManagementService {
     private final DiagnosisRecordRepository diagnosisRepo;
     private final DeliveryRecordRepository deliveryRepo;
     private final InstallationJobSheetRepository installRepo;
-<<<<<<< HEAD
     private final ClientRepository clientRepo;
 
     /** Flat client list for the IT screens (returns, emergency jobs). */
     public List<Client> clients() {
         return clientRepo.findAll(Sort.by("customerName"));
     }
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
     /* ==================== Overview ==================== */
 
@@ -64,27 +58,18 @@ public class CustomerManagementService {
 
     public List<IntakeRecord> allIntakes() { return intakeRepo.findAllByOrderByCreatedAtDesc(); }
 
-<<<<<<< HEAD
     @Transactional
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     public IntakeRecord createIntake(IntakeRecord r) {
         r.setId(null);
         if (r.getJobNo() == null || r.getJobNo().isBlank()) r.setJobNo(nextJobNo());
         else if (intakeRepo.existsByJobNo(r.getJobNo()))
             throw new IllegalArgumentException("Job number already exists: " + r.getJobNo());
         if (r.getStage() == null) r.setStage(IntakeStage.INTAKE);
-<<<<<<< HEAD
         syncFirstItem(r);
         return intakeRepo.save(r);
     }
 
     @Transactional
-=======
-        return intakeRepo.save(r);
-    }
-
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     public IntakeRecord updateIntake(Long id, IntakeRecord r) {
         IntakeRecord cur = intakeRepo.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Intake not found: " + id));
@@ -92,7 +77,6 @@ public class CustomerManagementService {
         r.setJobNo(cur.getJobNo());               // job number never changes after creation
         r.setCreatedAt(cur.getCreatedAt());
         if (r.getStage() == null) r.setStage(cur.getStage());
-<<<<<<< HEAD
         syncFirstItem(r);
 
         /* Replace the lines rather than merging them: orphanRemoval needs the
@@ -119,11 +103,6 @@ public class CustomerManagementService {
 
     private static boolean isBlank(String v) { return v == null || v.isBlank(); }
 
-=======
-        return intakeRepo.save(r);
-    }
-
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     public void deleteIntake(Long id) { intakeRepo.deleteById(id); }
 
     /* ==================== 2. Diagnosis & Repair ==================== */

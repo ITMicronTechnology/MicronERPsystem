@@ -11,7 +11,6 @@ public record AdminDashboardResponse(
         long customers,
         long items,
         List<EmployeeStat> employeeStats,
-<<<<<<< HEAD
         List<JobCardDto> recentJobs,
         /** Newest completed jobs, closed-date first. */
         List<JobCardDto> recentCompleted,
@@ -48,11 +47,4 @@ public record AdminDashboardResponse(
 
     /** One column on the six-month trend chart. */
     public record MonthPoint(String month, long raised, long completed) {}
-=======
-        List<JobCardDto> recentJobs
-) {
-    /** Per-employee monthly performance for the admin dashboard. */
-    public record EmployeeStat(Long id, String name, String designation,
-                               long completedThisMonth, long pending) {}
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 }

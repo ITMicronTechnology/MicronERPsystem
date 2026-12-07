@@ -14,7 +14,6 @@ public record SerialGenerateRequest(
         LocalDate warrantyStartDate,
         Integer warrantyMonths,
         LocalDate warrantyEndDate,
-<<<<<<< HEAD
         String reference,
         /* When itemId is empty: any product name. An existing item with this
            name is reused; otherwise a new catalogue item is created from these. */
@@ -28,7 +27,4 @@ public record SerialGenerateRequest(
         String stickerSizeKey,
         Integer stickerWidthMm,
         Integer stickerHeightMm
-=======
-        String reference
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 ) {}

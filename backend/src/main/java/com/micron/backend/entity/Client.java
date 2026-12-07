@@ -2,10 +2,7 @@ package com.micron.backend.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-<<<<<<< HEAD
 import java.time.LocalDate;
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 import java.time.LocalDateTime;
 
 /**
@@ -22,13 +19,10 @@ public class Client {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-<<<<<<< HEAD
     /** Phase 2 addition: short unique customer code, auto CUS-00001 */
     @Column(unique = true)
     private String customerCode;
 
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     /** Contact person / client display name (existing column) */
     @Column(nullable = false) private String customerName;
     private String company;
@@ -39,7 +33,6 @@ public class Client {
     private String mobile;
     private String address;
     private String city;
-<<<<<<< HEAD
     /**
      * Corporate / Individual.
      * DEPRECATED: dropped from the Customers screen on request. The column
@@ -53,16 +46,11 @@ public class Client {
     @Enumerated(EnumType.STRING)
     @Builder.Default
     private Priority priority = Priority.MEDIUM;
-=======
-    /** Corporate / Individual */
-    private String clientType;
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     @Builder.Default
     private String status = "Active";
 
     private LocalDateTime registeredDate;
 
-<<<<<<< HEAD
     /* Phase 2 additions (Customer Management module) */
 
     /** Named person the customer officer actually deals with. */
@@ -87,15 +75,10 @@ public class Client {
     /** Date of the newest order, refreshed whenever an order is saved. */
     private LocalDate lastOrderDate;
 
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     @PrePersist
     void pre() {
         if (registeredDate == null) registeredDate = LocalDateTime.now();
         if (status == null) status = "Active";
-<<<<<<< HEAD
         if (customerType == null) customerType = CustomerType.REGULAR;
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     }
 }

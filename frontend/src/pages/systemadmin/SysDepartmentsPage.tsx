@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { get, post, put, del } from '../../api/client';
 import { Department, Employee } from '../../api/types';
@@ -33,24 +32,10 @@ export default function SysDepartmentsPage() {
   const [staffing, setStaffing] = useState<'' | 'STAFFED' | 'EMPTY'>('');
   const [details, setDetails] = useState<Department | null>(null);
 
-=======
-import { FormEvent, useEffect, useState } from 'react';
-import { get, post, put, del } from '../../api/client';
-import { Department } from '../../api/types';
-
-const EMPTY = { departmentName: '', description: '' };
-
-export default function SysDepartmentsPage() {
-  const [rows, setRows] = useState<Department[]>([]);
-  const [form, setForm] = useState({ ...EMPTY });
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [showForm, setShowForm] = useState(false);
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
   const load = () => get<Department[]>('/api/sysadmin/departments').then(setRows).catch(e => setError(e.message));
-<<<<<<< HEAD
 
   useEffect(() => {
     load();
@@ -105,9 +90,6 @@ export default function SysDepartmentsPage() {
     setEditingId(d.id);
     setShowForm(true);
   };
-=======
-  useEffect(() => { load(); }, []);
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
   const save = async (ev: FormEvent) => {
     ev.preventDefault();
@@ -121,21 +103,16 @@ export default function SysDepartmentsPage() {
   };
 
   const remove = async (d: Department) => {
-<<<<<<< HEAD
     const n = heads[d.id]?.total ?? 0;
     const warn = n > 0
       ? `"${d.departmentName}" still has ${n} employee${n === 1 ? '' : 's'} filed under it. Delete anyway?`
       : `Delete department "${d.departmentName}"?`;
     if (!window.confirm(warn)) return;
     setError(''); setNotice('');
-=======
-    if (!window.confirm(`Delete department "${d.departmentName}"?`)) return;
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     try { await del(`/api/sysadmin/departments/${d.id}`); setNotice('Department deleted.'); load(); }
     catch (err) { setError(err instanceof Error ? err.message : 'Delete failed'); }
   };
 
-<<<<<<< HEAD
   /** Who is in this department — shown inside the details pop-up. */
   const members = (d: Department) => staff.filter(e => e.department?.id === d.id);
 
@@ -332,54 +309,6 @@ export default function SysDepartmentsPage() {
           )}
         </DetailsModal>
       )}
-=======
-  return (
-    <>
-      <div className="toolbar">
-        <span className="chip">{rows.length} departments</span>
-        <button className="btn btn-primary" onClick={() => { setForm({ ...EMPTY }); setEditingId(null); setShowForm(true); }}>＋ Add department</button>
-      </div>
-      {error && <div className="error">{error}</div>}
-      {notice && <div className="ok">{notice}</div>}
-
-      {showForm && (
-        <form className="card" onSubmit={save}>
-          <div className="card-head">
-            <h2>{editingId ? 'Edit department' : 'Add department'}</h2>
-            <button type="button" className="btn btn-ghost" onClick={() => setShowForm(false)}>Close</button>
-          </div>
-          <div className="grid-2" style={{ padding: '0 20px 16px' }}>
-            <div className="f-input"><label>Department name *</label>
-              <input required value={form.departmentName} onChange={e => setForm(f => ({ ...f, departmentName: e.target.value }))} /></div>
-            <div className="f-input"><label>Description</label>
-              <input value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} /></div>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '0 20px 20px' }}>
-            <button className="btn btn-primary">{editingId ? 'Save changes' : 'Create department'}</button>
-          </div>
-        </form>
-      )}
-
-      <div className="card">
-        <table>
-          <thead><tr><th>Department</th><th>Description</th><th></th></tr></thead>
-          <tbody>
-            {rows.map(d => (
-              <tr key={d.id}>
-                <td><b>{d.departmentName}</b></td>
-                <td>{d.description || '—'}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>
-                  <button className="btn btn-ghost" style={{ padding: '5px 10px', marginRight: 6 }}
-                          onClick={() => { setForm({ departmentName: d.departmentName, description: d.description || '' }); setEditingId(d.id); setShowForm(true); }}>Edit</button>
-                  <button className="btn btn-danger" style={{ padding: '5px 10px' }} onClick={() => remove(d)}>Delete</button>
-                </td>
-              </tr>
-            ))}
-            {rows.length === 0 && <tr><td colSpan={3} style={{ color: 'var(--muted)' }}>No departments yet.</td></tr>}
-          </tbody>
-        </table>
-      </div>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     </>
   );
 }

@@ -19,7 +19,6 @@ public interface SupportJobRepository extends JpaRepository<SupportJob, Long> {
     long countByAssignedToIsNotNull();
     long countByStatus(JobStatus status);
     long countByAssignedToIdAndStatusNot(Long employeeId, JobStatus status);
-<<<<<<< HEAD
     long countByAssignedToIdAndStatus(Long employeeId, JobStatus status);
     long countByAssignedToIdAndStatusAndCompletedAtAfter(Long employeeId, JobStatus status, LocalDateTime after);
 
@@ -27,10 +26,6 @@ public interface SupportJobRepository extends JpaRepository<SupportJob, Long> {
      *  completed and pending are counted over the same stretch of time. */
     long countByAssignedToIdAndStatusNotAndCreatedAtAfter(Long employeeId, JobStatus status, LocalDateTime after);
 
-=======
-    long countByAssignedToIdAndStatusAndCompletedAtAfter(Long employeeId, JobStatus status, LocalDateTime after);
-
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     /** Repair history for the Product page - completed jobs matching an item serial */
     List<SupportJob> findBySerialIgnoreCaseAndStatus(String serial, JobStatus status);
 

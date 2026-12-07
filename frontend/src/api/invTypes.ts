@@ -1,10 +1,7 @@
 /* ===== Phase 2 — Catalog & Inventory types (match /api/inv backend) ===== */
 
-<<<<<<< HEAD
 import { Item as ProductItem } from './types';
 
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 export interface Category { id: number; categoryName: string; description: string | null; status: string; }
 export interface Brand    { id: number; brandName: string; description: string | null; status: string; }
 export interface PType    { id: number; typeName: string; description: string | null; status: string; }
@@ -32,7 +29,6 @@ export interface Item {
   status: string;
   quantity: number | null;
   serial: string | null;
-<<<<<<< HEAD
   /* Store-side extras (returned by GET /api/inv/items/{id}) */
   emi?: string | null;
   invoice?: string | null;
@@ -47,8 +43,6 @@ export interface Item {
   stickerWidthMm?: number | null;
   stickerHeightMm?: number | null;
   createdAt?: string | null;
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 }
 
 export interface ItemReq {
@@ -137,7 +131,6 @@ export interface InvOverview {
   recentTransactions: StockTransaction[];
 }
 
-<<<<<<< HEAD
 /* ===== Admin > Stocks row =================================================
  *
  * GET /api/items/search serialises the whole Item entity, so the rows carry
@@ -165,7 +158,5 @@ export interface StockItemRow extends ProductItem {
 /** Serials-column filter on Admin > Stocks. */
 export type SerialFilter = 'ALL' | 'HAS' | 'NONE';
 
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 export const nn = (v: string | number | null | undefined) =>
   (v === '' || v === undefined || v === null || (typeof v === 'number' && Number.isNaN(v)) ? null : v);

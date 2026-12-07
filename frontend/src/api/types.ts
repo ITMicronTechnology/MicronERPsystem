@@ -5,7 +5,6 @@ export interface LoginResponse {
   employeeId: number | null;
   fullName: string;
   designation: string | null;
-<<<<<<< HEAD
   image: string | null;         // full data URL from AuthService.toDataUrl()
 }
 
@@ -103,64 +102,30 @@ export const isLogisticsRole = (role?: string) =>
 /** IT officer — the default employee portal at /. */
 export const isItRole = (role?: string) =>
   roleIn(role, ['ITOFFICER', 'IT', 'ITSUPPORT', 'ITTECHNICIAN']);
-=======
-  image: string | null;
-}
-
-/** Roles that can reach the admin console. */
-export const FULL_ACCESS_ROLES = ['SYSTEM_ADMIN', 'ADMIN'];
-export const isAdminRole = (role?: string) => !!role && FULL_ACCESS_ROLES.includes(role);
-
-/** Procurement & Sales share ONE portal; either officer role (or an admin) may enter. */
-export const isProcurementRole = (role?: string) => role === 'PROCUREMENT_OFFICER';
-export const isSalesRole = (role?: string) => role === 'SALES_OFFICER';
-export const isCommercialRole = (role?: string) => isProcurementRole(role) || isSalesRole(role);
-
-/** Store keeper roles — anyone assigned to run the stores/stock module.
- *  ⚠️ Confirm 'STORE_OFFICER' below matches EXACTLY (spelling + case) the
- *  role name you created in the admin panel (SysRolesPage). If it differs,
- *  replace the string in STORE_ROLES with the exact value.
- */
-export const STORE_ROLES = ['LOGISTICS_OFFICER', 'STORE_OFFICER'];
-export const isStoreRole = (role?: string) => !!role && STORE_ROLES.includes(role);
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
 /** Landing route after login, by role. */
 export const homePathFor = (role?: string) =>
   isAdminRole(role) ? '/admin'
-<<<<<<< HEAD
     : isItAdminRole(role) ? '/it-admin'
     : isLogisticsRole(role) ? '/logistics'
     : isStoreRole(role) ? '/store'
     : isCommercialRole(role) ? '/procurement'
     : isAccountsRole(role) ? '/accounts'
-=======
-    : isStoreRole(role) ? '/store'
-    : isCommercialRole(role) ? '/procurement'
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     : '/';
 
 export interface TodoItem { id: number; text: string; done: boolean; createdAt: string; }
 
-<<<<<<< HEAD
 /** Window the dashboard figures are built from. */
 export type DashboardPeriod = 'WEEK' | 'MONTH' | 'YEAR' | 'ALL';
 
 export interface DashboardResponse {
   jobsCompleted: number;
-=======
-export interface DashboardResponse {
-  jobsCompletedThisMonth: number;
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   jobsPending: number;
   performancePercent: number;
   pieChart: { completed: number; pending: number };
   todos: TodoItem[];
-<<<<<<< HEAD
   /** Echoed back by the server — what the figures above actually cover. */
   period: DashboardPeriod;
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 }
 
 export type Urgency = 'GREEN' | 'AMBER' | 'RED' | 'DONE';
@@ -168,7 +133,6 @@ export type JobStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED';
 
 export interface JobCard {
   id: number; jobNo: string; customerName: string; company: string;
-<<<<<<< HEAD
   contactPerson: string;
   /** Customer phone the technician calls — falls back to the customer record. */
   contactNo: string | null;
@@ -177,10 +141,6 @@ export interface JobCard {
   /** Units the job covers, and one serial per unit. */
   quantity: number; serials: string[];
   invoice: string; supportType: string;
-=======
-  contactPerson: string; reportedIssue: string; productType: string;
-  productName: string; serial: string; invoice: string; supportType: string;
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   status: JobStatus; createdAt: string; hoursOpen: number; urgency: Urgency;
   assignedToName: string | null;
 }
@@ -238,11 +198,8 @@ export interface Employee {
   department: Department | null;
   fullName: string;
   image: string | null;
-<<<<<<< HEAD
   /** Optional: how many login accounts this employee holds. Backend may omit it. */
   accountCount?: number;
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 }
 
 export interface UserView {
@@ -251,16 +208,12 @@ export interface UserView {
 }
 
 export interface UserReq {
-<<<<<<< HEAD
   username: string;
   /** Blank on edit means "keep the existing password". */
   password: string;
   roleName: string;
   /** No longer unique across users — one employee may have several accounts. */
   employeeId: number | null;
-=======
-  username: string; password: string; roleName: string; employeeId: number | null;
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 }
 
 export interface ClientRec {
@@ -268,11 +221,8 @@ export interface ClientRec {
   contactNo: string; email: string | null;
   mobile: string | null; address: string | null; city: string | null;
   clientType: string | null; status: string; registeredDate: string;
-<<<<<<< HEAD
   /** KEY | REGULAR — the admin panel's customer type. */
   customerType?: string;
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 }
 
 export interface ClientContact {
@@ -302,7 +252,6 @@ export interface SupplierRec {
 
 export interface EmployeeStat {
   id: number; name: string; designation: string | null;
-<<<<<<< HEAD
   /** Department name — lets a single-team console filter to its own people. */
   department: string | null;
   /** Ready-to-use data URL, or null when no photo is on file. */
@@ -322,17 +271,10 @@ export interface DeptJobSummary {
 
 export interface AdminDashboard {
   /** Live queue totals — not affected by the period filter. */
-=======
-  completedThisMonth: number; pending: number;
-}
-
-export interface AdminDashboard {
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   totalJobs: number; pendingJobs: number; inProgressJobs: number; completedJobs: number;
   employees: number; customers: number; items: number;
   employeeStats: EmployeeStat[];
   recentJobs: JobCard[];
-<<<<<<< HEAD
   /** Newest completed jobs, closed-date first. */
   recentCompleted: JobCard[];
   /** Last 6 calendar months: jobs raised vs jobs closed. */
@@ -352,10 +294,6 @@ export interface AdminDashboard {
 /** One column on the admin dashboard's six-month trend chart. */
 export interface AdminMonthPoint { month: string; raised: number; completed: number; }
 
-=======
-}
-
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 export interface CreateJobReq {
   customerId: number | null;
   customerName?: string; company?: string; contactNo?: string; email?: string;
@@ -368,10 +306,7 @@ export interface EmployeeReq {
   firstName: string; lastName: string; nic: string; phone: string; mobile: string;
   email: string; designation: string; joinedDate: string; status: string;
   departmentId: number | null;
-<<<<<<< HEAD
   /** Creates the employee's FIRST account. Extra accounts are added from the Users page. */
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   username: string; password: string; role: string;   // role NAME (must exist)
   image: string;
 }

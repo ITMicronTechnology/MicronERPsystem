@@ -19,7 +19,6 @@ import java.util.List;
 public class AdminService {
 
     private final SupportJobRepository jobRepo;
-<<<<<<< HEAD
     private final ProcurementJobRepository procurementJobRepo;
     private final InventoryService inventoryService;
     private final MessageService messages;
@@ -29,8 +28,6 @@ public class AdminService {
     private int lateWarnHours;
     @org.springframework.beans.factory.annotation.Value("${app.job.late-danger-hours:4}")
     private int lateDangerHours;
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     private final ClientRepository clientRepo;
     private final RoleRepository roleRepo;
     private final DepartmentRepository departmentRepo;
@@ -44,7 +41,6 @@ public class AdminService {
 
     /* ==================== Dashboard ==================== */
 
-<<<<<<< HEAD
     /**
      * @param period WEEK, MONTH (default), YEAR or ALL. It scopes the
      *               per-employee figures only: completions by when they were
@@ -113,25 +109,12 @@ public class AdminService {
                         (SupportJob j) -> j.getCompletedAt() != null ? j.getCompletedAt() : j.getCreatedAt(),
                         java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())).reversed())
                 .limit(8).map(JobCardDto::of).toList();
-=======
-    public AdminDashboardResponse dashboard() {
-        LocalDateTime monthStart = LocalDate.now().withDayOfMonth(1).atStartOfDay();
-        List<AdminDashboardResponse.EmployeeStat> stats = employeeRepo.findAll().stream()
-                .map(e -> new AdminDashboardResponse.EmployeeStat(
-                        e.getId(), e.getFullName(), e.getDesignation(),
-                        jobRepo.countByAssignedToIdAndStatusAndCompletedAtAfter(e.getId(), JobStatus.COMPLETED, monthStart),
-                        jobRepo.countByAssignedToIdAndStatusNot(e.getId(), JobStatus.COMPLETED)))
-                .toList();
-        List<JobCardDto> recent = jobRepo.findAllByOrderByCreatedAtDesc().stream()
-                .limit(8).map(JobCardDto::of).toList();
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         return new AdminDashboardResponse(
                 jobRepo.count(),
                 jobRepo.countByStatus(JobStatus.PENDING),
                 jobRepo.countByStatus(JobStatus.IN_PROGRESS),
                 jobRepo.countByStatus(JobStatus.COMPLETED),
                 employeeRepo.count(), clientRepo.count(), itemRepo.count(),
-<<<<<<< HEAD
                 stats, recent, recentDone, monthlyGraph(), window,
                 procurementSummary(prJobs),
                 prJobs.stream().limit(8).map(ProcurementJobDto::of).toList(),
@@ -208,9 +191,6 @@ public class AdminService {
         byMonth.forEach((m, v) ->
                 out.add(new AdminDashboardResponse.MonthPoint(m.format(label), v[0], v[1])));
         return out;
-=======
-                stats, recent);
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     }
 
     /* ==================== Jobs ==================== */
@@ -225,7 +205,6 @@ public class AdminService {
                 .jobNo(nextJobNo())
                 .client(resolveCustomer(req))
                 .contactPerson(req.contactPerson())
-<<<<<<< HEAD
                 .contactNo(req.contactNo())
                 .priority(parsePriority(req.priority()))
                 .reportedIssue(req.reportedIssue())
@@ -237,14 +216,6 @@ public class AdminService {
                 .invoice(req.invoice())
                 .supportType(req.supportType())
                 .emergency(Boolean.TRUE.equals(req.emergency()))
-=======
-                .reportedIssue(req.reportedIssue())
-                .productType(req.productType())
-                .productName(req.productName())
-                .serial(req.serial())
-                .invoice(req.invoice())
-                .supportType(req.supportType())
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                 .build();
         applyAssignment(job, req.assignEmployeeId());
         return JobCardDto.of(jobRepo.save(job));
@@ -255,7 +226,6 @@ public class AdminService {
         SupportJob job = findJob(id);
         job.setClient(resolveCustomer(req));
         job.setContactPerson(req.contactPerson());
-<<<<<<< HEAD
         if (req.contactNo() != null) job.setContactNo(req.contactNo());
         if (req.priority() != null) job.setPriority(parsePriority(req.priority()));
         job.setReportedIssue(req.reportedIssue());
@@ -267,19 +237,10 @@ public class AdminService {
         job.setInvoice(req.invoice());
         job.setSupportType(req.supportType());
         if (req.emergency() != null) job.setEmergency(req.emergency());
-=======
-        job.setReportedIssue(req.reportedIssue());
-        job.setProductType(req.productType());
-        job.setProductName(req.productName());
-        job.setSerial(req.serial());
-        job.setInvoice(req.invoice());
-        job.setSupportType(req.supportType());
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         applyAssignment(job, req.assignEmployeeId());
         return JobCardDto.of(jobRepo.save(job));
     }
 
-<<<<<<< HEAD
     /** At least one unit; a missing or silly quantity is one. */
     private static int normalQty(Integer q) { return q == null || q < 1 ? 1 : q; }
 
@@ -293,8 +254,6 @@ public class AdminService {
         return list.isEmpty() ? req.serial() : list.get(0);
     }
 
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     @Transactional
     public JobCardDto assignJob(Long jobId, Long employeeId) {
         SupportJob job = findJob(jobId);
@@ -316,7 +275,6 @@ public class AdminService {
         if (employeeId == null) return;
         Employee emp = employeeRepo.findById(employeeId)
                 .orElseThrow(() -> new IllegalArgumentException("Employee not found: " + employeeId));
-<<<<<<< HEAD
         Long before = job.getAssignedTo() != null ? job.getAssignedTo().getId() : null;
         job.setAssignedTo(emp);
         if (job.getAcceptedAt() == null) job.setAcceptedAt(LocalDateTime.now());
@@ -332,10 +290,6 @@ public class AdminService {
                         "Product", job.getProductName(),
                         "Serial", job.getSerial(),
                         "Reported issue", job.getReportedIssue()));
-=======
-        job.setAssignedTo(emp);
-        if (job.getAcceptedAt() == null) job.setAcceptedAt(LocalDateTime.now());
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     }
 
     private Client resolveCustomer(CreateJobRequest req) {
@@ -392,12 +346,9 @@ public class AdminService {
                 .orElseThrow(() -> new IllegalArgumentException("Employee not found: " + id));
         jobRepo.findByAssignedToIdOrderByCreatedAtDesc(id)
                 .forEach(j -> { j.setAssignedTo(null); jobRepo.save(j); });
-<<<<<<< HEAD
         messages.forgetEmployee(id);
         procurementJobRepo.findByAssignedToIdOrderByCreatedAtDesc(id)
                 .forEach(j -> { j.setAssignedTo(null); procurementJobRepo.save(j); });
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         userRepo.findByEmployeeId(id).ifPresent(userRepo::delete);
         try {
             employeeRepo.delete(emp);
@@ -485,7 +436,6 @@ public class AdminService {
                 .orElseThrow(() -> new IllegalArgumentException("Supplier not found: " + id));
         cur.setSupplierName(s.getSupplierName()); cur.setContactPerson(s.getContactPerson());
         cur.setPhone(s.getPhone()); cur.setMobile(s.getMobile()); cur.setEmail(s.getEmail());
-<<<<<<< HEAD
         cur.setAddress(s.getAddress());
         cur.setVatNo(s.getVatNo());
         cur.setBrNo(s.getBrNo());
@@ -493,9 +443,6 @@ public class AdminService {
         cur.setOfficeAddress(s.getOfficeAddress());
         if (s.getStatus() != null) cur.setStatus(s.getStatus());
         // Warranty was removed from the supplier form — the column is left as it is.
-=======
-        cur.setAddress(s.getAddress()); cur.setWarrantyMonths(s.getWarrantyMonths());
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         return supplierRepo.save(cur);
     }
 
@@ -525,7 +472,6 @@ public class AdminService {
         return itemRepo.save(item);
     }
 
-<<<<<<< HEAD
     /** Same rules as the inventory module: Inactive items delete with their stock records. */
     public void deleteItem(Long id) { inventoryService.deleteItem(id); }
 
@@ -535,7 +481,4 @@ public class AdminService {
         try { return Priority.valueOf(v.trim().toUpperCase()); }
         catch (IllegalArgumentException e) { return Priority.MEDIUM; }
     }
-=======
-    public void deleteItem(Long id) { itemRepo.deleteById(id); }
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 }

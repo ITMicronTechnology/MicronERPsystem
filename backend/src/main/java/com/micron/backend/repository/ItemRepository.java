@@ -13,11 +13,8 @@ public interface ItemRepository extends JpaRepository<Item, Long> {
 
     boolean existsByItemCodeIgnoreCase(String itemCode);
 
-<<<<<<< HEAD
     java.util.List<Item> findByNameIgnoreCase(String name);
 
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     /* ---- Office internal barcode / asset sticker ---- */
 
     boolean existsByOfficeSerialNo(String officeSerialNo);

@@ -20,7 +20,6 @@ public class JobController {
         return jobService.portal();
     }
 
-<<<<<<< HEAD
     /**
      * Emergency job an officer took directly. Same details as an admin-created
      * job; lands flagged as an emergency and assigned to whoever logged it.
@@ -30,8 +29,6 @@ public class JobController {
         return jobService.createEmergency(req);
     }
 
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     /** Accept button on a job card. */
     @PostMapping("/{id}/accept")
     public JobCardDto accept(@PathVariable Long id) {

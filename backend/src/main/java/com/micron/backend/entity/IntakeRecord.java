@@ -5,11 +5,8 @@ import lombok.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-<<<<<<< HEAD
 import java.util.ArrayList;
 import java.util.List;
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
 /** Customer Management — Product Acceptance Form (Intake). */
 @Entity
@@ -57,7 +54,6 @@ public class IntakeRecord {
     private Boolean accOther;
     private String damageNotes;
 
-<<<<<<< HEAD
     /* Product lines — one job can bring in several units at once. The single
        productType/brandModel/serial above are kept for the older records and
        are filled from the first line when a form is saved. */
@@ -90,10 +86,6 @@ public class IntakeRecord {
     private String deliveryCustomerSign;
     private String deliveryCollectedBy;
     private String deliveryAuthorizedBy;
-=======
-    private String collectedBy;
-    private String customerSign;
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
     @Enumerated(EnumType.STRING)
     @Builder.Default

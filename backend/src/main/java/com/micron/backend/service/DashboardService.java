@@ -9,10 +9,6 @@ import com.micron.backend.repository.TodoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-<<<<<<< HEAD
-=======
-import java.time.LocalDate;
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +22,6 @@ public class DashboardService {
     private final AuthService authService;
 
     /**
-<<<<<<< HEAD
      * Performance for one period: WEEK, MONTH, YEAR or ALL (every job ever
      * assigned to the employee). Completed and pending are always counted over
      * the SAME window -- completions by when they were closed, open jobs by
@@ -51,18 +46,6 @@ public class DashboardService {
             pending = jobRepo.countByAssignedToIdAndStatusNotAndCreatedAtAfter(
                     me.getId(), JobStatus.COMPLETED, from);
         }
-=======
-     * Performance is based on one month: completed vs pending tasks for the
-     * current calendar month. Pie chart: completed = green, pending = red.
-     */
-    public DashboardResponse myDashboard() {
-        Employee me = authService.currentEmployee();
-        LocalDateTime monthStart = LocalDate.now().withDayOfMonth(1).atStartOfDay();
-
-        long completed = jobRepo.countByAssignedToIdAndStatusAndCompletedAtAfter(
-                me.getId(), JobStatus.COMPLETED, monthStart);
-        long pending = jobRepo.countByAssignedToIdAndStatusNot(me.getId(), JobStatus.COMPLETED);
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
         long total = completed + pending;
         int performance = total == 0 ? 100 : (int) Math.round(completed * 100.0 / total);
@@ -70,12 +53,8 @@ public class DashboardService {
         List<TodoItem> todos = todoRepo.findByEmployeeIdOrderByCreatedAtDesc(me.getId());
 
         return new DashboardResponse(completed, pending, performance,
-<<<<<<< HEAD
                 Map.of("completed", completed, "pending", pending), todos,
                 ReportPeriod.normalise(period));
-=======
-                Map.of("completed", completed, "pending", pending), todos);
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     }
 
     public TodoItem addTodo(String text) {

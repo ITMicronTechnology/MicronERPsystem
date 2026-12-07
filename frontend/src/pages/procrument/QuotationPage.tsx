@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from 'react';
 import { get, post, put, del } from '../../api/client';
 import { Quotation, QuoteChannel, money, amt, day, num } from '../../api/commercialTypes';
@@ -12,15 +11,6 @@ import type { CsvColumn } from '../../lib/csv';
 import QuotationPrint from './QuotationPrint';
 import {
   SecHead, Tabs, SubCard, Field, MoneyInput, Pill,
-=======
-import { FormEvent, Fragment, useEffect, useMemo, useState } from 'react';
-import { get, post, put, del } from '../../api/client';
-import { Quotation, QuoteChannel, money, amt, num } from '../../api/commercialTypes';
-import { ClientRec } from '../../api/types';
-import { IcClose, IcExport, IcFilter } from '../../components/icons';
-import {
-  Crumbs, SecHead, Tabs, SubCard, Field, MoneyInput, SearchBox, AddButton, Pill, QUOTE_PILL,
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 } from './ui';
 
 export interface QChannelCfg {
@@ -28,11 +18,8 @@ export interface QChannelCfg {
   apiBase: string;                 // '/api/proc/promises' | '/api/sales/quotations'
   usesChannelParam?: boolean;
   section: string;                 // breadcrumb / titles
-<<<<<<< HEAD
   /** Drop the page heading beside the action buttons (the top bar already names the page). */
   hideHeading?: boolean;
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   addLabel: string;
   dateMode: 'enter' | 'received';
   showReceivedMode?: boolean;
@@ -45,7 +32,6 @@ export interface QChannelCfg {
   showUploadedBy?: boolean;
   showCommission?: boolean;
   showComplementary?: boolean;
-<<<<<<< HEAD
   /** Inline "Add customer" form posting to the channel's /customers endpoint. */
   showAddCustomer?: boolean;
   /** Read-only "View details" panel per row. */
@@ -87,18 +73,6 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
-=======
-}
-
-type Line = { item: string; qty: number | null; vendor: string; brand: string; model: string; warranty: string; costPrice: number | null; quotedPrice: number | null; vatPercent: number | null };
-const emptyLine = (): Line => ({ item: '', qty: 1, vendor: '', brand: '', model: '', warranty: '', costPrice: null, quotedPrice: null, vatPercent: 18 });
-const TABS = ['General', 'Items', 'Pricing', 'Delivery', 'Completion'];
-
-export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
-  const [rows, setRows] = useState<Quotation[]>([]);
-  const [clients, setClients] = useState<ClientRec[]>([]);
-  const [q, setQ] = useState('');
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [tab, setTab] = useState('General');
@@ -106,7 +80,6 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
   const [lines, setLines] = useState<Line[]>([emptyLine()]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-<<<<<<< HEAD
   const [printId, setPrintId] = useState<number | null>(null);
   const [viewRow, setViewRow] = useState<QuotationFull | null>(null);
   const [custOpen, setCustOpen] = useState(false);
@@ -220,16 +193,6 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
     ];
     exportCsv(cfg.section.toLowerCase().replace(/[^a-z0-9]+/g, '-'), cols, visible);
   };
-=======
-
-  const listUrl = cfg.usesChannelParam ? `${cfg.apiBase}?channel=${cfg.channel}` : cfg.apiBase;
-  const custUrl = `/api/${cfg.apiBase.split('/')[2]}/customers`;
-  const load = () => {
-    get<Quotation[]>(listUrl).then(setRows).catch(e => setError(e.message));
-    get<ClientRec[]>(custUrl).then(setClients).catch(() => {});
-  };
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, [cfg.channel]);
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
   const set = (k: string, v: any) => setF(p => ({ ...p, [k]: v }));
   const setLine = (i: number, k: keyof Line, v: any) => setLines(ls => ls.map((l, idx) => idx === i ? { ...l, [k]: v } : l));
@@ -245,7 +208,6 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
     return { cost, quoted, vat, grand, margin, marginPct };
   }, [lines]);
 
-<<<<<<< HEAD
   const lineTotal = (l: Line) => (l.quotedPrice ?? 0) * (l.qty ?? 0);
   const lineMargin = (l: Line) => ((l.quotedPrice ?? 0) - (l.costPrice ?? 0)) * (l.qty ?? 0);
 
@@ -266,42 +228,22 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
       costPrice: l.costPrice, quotedPrice: l.quotedPrice, vatPercent: l.vatPercent,
     })) : [emptyLine()]);
     setEditingId(row.id); setTab('General'); setFormOpen(true); setViewRow(null); setError(''); setNotice('');
-=======
-  const startCreate = () => {
-    const t = new Date().toISOString().slice(0, 10);
-    setF({ enterDate: t, receivedDate: t, quotationStatus: 'Draft', orderConfirmation: false, commission: false, jobComplete: false });
-    setLines([emptyLine()]); setEditingId(null); setTab('General'); setFormOpen(true); setError(''); setNotice('');
-  };
-  const startEdit = (row: Quotation) => {
-    setF({ ...row, customerId: row.customer?.id ?? null });
-    setLines(row.lines.length ? row.lines.map(l => ({ item: l.item, qty: l.qty, vendor: l.vendor ?? '', brand: l.brand ?? '', model: l.model ?? '', warranty: l.warranty ?? '', costPrice: l.costPrice, quotedPrice: l.quotedPrice, vatPercent: l.vatPercent })) : [emptyLine()]);
-    setEditingId(row.id); setTab('General'); setFormOpen(true); setError(''); setNotice('');
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   };
 
   const save = async (e: FormEvent) => {
     e.preventDefault(); setError(''); setNotice('');
-<<<<<<< HEAD
     const payload = { ...f, channel: cfg.channel, lines: lines.filter(l => l.item.trim() || l.description.trim()) };
-=======
-    const payload = { ...f, channel: cfg.channel, lines: lines.filter(l => l.item.trim()) };
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     try {
       if (editingId) { await put(`${cfg.apiBase}/${editingId}`, payload); setNotice('Saved.'); }
       else { const r = await post<Quotation>(cfg.apiBase, payload); setNotice(`Created ${r.quotationNo}.`); }
       setFormOpen(false); load();
     } catch (err) { setError(err instanceof Error ? err.message : 'Save failed'); }
   };
-<<<<<<< HEAD
   const remove = async (row: QuotationFull) => {
-=======
-  const remove = async (row: Quotation) => {
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     if (!window.confirm(`Delete ${row.quotationNo}?`)) return;
     try { await del(`${cfg.apiBase}/${row.id}`); load(); } catch (err) { setError(err instanceof Error ? err.message : 'Delete failed'); }
   };
 
-<<<<<<< HEAD
   /** Status changes go straight to the dedicated endpoint — no full save needed. */
   const changeStatus = async (row: QuotationFull, status: string) => {
     setError(''); setNotice(''); setBusyId(row.id);
@@ -515,61 +457,11 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
                   {rows.length === 0 ? 'No records yet.' : 'Nothing matches the current search or filters.'}
                 </td></tr>
               )}
-=======
-  const shown = rows.filter(r => {
-    const n = q.trim().toLowerCase();
-    return !n || [r.quotationNo, r.customer?.customerName, r.customerName, r.salesPerson].some(v => (v ?? '').toLowerCase().includes(n));
-  });
-
-  return (
-    <>
-      <Crumbs trail={[cfg.section]} />
-      <SecHead title={cfg.section}>
-        <button className="btn btn-ghost btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}><IcExport width={15} height={15} />Export</button>
-        <button className="btn btn-ghost btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}><IcFilter width={15} height={15} />Filter</button>
-        <AddButton label={cfg.addLabel} onClick={startCreate} />
-      </SecHead>
-
-      {error && <div className="error">{error}</div>}
-      {notice && <div className="ok">{notice}</div>}
-
-      {/* ---------- LIST ---------- */}
-      <div className="panel">
-        <div className="panel-head">
-          <h2>{cfg.section} List</h2>
-          <SearchBox value={q} onChange={setQ} placeholder="Search customer..." />
-        </div>
-        <div className="panel-body" style={{ overflowX: 'auto' }}>
-          <table className="dtable">
-            <thead><tr>
-              <th>Quotation No</th><th>Customer</th><th>Sales Person</th><th>Status</th>
-              <th className="icell" style={{ textAlign: 'right' }}>Total</th><th className="icell" style={{ textAlign: 'right' }}>Margin</th>
-              <th>Confirmed</th><th>Action</th>
-            </tr></thead>
-            <tbody>
-              {shown.map(r => (
-                <tr key={r.id} className={`row-click ${editingId === r.id ? 'row-sel' : ''}`}>
-                  <td className="doc" onClick={() => startEdit(r)}>{r.quotationNo}</td>
-                  <td onClick={() => startEdit(r)}><b>{r.customer?.customerName || r.customerName || '—'}</b></td>
-                  <td>{r.salesPerson ?? '—'}</td>
-                  <td><Pill cls={QUOTE_PILL[r.quotationStatus ?? ''] ?? 'pill-amber'}>{r.quotationStatus ?? '—'}</Pill></td>
-                  <td className="icell" style={{ textAlign: 'right' }}>{money(r.grandTotal)}</td>
-                  <td className="icell" style={{ textAlign: 'right', color: r.profitMargin >= 0 ? 'var(--green)' : 'var(--red)' }}>{money(r.profitMargin)}</td>
-                  <td>{r.orderConfirmation ? <Pill cls="pill-green">Confirmed</Pill> : <Pill cls="pill-amber">Not Confirmed</Pill>}</td>
-                  <td><div className="inline-actions">
-                    <button className="btn btn-ghost btn-sm" onClick={() => startEdit(r)}>Edit</button>
-                    <button className="btn btn-danger btn-sm" onClick={() => remove(r)}>Delete</button>
-                  </div></td>
-                </tr>
-              ))}
-              {shown.length === 0 && <tr><td colSpan={8} className="empty">No records yet.</td></tr>}
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
             </tbody>
           </table>
         </div>
       </div>
 
-<<<<<<< HEAD
       {/* ---------- VIEW DETAILS (read-only) ---------- */}
       {viewRow && (
         <div className="modal-overlay q-modal-overlay" onMouseDown={e => { if (e.target === e.currentTarget) setViewRow(null); }}>
@@ -661,18 +553,6 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
                 </div>
               </div>
             )}
-=======
-      {/* ---------- DETAIL FORM ---------- */}
-      {formOpen && (
-        <form className="panel" onSubmit={save} style={{ marginTop: 18 }}>
-          <div className="panel-head">
-            <h2>{editingId ? `${cfg.section} Details` : `New ${cfg.section}`}</h2>
-            <button type="button" className="btn btn-ghost btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }} onClick={() => setFormOpen(false)}><IcClose width={14} height={14} />Close</button>
-          </div>
-          <div style={{ padding: '0 20px' }}><Tabs tabs={TABS} active={tab} onChange={setTab} /></div>
-
-          <div className="panel-body">
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
             {tab === 'General' && (
               <div className="subcards">
                 <SubCard title="Customer & Basic Details" span2>
@@ -684,7 +564,6 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
                     <Field label="Entered By" required><input value={f.enteredBy ?? ''} onChange={e => set('enteredBy', e.target.value)} /></Field>
                     {cfg.showContactNo && <Field label="Contact No"><input value={f.contactNo ?? ''} onChange={e => set('contactNo', e.target.value)} /></Field>}
                     <Field label="Closing Date" required><input type="date" value={f.closingDate ?? ''} onChange={e => set('closingDate', e.target.value || null)} /></Field>
-<<<<<<< HEAD
                     {cfg.showClosingTime && <Field label="Closing Time"><input value={f.closingTime ?? ''} onChange={e => set('closingTime', e.target.value)} placeholder="10.00 A.M." /></Field>}
                     {cfg.showSendingMethod && <Field label="Sending Method"><input value={f.sendingMethod ?? ''} onChange={e => set('sendingMethod', e.target.value)} /></Field>}
                     <Field label="Quotation Status" required>
@@ -703,29 +582,12 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
                       </div></Field>
                     <Field label="Customer (free text)"><input value={f.customerName ?? ''} onChange={e => set('customerName', e.target.value)} /></Field>
                     <Field label="Customer Reference"><input value={f.customerReference ?? ''} onChange={e => set('customerReference', e.target.value)} placeholder="DHQC/PROC/2026/STY/16" /></Field>
-=======
-                    {cfg.showClosingTime && <Field label="Closing Time"><input value={f.closingTime ?? ''} onChange={e => set('closingTime', e.target.value)} placeholder="17:00" /></Field>}
-                    {cfg.showSendingMethod && <Field label="Sending Method"><input value={f.sendingMethod ?? ''} onChange={e => set('sendingMethod', e.target.value)} /></Field>}
-                    <Field label="Quotation Status" required>
-                      <select value={f.quotationStatus ?? 'Draft'} onChange={e => set('quotationStatus', e.target.value)}>
-                        {['Draft', 'Open', 'Sent', 'Won', 'Lost'].map(s => <option key={s}>{s}</option>)}
-                      </select></Field>
-                    <Field label="Customer" required>
-                      <select value={f.customerId ?? ''} onChange={e => set('customerId', e.target.value ? Number(e.target.value) : null)}>
-                        <option value="">— select / free text —</option>
-                        {clients.map(c => <option key={c.id} value={c.id}>{c.customerName}</option>)}
-                      </select></Field>
-                    <Field label="Customer (free text)"><input value={f.customerName ?? ''} onChange={e => set('customerName', e.target.value)} /></Field>
-                    <Field label="Customer Reference"><input value={f.customerReference ?? ''} onChange={e => set('customerReference', e.target.value)} placeholder="CEB/IT/2026/045" /></Field>
-                    <Field label="Our Reference"><input className="ro" readOnly value={editingId ? (f.quotationNo ?? '') : 'auto-generated'} /></Field>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                     <Field label="Sales Person" required><input value={f.salesPerson ?? ''} onChange={e => set('salesPerson', e.target.value)} /></Field>
                     {cfg.showContactPerson && <Field label="Contact Person"><input value={f.contactPerson ?? ''} onChange={e => set('contactPerson', e.target.value)} /></Field>}
                     {cfg.showContactPerson && <Field label="Contact Number"><input value={f.contactNo ?? ''} onChange={e => set('contactNo', e.target.value)} /></Field>}
                   </div>
                 </SubCard>
 
-<<<<<<< HEAD
                 {/* everything the printed letter needs */}
                 <SubCard title="Quotation Letter" span2>
                   <div className="fgrid">
@@ -746,8 +608,6 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
                   </div>
                 </SubCard>
 
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                 {cfg.showPromiseWorkflow && (
                   <SubCard title="Promise Workflow" span2>
                     <div className="fgrid">
@@ -771,7 +631,6 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
             )}
 
             {tab === 'Items' && (
-<<<<<<< HEAD
               <div className="subcards one">
                 {lines.map((l, i) => {
                   const thumb = imageSrc(l.imageBase64);
@@ -826,32 +685,6 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
                   );
                 })}
                 <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 4, alignSelf: 'flex-start' }} onClick={() => setLines(ls => [...ls, emptyLine()])}>Add item</button>
-=======
-              <div style={{ padding: '18px 0' }}>
-                <table className="items-table">
-                  <thead><tr>
-                    <th>Item</th><th style={{ width: 60 }}>Qty</th><th>Vendor</th><th>Brand</th><th>Model</th><th>Warranty</th>
-                    <th style={{ width: 110 }}>Cost/Unit</th><th style={{ width: 110 }}>Quoted</th><th style={{ width: 70 }}>VAT%</th><th style={{ width: 40 }} />
-                  </tr></thead>
-                  <tbody>
-                    {lines.map((l, i) => (
-                      <tr key={i}>
-                        <td><input value={l.item} onChange={e => setLine(i, 'item', e.target.value)} placeholder="UPS 10KVA" /></td>
-                        <td><input type="number" min="1" value={l.qty ?? ''} onChange={e => setLine(i, 'qty', num(e.target.value))} /></td>
-                        <td><input value={l.vendor} onChange={e => setLine(i, 'vendor', e.target.value)} /></td>
-                        <td><input value={l.brand} onChange={e => setLine(i, 'brand', e.target.value)} /></td>
-                        <td><input value={l.model} onChange={e => setLine(i, 'model', e.target.value)} /></td>
-                        <td><input value={l.warranty} onChange={e => setLine(i, 'warranty', e.target.value)} /></td>
-                        <td><input type="number" step="0.01" value={l.costPrice ?? ''} onChange={e => setLine(i, 'costPrice', num(e.target.value))} /></td>
-                        <td><input type="number" step="0.01" value={l.quotedPrice ?? ''} onChange={e => setLine(i, 'quotedPrice', num(e.target.value))} /></td>
-                        <td><input type="number" step="0.01" value={l.vatPercent ?? ''} onChange={e => setLine(i, 'vatPercent', num(e.target.value))} /></td>
-                        <td><button type="button" className="btn btn-danger btn-sm" onClick={() => setLines(ls => ls.filter((_, idx) => idx !== i))} aria-label="Remove"><IcClose width={13} height={13} /></button></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 12 }} onClick={() => setLines(ls => [...ls, emptyLine()])}>Add item</button>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
               </div>
             )}
 
@@ -860,22 +693,14 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
                 <SubCard title="Pricing Summary">
                   <div className="fgrid">
                     <Field label="Total Cost"><MoneyInput value={amt(totals.cost)} readOnly /></Field>
-<<<<<<< HEAD
                     <Field label="Sub Total (excl. VAT)"><MoneyInput value={amt(totals.quoted)} readOnly /></Field>
-=======
-                    <Field label="Total Quoted"><MoneyInput value={amt(totals.quoted)} readOnly /></Field>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                     <Field label="Total Price (incl. VAT)"><MoneyInput value={amt(totals.grand)} readOnly /></Field>
                     <Field label="VAT Amount"><MoneyInput value={amt(totals.vat)} readOnly /></Field>
                     <Field label="Profit Margin"><MoneyInput value={amt(totals.margin)} readOnly /></Field>
                     <Field label="Profit Margin (%)"><input className="ro" readOnly value={totals.marginPct.toFixed(2) + '%'} /></Field>
                   </div>
                   <div className="totals">
-<<<<<<< HEAD
                     <div className="t"><span>Total Price</span><b style={{ color: 'var(--accent-dark)' }}>{money(totals.grand)}</b></div>
-=======
-                    <div className="t"><span>Total Price</span><b className="" style={{ color: 'var(--accent-dark)' }}>{money(totals.grand)}</b></div>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                     <div className={`t ${totals.margin >= 0 ? 'pos' : 'neg'}`}><span>Profit Margin</span><b>{money(totals.margin)}</b></div>
                   </div>
                 </SubCard>
@@ -886,15 +711,9 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
               <div className="subcards one">
                 <SubCard title="Delivery Details">
                   <div className="fgrid">
-<<<<<<< HEAD
                     <Field label="Delivery"><input value={f.delivery ?? ''} onChange={e => set('delivery', e.target.value)} placeholder="within 1 week from the date of purchase order" /></Field>
                     {cfg.showValidity && <Field label="Validity"><input value={f.validity ?? ''} onChange={e => set('validity', e.target.value)} placeholder="90 Days" /></Field>}
                     <Field label="Warranty to Customer"><input value={f.warrantyToCustomer ?? ''} onChange={e => set('warrantyToCustomer', e.target.value)} placeholder="1 year warranty for manufacture's defects only" /></Field>
-=======
-                    <Field label="Delivery"><input value={f.delivery ?? ''} onChange={e => set('delivery', e.target.value)} placeholder="20/05/2026" /></Field>
-                    {cfg.showValidity && <Field label="Validity"><input value={f.validity ?? ''} onChange={e => set('validity', e.target.value)} placeholder="30 Days" /></Field>}
-                    <Field label="Warranty to Customer"><input value={f.warrantyToCustomer ?? ''} onChange={e => set('warrantyToCustomer', e.target.value)} placeholder="12 Months" /></Field>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                   </div>
                 </SubCard>
               </div>
@@ -922,7 +741,6 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
               </div>
             )}
 
-<<<<<<< HEAD
           </div>
 
           <div className="q-modal-foot">
@@ -963,14 +781,6 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
       {/* ---------- PRINTED LETTER ---------- */}
       {printId != null && (
         <QuotationPrint id={printId} apiBase={printApiBase(cfg.apiBase)} onClose={() => setPrintId(null)} />
-=======
-            <div className="form-foot">
-              <button type="button" className="btn btn-ghost" onClick={() => setFormOpen(false)}>Cancel</button>
-              <button className="btn btn-primary">{editingId ? 'Save & Update' : 'Save & Submit'}</button>
-            </div>
-          </div>
-        </form>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
       )}
     </>
   );

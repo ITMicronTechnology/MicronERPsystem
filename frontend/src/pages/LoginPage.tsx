@@ -1,9 +1,5 @@
 import { FormEvent, useState } from 'react';
-<<<<<<< HEAD
 import { useNavigate, Navigate, useSearchParams } from 'react-router-dom';
-=======
-import { useNavigate, Navigate } from 'react-router-dom';
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 import { post } from '../api/client';
 import { LoginResponse, homePathFor } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
@@ -18,12 +14,9 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-<<<<<<< HEAD
   // Set by the API client when it sees a 401 and clears the stored session.
   const [params] = useSearchParams();
   const expired = params.get('expired') === '1';
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
   if (user) return <Navigate to={homePathFor(user.role)} replace />;
 
@@ -120,14 +113,11 @@ export default function LoginPage() {
             Welcome back ! Please enter your details
           </p>
 
-<<<<<<< HEAD
           {expired && !error && (
             <div className="error" style={{ marginBottom: 14 }}>
               Your session has expired. Please sign in again.
             </div>
           )}
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
           {error && <div className="error" style={{ marginBottom: 14 }}>{error}</div>}
 
           <div style={{ marginBottom: 14 }}>

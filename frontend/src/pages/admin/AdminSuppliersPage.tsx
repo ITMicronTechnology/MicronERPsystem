@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { get, post, put, del } from '../../api/client';
 import { Supplier, SupplierRequest } from '../../api/customerTypes';
@@ -31,22 +30,10 @@ const clip = (v: string | null, n = 42) =>
 export default function AdminSuppliersPage() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [form, setForm] = useState<SupplierRequest>({ ...EMPTY });
-=======
-import { FormEvent, useEffect, useState } from 'react';
-import { get, post, put, del } from '../../api/client';
-import { SupplierRec } from '../../api/types';
-
-const EMPTY = { supplierName: '', contactPerson: '', phone: '', mobile: '', email: '', address: '', warrantyMonths: 0 };
-
-export default function AdminSuppliersPage() {
-  const [suppliers, setSuppliers] = useState<SupplierRec[]>([]);
-  const [form, setForm] = useState({ ...EMPTY });
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   const [editingId, setEditingId] = useState<number | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-<<<<<<< HEAD
   const [details, setDetails] = useState<Supplier | null>(null);
 
   // filters + search
@@ -78,13 +65,6 @@ export default function AdminSuppliersPage() {
     setEditingId(s.id);
     setShowForm(true);
   };
-=======
-
-  const load = () => get<SupplierRec[]>('/api/admin/suppliers').then(setSuppliers).catch(e => setError(e.message));
-  useEffect(() => { load(); }, []);
-
-  const set = (k: string, v: string | number) => setForm(f => ({ ...f, [k]: v }));
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
   const save = async (ev: FormEvent) => {
     ev.preventDefault();
@@ -92,26 +72,17 @@ export default function AdminSuppliersPage() {
     try {
       if (editingId) { await put(`/api/admin/suppliers/${editingId}`, form); setNotice('Supplier updated.'); }
       else { await post('/api/admin/suppliers', form); setNotice('Supplier created.'); }
-<<<<<<< HEAD
       setShowForm(false); setForm({ ...EMPTY }); setEditingId(null);
-=======
-      setShowForm(false); setForm({ ...EMPTY });
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
       load();
     } catch (err) { setError(err instanceof Error ? err.message : 'Save failed'); }
   };
 
-<<<<<<< HEAD
   const remove = async (s: Supplier) => {
-=======
-  const remove = async (s: SupplierRec) => {
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     if (!window.confirm(`Delete ${s.supplierName}?`)) return;
     try { await del(`/api/admin/suppliers/${s.id}`); setNotice('Supplier deleted.'); load(); }
     catch (err) { setError(err instanceof Error ? err.message : 'Delete failed'); }
   };
 
-<<<<<<< HEAD
   /* ---------- filters, search, export ---------- */
   const statuses = useMemo(
     () => Array.from(new Set(suppliers.map(s => (s.status ?? '').trim()).filter(Boolean)))
@@ -154,12 +125,6 @@ export default function AdminSuppliersPage() {
   return (
     <>
       <div className="toolbar">
-=======
-  return (
-    <>
-      <div className="toolbar">
-        <span className="chip">{suppliers.length} suppliers</span>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         <button className="btn btn-primary" onClick={() => { setForm({ ...EMPTY }); setEditingId(null); setShowForm(true); }}>＋ Add supplier</button>
       </div>
       {error && <div className="error">{error}</div>}
@@ -182,7 +147,6 @@ export default function AdminSuppliersPage() {
               <input value={form.mobile} onChange={e => set('mobile', e.target.value)} /></div>
             <div className="f-input"><label>Email</label>
               <input type="email" value={form.email} onChange={e => set('email', e.target.value)} /></div>
-<<<<<<< HEAD
             <div className="f-input"><label>Status</label>
               <select value={form.status} onChange={e => set('status', e.target.value)}>
                 <option>Active</option><option>Inactive</option>
@@ -197,12 +161,6 @@ export default function AdminSuppliersPage() {
               <textarea rows={3} value={form.storeAddress} onChange={e => set('storeAddress', e.target.value)} /></div>
             <div className="f-input"><label>Office address</label>
               <textarea rows={3} value={form.officeAddress} onChange={e => set('officeAddress', e.target.value)} /></div>
-=======
-            <div className="f-input"><label>Warranty (months)</label>
-              <input type="number" min={0} value={form.warrantyMonths} onChange={e => set('warrantyMonths', Number(e.target.value))} /></div>
-            <div className="f-input full"><label>Address</label>
-              <input value={form.address} onChange={e => set('address', e.target.value)} /></div>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '0 20px 20px' }}>
             <button className="btn btn-primary">{editingId ? 'Save changes' : 'Create supplier'}</button>
@@ -211,7 +169,6 @@ export default function AdminSuppliersPage() {
       )}
 
       <div className="card">
-<<<<<<< HEAD
         <div className="card-head">
           <h2>Suppliers</h2>
           <div className="tbar">
@@ -275,26 +232,10 @@ export default function AdminSuppliersPage() {
                 <td style={{ whiteSpace: 'nowrap' }}>
                   <button className="btn btn-ghost" style={{ padding: '5px 10px', marginRight: 6 }} onClick={() => setDetails(s)}>Details</button>
                   <button className="btn btn-ghost" style={{ padding: '5px 10px', marginRight: 6 }} onClick={() => startEdit(s)}>Edit</button>
-=======
-        <table>
-          <thead><tr><th>Supplier</th><th>Contact person</th><th>Phone / Mobile</th><th>Email</th><th>Warranty</th><th></th></tr></thead>
-          <tbody>
-            {suppliers.map(s => (
-              <tr key={s.id}>
-                <td><b>{s.supplierName}</b><br /><span style={{ color: 'var(--muted)', fontSize: 11 }}>{s.address ?? ''}</span></td>
-                <td>{s.contactPerson ?? '—'}</td>
-                <td>{s.phone ?? '—'}<br /><span style={{ color: 'var(--muted)' }}>{s.mobile ?? ''}</span></td>
-                <td>{s.email ?? '—'}</td>
-                <td>{s.warrantyMonths ?? 0} months</td>
-                <td style={{ whiteSpace: 'nowrap' }}>
-                  <button className="btn btn-ghost" style={{ padding: '5px 10px', marginRight: 6 }}
-                          onClick={() => { setForm({ supplierName: s.supplierName, contactPerson: s.contactPerson ?? '', phone: s.phone ?? '', mobile: s.mobile ?? '', email: s.email ?? '', address: s.address ?? '', warrantyMonths: s.warrantyMonths ?? 0 }); setEditingId(s.id); setShowForm(true); }}>Edit</button>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                   <button className="btn btn-danger" style={{ padding: '5px 10px' }} onClick={() => remove(s)}>Delete</button>
                 </td>
               </tr>
             ))}
-<<<<<<< HEAD
             {visibleRows.length === 0 && (
               <tr><td colSpan={10} className="empty">
                 {suppliers.length === 0 ? 'No suppliers yet — add the first one.' : 'No suppliers match these filters.'}
@@ -325,11 +266,6 @@ export default function AdminSuppliersPage() {
           ]}
         />
       )}
-=======
-          </tbody>
-        </table>
-      </div>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     </>
   );
 }

@@ -1,6 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { get, post, put, del } from '../../api/client';
-<<<<<<< HEAD
 import { IcClose, IcDownload, IcSearch } from '../../components/icons';
 import { exportCsv } from '../../lib/csv';
 import type { CsvColumn } from '../../lib/csv';
@@ -24,10 +23,6 @@ const ITEM_CSV: CsvColumn<Item>[] = [
   { header: 'Description', value: i => i.description },
 ];
 
-=======
-import { Item, ItemReq, Category, Brand, PType, nn } from '../../api/invTypes';
-
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 const EMPTY: ItemReq = {
   name: '', categoryId: null, brandId: null, typeId: null,
   modelNo: '', description: '', warrantyYears: null, warrantyMonths: null,
@@ -42,13 +37,10 @@ export default function InvItemsPage() {
   const [form, setForm] = useState<ItemReq>({ ...EMPTY });
   const [editingId, setEditingId] = useState<number | null>(null);
   const [showForm, setShowForm] = useState(false);
-<<<<<<< HEAD
   const [q, setQ] = useState('');
   const [catFilter, setCatFilter] = useState('');
   const [brandFilter, setBrandFilter] = useState('');
   const [stockFilter, setStockFilter] = useState<'ALL' | 'LOW' | 'OUT'>('ALL');
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -95,7 +87,6 @@ export default function InvItemsPage() {
     catch (err) { setError(err instanceof Error ? err.message : 'Delete failed'); }
   };
 
-<<<<<<< HEAD
   const term = q.trim().toLowerCase();
 
   /** An item is low when it has a reorder level and has fallen to it. */
@@ -126,12 +117,6 @@ export default function InvItemsPage() {
   return (
     <>
       <div className="toolbar">
-=======
-  return (
-    <>
-      <div className="toolbar">
-        <span className="chip">{items.length} items</span>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         <button className="btn btn-primary" onClick={startCreate}>＋ Add item</button>
       </div>
       {error && <div className="error">{error}</div>}
@@ -190,7 +175,6 @@ export default function InvItemsPage() {
       )}
 
       <div className="card">
-<<<<<<< HEAD
         <div className="card-head">
           <h2>Item catalog</h2>
           <div className="head-tools">
@@ -268,12 +252,6 @@ export default function InvItemsPage() {
               </tr>
             )}
             {visible.map(i => (
-=======
-        <table>
-          <thead><tr><th>Code</th><th>Item</th><th>Category / Brand</th><th>Cost</th><th>Selling</th><th>In stock</th><th>Status</th><th></th></tr></thead>
-          <tbody>
-            {items.map(i => (
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
               <tr key={i.id}>
                 <td className="mono" style={{ color: 'var(--accent-dark)' }}>{i.itemCode ?? '—'}</td>
                 <td><b>{i.name}</b><br /><span style={{ color: 'var(--muted)', fontSize: 11 }}>{i.modelNo || ''}</span></td>

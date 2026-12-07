@@ -32,11 +32,8 @@ public class InventoryService {
     private final StockRepository stockRepo;
     private final SerialNumberRepository serialRepo;
     private final StockTransactionRepository txnRepo;
-<<<<<<< HEAD
     private final StockRequestRepository requestRepo;
     private final StockTransferRepository transferRepo;
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
     /* ==================== Overview ==================== */
 
@@ -124,7 +121,6 @@ public class InventoryService {
 
     /* ==================== Warehouses ==================== */
 
-<<<<<<< HEAD
     /**
      * Active stores only - Maharagama, Seeduwa and Head Office. A retired
      * legacy warehouse stays in the table (its stock rows still reference it)
@@ -135,9 +131,6 @@ public class InventoryService {
                 .filter(w -> !"Inactive".equalsIgnoreCase(w.getStatus()))
                 .toList();
     }
-=======
-    public List<Warehouse> allWarehouses() { return warehouseRepo.findAll(Sort.by("warehouseName")); }
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     public Warehouse createWarehouse(Warehouse w) {
         w.setId(null);
         warehouseRepo.findByWarehouseNameIgnoreCase(w.getWarehouseName())
@@ -164,15 +157,12 @@ public class InventoryService {
 
     public List<Item> allItems() { return itemRepo.findAll(Sort.by("name")); }
 
-<<<<<<< HEAD
     /** Single item by id - used by the Stock page when opening item details. */
     public Item getItem(Long id) {
         return itemRepo.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Item not found: " + id));
     }
 
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     @Transactional
     public Item createItem(ItemUpsertRequest r) {
         Item item = applyItem(new Item(), r);
@@ -223,7 +213,6 @@ public class InventoryService {
         return itemRepo.save(item);
     }
 
-<<<<<<< HEAD
     /**
      * Delete an item. An item still in use (stock, serials, movements, requests
      * or transfers) must be set Inactive first; deleting an Inactive item then
@@ -263,13 +252,6 @@ public class InventoryService {
             throw new IllegalArgumentException(
                     "This item is still used by another record (for example an order or job) and cannot be deleted. "
                             + "Keep it Inactive instead.");
-=======
-    public void deleteItem(Long id) {
-        try { itemRepo.deleteById(id); itemRepo.flush(); }
-        catch (DataIntegrityViolationException ex) {
-            throw new IllegalArgumentException(
-                    "Item has stock, serials or transactions - set status Inactive instead.");
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         }
     }
 

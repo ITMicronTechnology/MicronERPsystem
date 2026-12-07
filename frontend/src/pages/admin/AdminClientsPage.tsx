@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { Fragment, FormEvent, useEffect, useMemo, useState } from 'react';
 import { get, post, put, del } from '../../api/client';
 import { ClientContact } from '../../api/types';
@@ -62,42 +61,23 @@ const distinct = (rows: Client[], pick: (c: Client) => string | null) =>
 export default function AdminClientsPage() {
   const [customers, setCustomers] = useState<Client[]>([]);
   const [form, setForm] = useState<Form>({ ...EMPTY });
-=======
-import { Fragment, FormEvent, useEffect, useState } from 'react';
-import { get, post, put, del } from '../../api/client';
-import { ClientRec, ClientContact } from '../../api/types';
-
-const EMPTY: Omit<ClientRec, 'id' | 'registeredDate'> = {
-  customerName: '', company: '', contactNo: '', email: '',
-  mobile: '', address: '', city: '', clientType: 'Corporate', status: 'Active'
-};
-const EMPTY_CONTACT: ClientContact = { contactName: '', designation: '', mobile: '', email: '' };
-
-export default function AdminClientsPage() {
-  const [clients, setClients] = useState<ClientRec[]>([]);
-  const [form, setForm] = useState({ ...EMPTY });
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   const [editingId, setEditingId] = useState<number | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-<<<<<<< HEAD
   // filters + search
   const [q, setQ] = useState('');
   const [fName, setFName] = useState(ALL);
   const [fCompany, setFCompany] = useState(ALL);
   const [fCity, setFCity] = useState(ALL);
 
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   // contacts panel
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [contacts, setContacts] = useState<ClientContact[]>([]);
   const [contactForm, setContactForm] = useState<ClientContact>({ ...EMPTY_CONTACT });
   const [editingContactId, setEditingContactId] = useState<number | null>(null);
 
-<<<<<<< HEAD
   const load = () => get<Client[]>('/api/admin/customers').then(setCustomers).catch(e => setError(e.message));
   useEffect(() => { load(); }, []);
 
@@ -124,19 +104,6 @@ export default function AdminClientsPage() {
       status: c.status ?? 'Active',
       assignedOfficer: c.assignedOfficer ?? '',
       lastOrderDate: c.lastOrderDate ?? null,
-=======
-  const load = () => get<ClientRec[]>('/api/admin/customers').then(setClients).catch(e => setError(e.message));
-  useEffect(() => { load(); }, []);
-
-  const set = (k: keyof typeof EMPTY, v: string) => setForm(f => ({ ...f, [k]: v }));
-
-  const startCreate = () => { setForm({ ...EMPTY }); setEditingId(null); setShowForm(true); };
-  const startEdit = (c: ClientRec) => {
-    setForm({
-      customerName: c.customerName, company: c.company ?? '', contactNo: c.contactNo,
-      email: c.email ?? '', mobile: c.mobile ?? '', address: c.address ?? '',
-      city: c.city ?? '', clientType: c.clientType ?? 'Corporate', status: c.status
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     });
     setEditingId(c.id);
     setShowForm(true);
@@ -145,7 +112,6 @@ export default function AdminClientsPage() {
   const save = async (ev: FormEvent) => {
     ev.preventDefault();
     setError(''); setNotice('');
-<<<<<<< HEAD
     // clientType is deliberately absent — it is no longer part of the record.
     const body: CustomerRequest = {
       customerCode: form.customerCode.trim(),
@@ -171,25 +137,13 @@ export default function AdminClientsPage() {
       if (editingId) { await put(`/api/admin/customers/${editingId}`, body); setNotice('Customer updated.'); }
       else { await post('/api/admin/customers', body); setNotice('Customer created.'); }
       setShowForm(false); setForm({ ...EMPTY }); setEditingId(null);
-=======
-    try {
-      if (editingId) { await put(`/api/admin/customers/${editingId}`, form); setNotice('Client updated.'); }
-      else { await post('/api/admin/customers', form); setNotice('Client created.'); }
-      setShowForm(false); setForm({ ...EMPTY });
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
       load();
     } catch (err) { setError(err instanceof Error ? err.message : 'Save failed'); }
   };
 
-<<<<<<< HEAD
   const remove = async (c: Client) => {
     if (!window.confirm(`Delete customer ${c.company || c.customerName}?`)) return;
     try { await del(`/api/admin/customers/${c.id}`); setNotice('Customer deleted.'); load(); }
-=======
-  const remove = async (c: ClientRec) => {
-    if (!window.confirm(`Delete ${c.customerName}?`)) return;
-    try { await del(`/api/admin/customers/${c.id}`); setNotice('Client deleted.'); load(); }
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     catch (err) { setError(err instanceof Error ? err.message : 'Delete failed'); }
   };
 
@@ -221,7 +175,6 @@ export default function AdminClientsPage() {
     } catch (err) { setError(err instanceof Error ? err.message : 'Delete failed'); }
   };
 
-<<<<<<< HEAD
   /* ---------- filters, search, export ---------- */
   const names = useMemo(() => distinct(customers, c => c.customerName), [customers]);
   const companies = useMemo(() => distinct(customers, c => c.company), [customers]);
@@ -265,13 +218,6 @@ export default function AdminClientsPage() {
     <>
       <div className="toolbar">
         <button className="btn btn-primary" onClick={startCreate}>＋ Add Customer</button>
-=======
-  return (
-    <>
-      <div className="toolbar">
-        <span className="chip">{clients.length} clients</span>
-        <button className="btn btn-primary" onClick={startCreate}>＋ Add client</button>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
       </div>
       {error && <div className="error">{error}</div>}
       {notice && <div className="ok">{notice}</div>}
@@ -279,7 +225,6 @@ export default function AdminClientsPage() {
       {showForm && (
         <form className="card" onSubmit={save}>
           <div className="card-head">
-<<<<<<< HEAD
             <h2>{editingId ? 'Edit customer' : 'Add customer'}</h2>
             <button type="button" className="btn btn-ghost" onClick={() => setShowForm(false)}>Close</button>
           </div>
@@ -301,51 +246,20 @@ export default function AdminClientsPage() {
               <input type="email" value={form.email} onChange={e => set('email', e.target.value)} /></div>
             <div className="f-input"><label>City</label>
               <input value={form.city} onChange={e => set('city', e.target.value)} /></div>
-=======
-            <h2>{editingId ? 'Edit client' : 'Add client'}</h2>
-            <button type="button" className="btn btn-ghost" onClick={() => setShowForm(false)}>Close</button>
-          </div>
-          <div className="grid-2" style={{ padding: '0 20px 16px' }}>
-            <div className="f-input"><label>Client / contact name *</label>
-              <input required value={form.customerName} onChange={e => set('customerName', e.target.value)} /></div>
-            <div className="f-input"><label>Company</label>
-              <input value={form.company ?? ''} onChange={e => set('company', e.target.value)} /></div>
-            <div className="f-input"><label>Contact no *</label>
-              <input required value={form.contactNo} onChange={e => set('contactNo', e.target.value)} /></div>
-            <div className="f-input"><label>Mobile</label>
-              <input value={form.mobile ?? ''} onChange={e => set('mobile', e.target.value)} /></div>
-            <div className="f-input"><label>Email</label>
-              <input type="email" value={form.email ?? ''} onChange={e => set('email', e.target.value)} /></div>
-            <div className="f-input"><label>City</label>
-              <input value={form.city ?? ''} onChange={e => set('city', e.target.value)} /></div>
-            <div className="f-input full"><label>Address</label>
-              <input value={form.address ?? ''} onChange={e => set('address', e.target.value)} /></div>
-            <div className="f-input"><label>Client type</label>
-              <select value={form.clientType ?? ''} onChange={e => set('clientType', e.target.value)}>
-                <option>Corporate</option><option>Individual</option>
-              </select></div>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
             <div className="f-input"><label>Status</label>
               <select value={form.status} onChange={e => set('status', e.target.value)}>
                 <option>Active</option><option>Inactive</option>
               </select></div>
-<<<<<<< HEAD
             <div className="f-input full"><label>Address</label>
               <input value={form.address} onChange={e => set('address', e.target.value)} /></div>
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '0 20px 20px' }}>
             <button className="btn btn-primary">{editingId ? 'Save changes' : 'Create customer'}</button>
-=======
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '0 20px 20px' }}>
-            <button className="btn btn-primary">{editingId ? 'Save changes' : 'Create client'}</button>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
           </div>
         </form>
       )}
 
       <div className="card">
-<<<<<<< HEAD
         <div className="card-head">
           <h2>Customers</h2>
           <div className="tbar">
@@ -390,19 +304,6 @@ export default function AdminClientsPage() {
                   <td><span className={`pill pill-${c.priority ?? 'MEDIUM'}`}>{customerPriorityLabel(c.priority)}</span></td>
                   <td>{c.contactNo}<br /><span style={{ color: 'var(--muted)' }}>{c.mobile ?? ''}</span></td>
                   <td>{c.city || '—'}</td>
-=======
-        <table>
-          <thead><tr><th>Client</th><th>Company</th><th>Type</th><th>Contact</th><th>City</th><th>Status</th><th></th></tr></thead>
-          <tbody>
-            {clients.map(c => (
-              <Fragment key={c.id}>
-                <tr>
-                  <td><b>{c.customerName}</b></td>
-                  <td>{c.company ?? '—'}</td>
-                  <td><span className="chip">{c.clientType ?? '—'}</span></td>
-                  <td>{c.contactNo}<br /><span style={{ color: 'var(--muted)' }}>{c.mobile ?? ''}</span></td>
-                  <td>{c.city ?? '—'}</td>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                   <td><span className={`badge ${c.status === 'Active' ? 'b-COMPLETED' : 'b-PENDING'}`}>{c.status}</span></td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     <button className="btn btn-ghost" style={{ padding: '5px 10px', marginRight: 6 }} onClick={() => toggleContacts(c.id)}>
@@ -452,14 +353,11 @@ export default function AdminClientsPage() {
                 )}
               </Fragment>
             ))}
-<<<<<<< HEAD
             {visibleRows.length === 0 && (
               <tr><td colSpan={7} className="empty">
                 {customers.length === 0 ? 'No customers yet — add the first one.' : 'No customers match these filters.'}
               </td></tr>
             )}
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
           </tbody>
         </table>
       </div>

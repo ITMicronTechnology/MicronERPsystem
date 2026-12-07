@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { get, post, put, del } from '../../api/client';
 import { Employee, EmployeeReq, Department, Role } from '../../api/types';
@@ -18,11 +17,6 @@ const EMPLOYEE_CSV: CsvColumn<Employee>[] = [
   { header: 'Status', value: e => e.status },
   { header: 'Login Accounts', value: e => e.accountCount ?? '' },
 ];
-=======
-import { FormEvent, useEffect, useState } from 'react';
-import { get, post, put, del } from '../../api/client';
-import { Employee, EmployeeReq, Department, Role } from '../../api/types';
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
 const EMPTY: EmployeeReq = {
   firstName: '', lastName: '', nic: '', phone: '', mobile: '', email: '',
@@ -41,14 +35,11 @@ export default function AdminEmployeesPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-<<<<<<< HEAD
   /* list filters */
   const [q, setQ] = useState('');
   const [deptFilter, setDeptFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
 
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   const load = () => {
     get<Employee[]>('/api/admin/employees').then(setEmployees).catch(e => setError(e.message));
     get<Department[]>('/api/sysadmin/departments').then(setDepartments).catch(() => {});
@@ -58,7 +49,6 @@ export default function AdminEmployeesPage() {
 
   const set = (k: keyof EmployeeReq, v: string | number | null) => setForm(f => ({ ...f, [k]: v }));
 
-<<<<<<< HEAD
   /** Statuses actually in use, so the dropdown never offers an empty pick. */
   const statuses = useMemo(
     () => Array.from(new Set(employees.map(e => (e.status ?? '').trim()).filter(Boolean))).sort(),
@@ -82,8 +72,6 @@ export default function AdminEmployeesPage() {
 
   const doExport = () => exportCsv('employees', EMPLOYEE_CSV, visible);
 
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   // NEW: handle image file selection -> convert to base64 string stored on the form
   const onImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -127,10 +115,6 @@ export default function AdminEmployeesPage() {
   return (
     <>
       <div className="toolbar">
-<<<<<<< HEAD
-=======
-        <span className="chip">{employees.length} employees</span>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         <button className="btn btn-primary" onClick={startCreate}>＋ Add employee</button>
       </div>
       {error && <div className="error">{error}</div>}
@@ -210,7 +194,6 @@ export default function AdminEmployeesPage() {
       )}
 
       <div className="card">
-<<<<<<< HEAD
         <div className="card-head">
           <h2>Employees</h2>
           <div className="head-tools">
@@ -282,12 +265,6 @@ export default function AdminEmployeesPage() {
               </tr>
             )}
             {visible.map(e => (
-=======
-        <table>
-          <thead><tr><th>Photo</th><th>Employee</th><th>NIC</th><th>Designation</th><th>Department</th><th>Contact</th><th>Status</th><th></th></tr></thead>
-          <tbody>
-            {employees.map(e => (
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
               <tr key={e.id}>
                 {/* NEW: thumbnail column */}
                 <td>

@@ -1,10 +1,7 @@
 package com.micron.backend.controller;
 
 import com.micron.backend.dto.CmOverviewResponse;
-<<<<<<< HEAD
 import com.micron.backend.entity.Client;
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 import com.micron.backend.entity.DeliveryRecord;
 import com.micron.backend.entity.DiagnosisRecord;
 import com.micron.backend.entity.InstallationJobSheet;
@@ -30,7 +27,6 @@ public class CustomerManagementController {
     @GetMapping("/overview")
     public CmOverviewResponse overview() { return service.overview(); }
 
-<<<<<<< HEAD
     /**
      * Flat client list for the IT screens (returns, emergency jobs).
      * The full customer console lives under /api/admin/customers, which
@@ -39,8 +35,6 @@ public class CustomerManagementController {
     @GetMapping("/clients")
     public List<Client> clients() { return service.clients(); }
 
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     /* ---------- 1. Product Intake ---------- */
     @GetMapping("/intakes")
     public List<IntakeRecord> allIntakes() { return service.allIntakes(); }

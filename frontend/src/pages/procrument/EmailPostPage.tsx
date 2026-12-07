@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { useState } from 'react';
 import QuotationPage, { QChannelCfg } from './QuotationPage';
 import TendersPage from './TendersPage';
@@ -8,15 +7,11 @@ import TendersPage from './TendersPage';
  * tenders. The tab keeps them in one place — the Tender tab renders the same
  * tender register as /procurement/tenders, so nothing is duplicated.
  */
-=======
-import QuotationPage, { QChannelCfg } from './QuotationPage';
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 const cfg: QChannelCfg = {
   channel: 'EMAIL_POST', apiBase: '/api/sales/quotations', usesChannelParam: true,
   section: 'Email & Post', addLabel: 'New Quotation', dateMode: 'received',
   showReceivedMode: true, showContactNo: true, showClosingTime: true, showSendingMethod: true,
   showValidity: true, showCommission: true, showComplementary: true,
-<<<<<<< HEAD
   showAddCustomer: true, showViewDetails: true, hideHeading: true,
 };
 
@@ -34,7 +29,3 @@ export default function EmailPostPage() {
     </>
   );
 }
-=======
-};
-export default function EmailPostPage() { return <QuotationPage cfg={cfg} />; }
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07

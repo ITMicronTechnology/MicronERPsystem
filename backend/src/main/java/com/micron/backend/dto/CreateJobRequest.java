@@ -18,7 +18,6 @@ public record CreateJobRequest(
         String productType,
         String productName,
         String serial,
-<<<<<<< HEAD
         /** How many units the job covers. Null or below 1 is treated as 1. */
         Integer quantity,
         /** One entry per unit; the first becomes `serial`. */
@@ -30,9 +29,4 @@ public record CreateJobRequest(
         String priority,
         /** Emergency job logged by an IT officer. */
         Boolean emergency
-=======
-        String invoice,
-        SupportType supportType,
-        Long assignEmployeeId
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 ) {}

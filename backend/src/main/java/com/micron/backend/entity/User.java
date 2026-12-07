@@ -11,10 +11,7 @@ public class User {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-<<<<<<< HEAD
     /** The real login key. Stays unique — this is what distinguishes the accounts. */
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     @Column(nullable = false, unique = true)
     private String username;
 
@@ -27,7 +24,6 @@ public class User {
     @JoinColumn(name = "role_id")
     private Role role;
 
-<<<<<<< HEAD
     /**
      * Many accounts may point at the same employee — e.g. one person holding both a
      * SALES_OFFICER and an ACCOUNTS_OFFICER login.
@@ -39,9 +35,3 @@ public class User {
     @JoinColumn(name = "employee_id")
     private Employee employee;
 }
-=======
-    @OneToOne
-    @JoinColumn(name = "employee_id")
-    private Employee employee;
-}
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07

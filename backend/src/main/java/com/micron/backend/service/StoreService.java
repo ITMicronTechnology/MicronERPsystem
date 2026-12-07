@@ -36,11 +36,8 @@ public class StoreService {
     private final StockRequestRepository requestRepo;
     private final StockTransferRepository transferRepo;
     private final DeliveryAdviceRepository adviceRepo;
-<<<<<<< HEAD
     private final MessageService messages;
     private final UserRepository userRepo;
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
     /* ==================== BARCODE ==================== */
 
@@ -87,7 +84,6 @@ public class StoreService {
     public List<SerialNumber> generateSerials(SerialGenerateRequest r) {
         if (r.count() == null || r.count() < 1 || r.count() > 500)
             throw new IllegalArgumentException("Count must be between 1 and 500");
-<<<<<<< HEAD
         Item item = resolveItem(r);
         if (r.stickerWidthMm() != null && r.stickerHeightMm() != null
                 && r.stickerWidthMm() > 0 && r.stickerHeightMm() > 0) {
@@ -96,10 +92,6 @@ public class StoreService {
             item.setStickerHeightMm(r.stickerHeightMm());
             item = itemRepo.save(item);
         }
-=======
-        Item item = itemRepo.findById(r.itemId())
-                .orElseThrow(() -> new IllegalArgumentException("Item not found: " + r.itemId()));
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         Warehouse wh = r.warehouseId() == null ? null : warehouseRepo.findById(r.warehouseId())
                 .orElseThrow(() -> new IllegalArgumentException("Warehouse not found: " + r.warehouseId()));
 
@@ -107,7 +99,6 @@ public class StoreService {
         LocalDate wEnd = r.warrantyEndDate();
         if (wEnd == null && r.warrantyMonths() != null) wEnd = wStart.plusMonths(r.warrantyMonths());
 
-<<<<<<< HEAD
         /* Serial = barcode = 2 characters each of category, brand, model, status
            and supplier, then the unit number (01, 02 ... 100 ...). Numbers
            continue from what this prefix already has, and skip any taken. */
@@ -121,17 +112,6 @@ public class StoreService {
             SerialNumber sn = SerialNumber.builder()
                     .serialNo(code)
                     .barcode(code)
-=======
-        long existing = serialRepo.countByItemId(item.getId());
-        long globalBase = serialRepo.count();
-        List<SerialNumber> made = new ArrayList<>();
-        for (int i = 0; i < r.count(); i++) {
-            String serialNo = nextSerialNo(globalBase + i + 1);
-            String barcode = uniqueBarcode(item, existing + i);
-            SerialNumber sn = SerialNumber.builder()
-                    .serialNo(serialNo)
-                    .barcode(barcode)
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                     .item(item).warehouse(wh)
                     .status(SerialStatus.IN_STOCK)
                     .warrantyStartDate(wStart).warrantyEndDate(wEnd)
@@ -143,7 +123,6 @@ public class StoreService {
         return made;
     }
 
-<<<<<<< HEAD
     /**
      * The item to serialise: by id when one was given, otherwise a NEW catalogue
      * item made from the typed name and details - the Serials page's Generate
@@ -185,8 +164,6 @@ public class StoreService {
         return s;
     }
 
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     private String nextSerialNo(long n) {
         String no;
         do { no = String.format("MSN-%06d", n++); } while (serialRepo.existsBySerialNoIgnoreCase(no));
@@ -310,7 +287,6 @@ public class StoreService {
 
     @Transactional
     public StockRequest createRequest(StockRequestRequest r) {
-<<<<<<< HEAD
         List<StockRequest> made = createRequests(r);
         return made.get(0);
     }
@@ -338,18 +314,11 @@ public class StoreService {
             lines = List.of(new StockRequestRequest.Line(r.itemId(), r.warehouseId(), r.quantity(), r.remarks()));
         }
         return lines;
-=======
-        StockRequest sr = new StockRequest();
-        sr.setRequestNo(QuotationService.nextNo(requestRepo::existsByRequestNo, "REQ", requestRepo.count()));
-        applyRequest(sr, r);
-        return requestRepo.save(sr);
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     }
     @Transactional
     public StockRequest updateRequest(Long id, StockRequestRequest r) {
         StockRequest sr = getRequest(id);
         if (sr.getStatus() != RequestStatus.PENDING) throw new IllegalArgumentException("Only pending requests can be edited");
-<<<<<<< HEAD
         List<StockRequestRequest.Line> lines = requestLines(r);
         applyRequest(sr, r, lines.get(0));
         StockRequest saved = requestRepo.save(sr);
@@ -371,20 +340,6 @@ public class StoreService {
         sr.setQuantity(l.quantity());
         sr.setNeededDate(r.neededDate());
         sr.setRemarks(l.remarks() != null && !l.remarks().isBlank() ? l.remarks() : r.remarks());
-=======
-        applyRequest(sr, r);
-        return requestRepo.save(sr);
-    }
-    private void applyRequest(StockRequest sr, StockRequestRequest r) {
-        sr.setRequestedBy(r.requestedBy());
-        sr.setDepartment(r.department());
-        sr.setItem(itemRepo.findById(r.itemId()).orElseThrow(() -> new IllegalArgumentException("Item not found: " + r.itemId())));
-        sr.setWarehouse(r.warehouseId() == null ? null : warehouseRepo.findById(r.warehouseId()).orElseThrow(() -> new IllegalArgumentException("Warehouse not found")));
-        if (r.quantity() == null || r.quantity() < 1) throw new IllegalArgumentException("Quantity must be positive");
-        sr.setQuantity(r.quantity());
-        sr.setNeededDate(r.neededDate());
-        sr.setRemarks(r.remarks());
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     }
     @Transactional
     public StockRequest decideRequest(Long id, String action, String by) {
@@ -403,7 +358,6 @@ public class StoreService {
         }
         sr.setDecidedBy(by);
         sr.setDecidedAt(LocalDateTime.now());
-<<<<<<< HEAD
         StockRequest saved = requestRepo.save(sr);
         if (saved.getRequestedBy() != null)
             userRepo.findByUsername(saved.getRequestedBy()).map(com.micron.backend.entity.User::getEmployee).ifPresent(emp ->
@@ -417,9 +371,6 @@ public class StoreService {
                                     "By", by),
                             "portal:stock-requests"));
         return saved;
-=======
-        return requestRepo.save(sr);
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     }
     @Transactional
     public void deleteRequest(Long id) { requestRepo.delete(getRequest(id)); }
@@ -438,11 +389,7 @@ public class StoreService {
     public StockRequest createOwnRequest(StockRequestRequest r, String username) {
         StockRequest sr = new StockRequest();
         sr.setRequestNo(QuotationService.nextNo(requestRepo::existsByRequestNo, "REQ", requestRepo.count()));
-<<<<<<< HEAD
         applyRequest(sr, r, requestLines(r).get(0));
-=======
-        applyRequest(sr, r);
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         sr.setRequestedBy(username); // server-assigned — ignore whatever the client sent
         return requestRepo.save(sr);
     }
@@ -452,11 +399,7 @@ public class StoreService {
         StockRequest sr = getRequest(id);
         if (!username.equals(sr.getRequestedBy())) throw new IllegalArgumentException("Not your request");
         if (sr.getStatus() != RequestStatus.PENDING) throw new IllegalArgumentException("Only pending requests can be edited");
-<<<<<<< HEAD
         applyRequest(sr, r, requestLines(r).get(0));
-=======
-        applyRequest(sr, r);
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         sr.setRequestedBy(username);
         return requestRepo.save(sr);
     }
@@ -487,7 +430,6 @@ public class StoreService {
     }
     @Transactional
     public StockTransfer createTransfer(StockTransferRequest r) {
-<<<<<<< HEAD
         return createTransfers(r).get(0);
     }
 
@@ -565,33 +507,16 @@ public class StoreService {
                 .mapToInt(t -> t.getQuantity() == null ? 0 : t.getQuantity())
                 .sum();
         return Math.max(0, onHand - reserved);
-=======
-        if (r.quantity() == null || r.quantity() < 1) throw new IllegalArgumentException("Quantity must be positive");
-        if (r.fromWarehouseId() == null || r.fromWarehouseId().equals(r.toWarehouseId()))
-            throw new IllegalArgumentException("Source and destination must differ");
-        StockTransfer t = new StockTransfer();
-        t.setTransferNo(QuotationService.nextNo(transferRepo::existsByTransferNo, "TRF", transferRepo.count()));
-        t.setItem(itemRepo.findById(r.itemId()).orElseThrow(() -> new IllegalArgumentException("Item not found")));
-        t.setFromWarehouse(warehouseRepo.findById(r.fromWarehouseId()).orElseThrow(() -> new IllegalArgumentException("Source warehouse not found")));
-        t.setToWarehouse(warehouseRepo.findById(r.toWarehouseId()).orElseThrow(() -> new IllegalArgumentException("Destination warehouse not found")));
-        t.setQuantity(r.quantity());
-        t.setRequestedBy(r.requestedBy());
-        t.setRemarks(r.remarks());
-        return transferRepo.save(t);
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     }
     @Transactional
     public StockTransfer completeTransfer(Long id, String by) {
         StockTransfer t = getTransfer(id);
         if (t.getStatus() != TransferStatus.PENDING) throw new IllegalArgumentException("Transfer is not pending");
-<<<<<<< HEAD
         int onHand = stockRepo.findByItemIdAndWarehouseId(t.getItem().getId(), t.getFromWarehouse().getId())
                 .map(s -> s.getQuantity() == null ? 0 : s.getQuantity()).orElse(0);
         if (t.getQuantity() > onHand)
             throw new IllegalArgumentException(t.getItem().getName() + ": only " + onHand + " left in "
                     + t.getFromWarehouse().getWarehouseName() + " — the transfer asks for " + t.getQuantity());
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         inventory.transfer(new TransferRequest(t.getItem().getId(), t.getFromWarehouse().getId(),
                 t.getToWarehouse().getId(), t.getQuantity(), t.getRemarks(), null), by);
         t.setStatus(TransferStatus.COMPLETED);
@@ -609,7 +534,6 @@ public class StoreService {
     @Transactional
     public void deleteTransfer(Long id) { transferRepo.delete(getTransfer(id)); }
 
-<<<<<<< HEAD
     /* ==================== DELIVERY ADVICE ====================
        lines is a LAZY @OneToMany (JPA's default for collections). Every method
        below either JOIN FETCHes lines while the session is open, or avoids
@@ -658,28 +582,6 @@ public class StoreService {
         return DeliveryAdviceDto.of(adviceRepo.save(a));
     }
 
-=======
-    /* ==================== DELIVERY ADVICE ==================== */
-
-    public List<DeliveryAdvice> advices() { return adviceRepo.findAllByOrderByCreatedAtDesc(); }
-    public DeliveryAdvice getAdvice(Long id) {
-        return adviceRepo.findById(id).orElseThrow(() -> new IllegalArgumentException("Advice not found: " + id));
-    }
-    @Transactional
-    public DeliveryAdvice createAdvice(DeliveryAdviceRequest r, String by) {
-        DeliveryAdvice a = new DeliveryAdvice();
-        a.setAdviceNo(QuotationService.nextNo(adviceRepo::existsByAdviceNo, "DA", adviceRepo.count()));
-        applyAdvice(a, r, by);
-        return adviceRepo.save(a);
-    }
-    @Transactional
-    public DeliveryAdvice updateAdvice(Long id, DeliveryAdviceRequest r, String by) {
-        DeliveryAdvice a = getAdvice(id);
-        a.getLines().clear();
-        applyAdvice(a, r, by);
-        return adviceRepo.save(a);
-    }
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     private void applyAdvice(DeliveryAdvice a, DeliveryAdviceRequest r, String by) {
         a.setDeliveryDate(r.deliveryDate());
         a.setCustomerName(r.customerName());
@@ -694,11 +596,7 @@ public class StoreService {
         if (r.status() != null && !r.status().isBlank())
             a.setStatus(DeliveryStatus.valueOf(r.status().trim().toUpperCase()));
         if (r.lines() != null) {
-<<<<<<< HEAD
             for (DeliveryAdviceLineRequest l : r.lines()) {
-=======
-            for (DeliveryAdviceRequest.Line l : r.lines()) {
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                 if (l.description() == null || l.description().isBlank()) continue;
                 a.getLines().add(DeliveryAdviceLine.builder()
                         .itemCode(l.itemCode()).description(l.description()).serialNo(l.serialNo())
@@ -707,7 +605,6 @@ public class StoreService {
             }
         }
     }
-<<<<<<< HEAD
 
     @Transactional
     public void deleteAdvice(Long id) {
@@ -715,8 +612,4 @@ public class StoreService {
                 .orElseThrow(() -> new IllegalArgumentException("Advice not found: " + id));
         adviceRepo.delete(a);
     }
-=======
-    @Transactional
-    public void deleteAdvice(Long id) { adviceRepo.delete(getAdvice(id)); }
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 }

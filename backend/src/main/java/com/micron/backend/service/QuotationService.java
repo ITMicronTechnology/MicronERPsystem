@@ -1,12 +1,8 @@
 package com.micron.backend.service;
 
-<<<<<<< HEAD
 import com.micron.backend.dto.QuotationPrintResponse;
 import com.micron.backend.dto.QuotationRequest;
 import com.micron.backend.dto.QuoteCustomerRequest;
-=======
-import com.micron.backend.dto.QuotationRequest;
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 import com.micron.backend.entity.*;
 import com.micron.backend.repository.ClientRepository;
 import com.micron.backend.repository.QuotationRepository;
@@ -15,27 +11,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-<<<<<<< HEAD
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-=======
-import java.util.List;
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 import java.util.function.Predicate;
 
 /**
  * Shared quotation persistence for all three channels. Computes each line's
-<<<<<<< HEAD
  * total and margin, rolls them up to the header (sub total, VAT once at the
  * bottom, grand total, profit margin), issues the printed letter reference and
  * renders the print payload, so Procurement and Sales stay thin.
-=======
- * total and margin, then rolls the totals up to the header, so cost, quoted,
- * VAT, grand total and profit margin are always consistent.
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
  */
 @Service
 @RequiredArgsConstructor
@@ -44,7 +31,6 @@ public class QuotationService {
     private final QuotationRepository repo;
     private final ClientRepository clientRepo;
 
-<<<<<<< HEAD
     /** The documented quotation lifecycle. Kept as text on the column: old rows hold free text. */
     public static final List<String> STATUSES =
             List.of("DRAFT", "SENT", "PENDING", "WON", "LOST", "CANCELLED");
@@ -97,21 +83,12 @@ public class QuotationService {
 
     /* ====== WRITES ====== */
 
-=======
-    public Quotation get(Long id) {
-        return repo.findById(id).orElseThrow(() -> new IllegalArgumentException("Quotation not found: " + id));
-    }
-
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     @Transactional
     public Quotation create(QuotationRequest r, String user) {
         Quotation q = new Quotation();
         q.setQuotationNo(nextNo(repo::existsByQuotationNo, "QUO", repo.count()));
         apply(q, r, user);
-<<<<<<< HEAD
         q.setOurReference(nextOurReference(q.getEntityCode(), q.getLetterDate()));
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         return repo.save(q);
     }
 
@@ -120,20 +97,16 @@ public class QuotationService {
         Quotation q = get(id);
         q.getLines().clear();
         apply(q, r, q.getEnteredBy());
-<<<<<<< HEAD
         // A reference is issued under one entity; switching MT <-> MTH issues a fresh one.
         if (q.getOurReference() == null || q.getOurReference().isBlank()
                 || !q.getOurReference().startsWith(q.getEntityCode() + "/"))
             q.setOurReference(nextOurReference(q.getEntityCode(), q.getLetterDate()));
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         return repo.save(q);
     }
 
     @Transactional
     public void delete(Long id) { repo.delete(get(id)); }
 
-<<<<<<< HEAD
     /** Move a quotation along its lifecycle - DRAFT → SENT → PENDING → WON/LOST/CANCELLED. */
     @Transactional
     public Quotation setStatus(Long id, String status) {
@@ -165,10 +138,6 @@ public class QuotationService {
     private void apply(Quotation q, QuotationRequest r, String user) {
         q.setChannel(parseChannel(r.channel()));
         q.setEntityCode(parseEntityCode(r.entityCode(), q.getEntityCode()));
-=======
-    private void apply(Quotation q, QuotationRequest r, String user) {
-        q.setChannel(parseChannel(r.channel()));
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         q.setEnterDate(r.enterDate());
         q.setReceivedDate(r.receivedDate());
         q.setReceivedMode(r.receivedMode());
@@ -177,12 +146,8 @@ public class QuotationService {
         q.setClosingDate(r.closingDate());
         q.setClosingTime(r.closingTime());
         q.setSendingMethod(r.sendingMethod());
-<<<<<<< HEAD
         q.setQuotationStatus(r.quotationStatus() == null || r.quotationStatus().isBlank()
                 ? orDefault(q.getQuotationStatus(), "DRAFT") : parseStatus(r.quotationStatus()));
-=======
-        q.setQuotationStatus(r.quotationStatus());
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         q.setJobComplete(Boolean.TRUE.equals(r.jobComplete()));
         q.setType(r.type()); q.setAction(r.action()); q.setVersion(r.version());
         q.setEntity(r.entity()); q.setTitle(r.title()); q.setReferenceNo(r.referenceNo());
@@ -193,7 +158,6 @@ public class QuotationService {
                     .orElseThrow(() -> new IllegalArgumentException("Customer not found: " + r.customerId())));
         else q.setCustomer(null);
         q.setCustomerName(r.customerName());
-<<<<<<< HEAD
         q.setCustomerAddress(r.customerAddress());
         q.setSalesPerson(r.salesPerson());
         q.setContactPerson(r.contactPerson());
@@ -211,19 +175,12 @@ public class QuotationService {
         q.setSignatoryName(orDefault(r.signatoryName(), orDefault(q.getSignatoryName(), "Chaminda Niroshana")));
         q.setSignatoryTitle(orDefault(r.signatoryTitle(), orDefault(q.getSignatoryTitle(), "Director")));
         q.setSignatoryContact(orDefault(r.signatoryContact(), orDefault(q.getSignatoryContact(), "0777 188 378")));
-=======
-        q.setSalesPerson(r.salesPerson());
-        q.setContactPerson(r.contactPerson());
-        q.setDelivery(r.delivery()); q.setValidity(r.validity());
-        q.setWarrantyToCustomer(r.warrantyToCustomer());
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         q.setCompletedDate(r.completedDate()); q.setCompletedBy(r.completedBy());
         q.setRemark(r.remark());
         q.setOrderConfirmation(Boolean.TRUE.equals(r.orderConfirmation()));
         q.setCommission(Boolean.TRUE.equals(r.commission()));
         q.setComplementary(r.complementary());
 
-<<<<<<< HEAD
         BigDecimal headerVat = r.vatPercent() != null ? r.vatPercent()
                 : (q.getVatPercent() != null ? q.getVatPercent() : new BigDecimal("18.00"));
         q.setVatPercent(headerVat);
@@ -382,41 +339,6 @@ public class QuotationService {
         return s;
     }
 
-=======
-        BigDecimal tCost = BigDecimal.ZERO, tQuoted = BigDecimal.ZERO,
-                   tVat = BigDecimal.ZERO, tGrand = BigDecimal.ZERO, tMargin = BigDecimal.ZERO;
-
-        if (r.lines() != null) {
-            for (QuotationRequest.Line l : r.lines()) {
-                if (l.item() == null || l.item().isBlank()) continue;
-                int qty = l.qty() == null ? 1 : l.qty();
-                BigDecimal cost = nz(l.costPrice()), quoted = nz(l.quotedPrice()), vatPct = nz(l.vatPercent());
-                BigDecimal qtyBd = BigDecimal.valueOf(qty);
-                BigDecimal lineNet = quoted.multiply(qtyBd);
-                BigDecimal lineVat = lineNet.multiply(vatPct).movePointLeft(2);
-                BigDecimal lineTotal = lineNet.add(lineVat);
-                BigDecimal margin = quoted.subtract(cost).multiply(qtyBd);
-
-                QuotationLine line = QuotationLine.builder()
-                        .item(l.item()).qty(qty).vendor(l.vendor()).brand(l.brand()).model(l.model())
-                        .warranty(l.warranty()).costPrice(cost).quotedPrice(quoted).vatPercent(vatPct)
-                        .totalPrice(lineTotal).lineMargin(margin).build();
-                q.getLines().add(line);
-
-                tCost = tCost.add(cost.multiply(qtyBd));
-                tQuoted = tQuoted.add(lineNet);
-                tVat = tVat.add(lineVat);
-                tGrand = tGrand.add(lineTotal);
-                tMargin = tMargin.add(margin);
-            }
-        }
-        q.setTotalCost(tCost); q.setTotalQuoted(tQuoted); q.setTotalVat(tVat);
-        q.setGrandTotal(tGrand); q.setProfitMargin(tMargin);
-    }
-
-    private static BigDecimal nz(BigDecimal v) { return v == null ? BigDecimal.ZERO : v; }
-
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
     private QuoteChannel parseChannel(String v) {
         try { return QuoteChannel.valueOf(v == null ? "" : v.trim().toUpperCase()); }
         catch (IllegalArgumentException e) { throw new IllegalArgumentException("Invalid channel: " + v); }

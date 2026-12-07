@@ -34,17 +34,12 @@ public class JwtFilter extends OncePerRequestFilter {
                 String role = claims.get("role", String.class);
                 var auth = new UsernamePasswordAuthenticationToken(
                         username, null,
-<<<<<<< HEAD
                         List.of(new SimpleGrantedAuthority("ROLE_" + normaliseRole(role))));
-=======
-                        List.of(new SimpleGrantedAuthority("ROLE_" + role)));
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                 SecurityContextHolder.getContext().setAuthentication(auth);
             }
         }
         chain.doFilter(request, response);
     }
-<<<<<<< HEAD
 
     /**
      * Role names are typed by hand in the System Admin console, so the same
@@ -61,6 +56,4 @@ public class JwtFilter extends OncePerRequestFilter {
         if (role == null) return "";
         return role.trim().toUpperCase(java.util.Locale.ROOT).replaceAll("[\s-]+", "_");
     }
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 }

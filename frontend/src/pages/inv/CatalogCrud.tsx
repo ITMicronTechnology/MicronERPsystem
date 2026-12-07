@@ -42,10 +42,6 @@ export default function CatalogCrud({ endpoint, nameField, title, itemNoun }:
   return (
     <>
       <div className="toolbar">
-<<<<<<< HEAD
-=======
-        <span className="chip">{rows.length} {title.toLowerCase()}</span>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         <button className="btn btn-primary" onClick={startCreate}>＋ Add {itemNoun.toLowerCase()}</button>
       </div>
       {error && <div className="error">{error}</div>}

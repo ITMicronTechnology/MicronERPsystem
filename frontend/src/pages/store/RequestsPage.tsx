@@ -2,12 +2,8 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { get, post, put } from '../../api/client';
 import { Item, Warehouse } from '../../api/invTypes';
 import { StockRequest, day, today } from '../../api/storeTypes';
-<<<<<<< HEAD
 import { SecHead, SubCard, Field, AddButton, Pill } from '../procrument/ui';
 import { exportCsv, csvDate, csvDateTime } from '../../lib/csv';
-=======
-import { SecHead, SubCard, Field, SearchBox, AddButton, Pill } from '../procrument/ui';
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 import { IcClose } from '../../components/icons';
 
 const PILL: Record<string, string> = { PENDING: 'pill-amber', APPROVED: 'pill-blue', ISSUED: 'pill-green', REJECTED: 'pill-red', CANCELLED: 'pill-blue' };
@@ -288,15 +284,12 @@ export default function RequestsPage() {
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<'ALL' | 'PENDING'>('ALL');
-<<<<<<< HEAD
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [statusF, setStatusF] = useState('');
   const [deptF, setDeptF] = useState('');
   const [whF, setWhF] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [f, setF] = useState<Record<string, any>>({});
@@ -361,14 +354,10 @@ export default function RequestsPage() {
 
     try {
       if (editingId) { await put(`/api/store/requests/${editingId}`, payload); setNotice('Saved.'); }
-<<<<<<< HEAD
       else {
         const made = await post<StockRequest[]>('/api/store/requests', payload);
         setNotice(`Created ${(Array.isArray(made) ? made : [made]).map(r => (r as any).requestNo).join(', ')}.`);
       }
-=======
-      else { const r = await post<StockRequest>('/api/store/requests', payload); setNotice(`Created ${(r as any).requestNo}.`); }
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
       setFormOpen(false); load();
     } catch (err) { setError(err instanceof Error ? err.message : 'Save failed'); }
   };
@@ -382,7 +371,6 @@ export default function RequestsPage() {
     const n = q.trim().toLowerCase();
     return rows.filter(r => {
       if (filter === 'PENDING' && r.status !== 'PENDING') return false;
-<<<<<<< HEAD
       if (statusF && r.status !== statusF) return false;
       if (deptF && ((r as any).department ?? '').trim() !== deptF) return false;
       if (whF && !linesOf(r).some(l => String(l.warehouse?.id ?? '') === whF)) return false;
@@ -424,13 +412,6 @@ export default function RequestsPage() {
       { header: 'Decided At', value: x => csvDateTime(a(x).decidedAt) },
     ], flat);
   };
-=======
-      if (!n) return true;
-      const itemNames = linesOf(r).map(l => l.item?.name ?? '');
-      return [(r as any).requestNo, (r as any).requestedBy, (r as any).department, ...itemNames].some(v => (v ?? '').toLowerCase().includes(n));
-    });
-  }, [rows, q, filter]);
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
   return (
     <>
@@ -523,7 +504,6 @@ export default function RequestsPage() {
             <button type="button" className={filter === 'ALL' ? 'on' : ''} onClick={() => setFilter('ALL')}>All</button>
             <button type="button" className={filter === 'PENDING' ? 'on' : ''} onClick={() => setFilter('PENDING')}>Pending</button>
           </div>
-<<<<<<< HEAD
           <div className="head-tools">
             <input type="search" className="q-search" value={q} onChange={e => setQ(e.target.value)}
               placeholder="Search request, person, department or item" aria-label="Search requests" />
@@ -571,10 +551,6 @@ export default function RequestsPage() {
             </div>
           </div>
         )}
-=======
-          <SearchBox value={q} onChange={setQ} placeholder="Search request..." />
-        </div>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         <div className="panel-body" style={{ overflowX: 'auto' }}>
           <table className="dtable">
             <thead><tr><th>Request No</th><th>Items</th><th>By / Dept</th><th style={{ textAlign: 'right' }}>Total Qty</th><th>Needed</th><th>Status</th><th>Action</th></tr></thead>
@@ -607,11 +583,7 @@ export default function RequestsPage() {
                   </tr>
                 );
               })}
-<<<<<<< HEAD
               {shown.length === 0 && <tr><td colSpan={7} className="empty">{rows.length ? 'No requests match the search or filters.' : 'No requests.'}</td></tr>}
-=======
-              {shown.length === 0 && <tr><td colSpan={7} className="empty">No requests.</td></tr>}
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
             </tbody>
           </table>
         </div>

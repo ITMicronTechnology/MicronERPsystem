@@ -2,10 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { get } from '../../api/client';
 import { WarehouseOption, formatOfficeSerial } from './StockPage';
 import { SecHead, SearchBox, Pill } from '../procrument/ui';
-<<<<<<< HEAD
 import { IcDownload } from '../../components/icons';
-=======
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
 // ===========================================================================
 // TYPES
@@ -264,13 +261,8 @@ export default function StockHistoryPage() {
           </div>
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'flex-end' }}>
             <button type="button" className="btn-secondary" onClick={clearFilters}>Clear Filters</button>
-<<<<<<< HEAD
             <button type="button" className="btn btn-export" onClick={() => downloadCsv(visibleRows)} disabled={!visibleRows.length}>
               <IcDownload width={16} height={16} /> Download Excel
-=======
-            <button type="button" className="btn-secondary" onClick={() => downloadCsv(visibleRows)} disabled={!visibleRows.length}>
-              Export CSV
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
             </button>
           </div>
         </div>

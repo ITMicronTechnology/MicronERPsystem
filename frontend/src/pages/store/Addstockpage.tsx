@@ -14,10 +14,6 @@ import {
   printStickers,
   WarehouseOption,
 } from './StockPage';
-<<<<<<< HEAD
-=======
-import './AddStockPage.css';
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
 
 
 
@@ -438,11 +434,7 @@ export default function AddStockPage({ onBack }: { onBack?: () => void }) {
 
       <div className="as-top-grid">
         <section className="as-card">
-<<<<<<< HEAD
           <h3 className="as-card-title">Item information</h3>
-=======
-          <h3 className="as-card-title"><span className="as-icon as-icon-red">▤</span> ITEM INFORMATION</h3>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
           <div className="as-kv">
             <label>Item Name</label>
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Dell Latitude 5450" />
@@ -481,11 +473,7 @@ export default function AddStockPage({ onBack }: { onBack?: () => void }) {
         </section>
 
         <section className="as-card">
-<<<<<<< HEAD
           <h3 className="as-card-title">Purchase information</h3>
-=======
-          <h3 className="as-card-title"><span className="as-icon as-icon-red">◫</span> PURCHASE INFORMATION</h3>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
           <div className="as-kv">
             <label>Supplier</label>
             <input value={supplier} onChange={(e) => setSupplier(e.target.value)} placeholder="e.g. ABC Computers (Pvt) Ltd" list="as-supplier-list" />
@@ -499,14 +487,8 @@ export default function AddStockPage({ onBack }: { onBack?: () => void }) {
             <label>Purchase Date</label>
             <input type="date" value={purchaseDate} onChange={(e) => setPurchaseDate(e.target.value)} />
           </div>
-<<<<<<< HEAD
 
           <h3 className="as-card-title">Warehouse information</h3>
-=======
-         <br></br>
-
-          <h3 className="as-card-title"><span className="as-icon as-icon-red">⚲</span> WAREHOUSE INFORMATION</h3>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
           <div className="as-kv">
             <label>Warehouse</label>
             <select value={warehouseId} onChange={(e) => setWarehouseId(Number(e.target.value))}>
@@ -525,11 +507,7 @@ export default function AddStockPage({ onBack }: { onBack?: () => void }) {
 
       <div className="as-main-grid">
         <section className="as-card as-stock-card">
-<<<<<<< HEAD
           <h3 className="as-card-title as-card-title-plain">Stock information</h3>
-=======
-          <h3 className="as-card-title as-card-title-plain">STOCK INFORMATION</h3>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
           <div className="as-stock-row">
             <div className="as-field">
               <label>Quantity (Units) <span className="as-req">*</span></label>
@@ -549,11 +527,7 @@ export default function AddStockPage({ onBack }: { onBack?: () => void }) {
             <>
               <div className="as-serial-head">
                 <div>
-<<<<<<< HEAD
                   <h4>Serial numbers</h4>
-=======
-                  <h4>SERIAL NUMBERS</h4>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                   <p className="as-muted">Scan barcode or type each serial number. Rows track quantity automatically.</p>
                 </div>
                 <div className="as-serial-head-actions">
@@ -562,11 +536,7 @@ export default function AddStockPage({ onBack }: { onBack?: () => void }) {
                     <span className="as-toggle-track"><span className="as-toggle-thumb" /></span>
                     Bulk Scan Mode
                   </label>
-<<<<<<< HEAD
                   <button type="button" className="as-btn as-btn-ghost" onClick={clearAll}>Clear all</button>
-=======
-                  <button type="button" className="as-btn as-btn-ghost" onClick={clearAll}>🗑 Clear All</button>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                 </div>
               </div>
 
@@ -595,13 +565,8 @@ export default function AddStockPage({ onBack }: { onBack?: () => void }) {
                         />
                         <span className="as-mono as-muted">{row.officeSerialNo ? formatOfficeSerial(row.officeSerialNo) : '—'}</span>
                         {row.scanned
-<<<<<<< HEAD
                           ? <span className={`as-status${isDup ? ' as-status-error' : ' as-status-ok'}`}>{isDup ? 'Duplicate' : 'Scanned'}</span>
                           : <span className="as-status as-status-pending">Pending</span>}
-=======
-                          ? <span className={`as-status${isDup ? ' as-status-error' : ' as-status-ok'}`}>{isDup ? '⚠ Duplicate' : '✓ Scanned'}</span>
-                          : <span className="as-status as-status-pending">⏱ Pending</span>}
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
                       </div>
                     );
                   })}
@@ -629,11 +594,7 @@ export default function AddStockPage({ onBack }: { onBack?: () => void }) {
 
         <aside className="as-side">
           <section className="as-card">
-<<<<<<< HEAD
             <h3 className="as-card-title">Barcode preview</h3>
-=======
-            <h3 className="as-card-title"><span className="as-icon as-icon-red">▥</span> BARCODE PREVIEW</h3>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
             <div className="as-barcode-block">
               <div className="as-barcode-label">{previewLabel}</div>
               <div className="as-barcode-value">{previewCode ? formatOfficeSerial(previewCode) : '—'}</div>
@@ -660,7 +621,6 @@ export default function AddStockPage({ onBack }: { onBack?: () => void }) {
             </div>
 
             <button type="button" className="as-btn as-btn-outline as-btn-block" disabled={!canPrintActive} onClick={() => setPreviewOpen(true)}>
-<<<<<<< HEAD
               Preview label
             </button>
             <button type="button" className="as-btn as-btn-primary as-btn-block" disabled={!canPrintActive} onClick={printActive}>
@@ -669,25 +629,11 @@ export default function AddStockPage({ onBack }: { onBack?: () => void }) {
             {tracked && scannedCount > 0 && (
               <button type="button" className="as-btn as-btn-outline as-btn-block" onClick={printAllScanned}>
                 Print all scanned ({scannedCount})
-=======
-              👁 Preview Label
-            </button>
-            <button type="button" className="as-btn as-btn-primary as-btn-block" disabled={!canPrintActive} onClick={printActive}>
-              🖶 Print Barcode
-            </button>
-            {tracked && scannedCount > 0 && (
-              <button type="button" className="as-btn as-btn-outline as-btn-block" onClick={printAllScanned}>
-                Print All Scanned ({scannedCount})
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
               </button>
             )}
             {!tracked && (
               <button type="button" className="as-btn as-btn-outline as-btn-block" onClick={printBatch}>
-<<<<<<< HEAD
                 Print all ({Math.max(1, Math.min(MAX_UNITS, quantity || 1))})
-=======
-                Print All ({Math.max(1, Math.min(MAX_UNITS, quantity || 1))})
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
               </button>
             )}
           </section>
@@ -698,19 +644,11 @@ export default function AddStockPage({ onBack }: { onBack?: () => void }) {
 
       <div className="as-actions">
         <span className="as-footer-draft">
-<<<<<<< HEAD
           <button type="button" className="as-btn as-btn-outline" onClick={saveDraft} disabled={saving}>Save as draft</button>
           {draftSavedAt && <span className="as-draft-saved">Draft saved</span>}
         </span>
         <button type="button" className="as-btn as-btn-primary" onClick={submit} disabled={saving}>
           {saving ? (saveProgress ? `Saving ${saveProgress.done}/${saveProgress.total}…` : 'Saving…') : 'Add stock'}
-=======
-          <button type="button" className="as-btn as-btn-outline" onClick={saveDraft} disabled={saving}>Save as Draft</button>
-          {draftSavedAt && <span className="as-draft-saved">✓ Draft saved</span>}
-        </span>
-        <button type="button" className="as-btn as-btn-primary" onClick={submit} disabled={saving}>
-          {saving ? (saveProgress ? `Saving ${saveProgress.done}/${saveProgress.total}…` : 'Saving…') : 'Add Stock'}
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
         </button>
       </div>
 
@@ -719,11 +657,7 @@ export default function AddStockPage({ onBack }: { onBack?: () => void }) {
           <div className="as-modal" onClick={(e) => e.stopPropagation()}>
             <div className="as-modal-head">
               <h3>Label Preview</h3>
-<<<<<<< HEAD
               <button type="button" className="as-btn as-btn-outline" onClick={() => setPreviewOpen(false)}>Close</button>
-=======
-              <button type="button" className="as-modal-close" onClick={() => setPreviewOpen(false)}>✕</button>
->>>>>>> 7f7ab8fffa2c85100b43cf5439f0ba6b3665ca07
             </div>
             <div className="as-modal-body">
               <div className="as-preview-card" style={{ width: resolvedSize.w * 6, height: resolvedSize.h * 6 }}>
