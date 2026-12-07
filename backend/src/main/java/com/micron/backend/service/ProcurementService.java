@@ -53,6 +53,10 @@ public class ProcurementService {
 
     public QuotationPrintResponse print(Long id) { return quotationService.print(id); }
 
+    public String nextOurReference(String entityCode, java.time.LocalDate date) {
+        return quotationService.previewOurReference(entityCode, date);
+    }
+
     @Transactional
     public Quotation create(QuotationRequest r, String user) {
         return quotationService.create(force(r, "PROMISE"), user);

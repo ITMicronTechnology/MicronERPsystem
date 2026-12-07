@@ -175,6 +175,9 @@ public class AuditService {
         if (p.startsWith("/api/admin/customers")) return "Customer Management";
         if (p.startsWith("/api/admin/employees")) return "Employees";
         if (p.startsWith("/api/admin/jobs") || p.startsWith("/api/jobs")) return "Jobs";
+        if (p.startsWith("/api/admin/procurement-jobs")) return "Procurement";
+        if (p.startsWith("/api/admin/accounts-jobs") || p.startsWith("/api/accounts")) return "Accounts";
+        if (p.startsWith("/api/messages")) return "Messages";
         if (p.startsWith("/api/admin/suppliers")) return "Suppliers";
         if (p.startsWith("/api/admin")) return "Administration";
         if (p.startsWith("/api/sysadmin")) return "System Admin";

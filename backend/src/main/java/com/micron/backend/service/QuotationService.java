@@ -97,7 +97,9 @@ public class QuotationService {
         Quotation q = get(id);
         q.getLines().clear();
         apply(q, r, q.getEnteredBy());
-        if (q.getOurReference() == null || q.getOurReference().isBlank())
+        // A reference is issued under one entity; switching MT <-> MTH issues a fresh one.
+        if (q.getOurReference() == null || q.getOurReference().isBlank()
+                || !q.getOurReference().startsWith(q.getEntityCode() + "/"))
             q.setOurReference(nextOurReference(q.getEntityCode(), q.getLetterDate()));
         return repo.save(q);
     }
@@ -129,6 +131,7 @@ public class QuotationService {
         c.setEmail(r.email());
         c.setAddress(r.address());
         c.setCity(r.city());
+        if ("KEY".equalsIgnoreCase(r.customerType())) c.setCustomerType(CustomerType.KEY);
         return clientRepo.save(c);
     }
 
@@ -225,6 +228,11 @@ public class QuotationService {
      * quotation is raised under the MT entity). NN restarts at 01 each day; the
      * loop steps past any number already taken so the column stays unique.
      */
+    /** The reference the next save would issue — shown on the form before saving, nothing is reserved. */
+    public String previewOurReference(String entityCode, LocalDate date) {
+        return nextOurReference(parseEntityCode(entityCode, null), date);
+    }
+
     private String nextOurReference(String entityCode, LocalDate date) {
         LocalDate on = date != null ? date : LocalDate.now();
         String prefix = (entityCode == null ? "MTH" : entityCode) + "/" + on.format(REF_DATE) + "-";

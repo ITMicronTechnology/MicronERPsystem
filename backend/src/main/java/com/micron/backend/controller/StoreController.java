@@ -37,7 +37,7 @@ public class StoreController {
     @GetMapping("/requests")
     public List<StockRequest> requests() { return service.requests(); }
     @PostMapping("/requests")
-    public StockRequest createRequest(@RequestBody StockRequestRequest r) { return service.createRequest(r); }
+    public List<StockRequest> createRequest(@RequestBody StockRequestRequest r) { return service.createRequests(r); }
     @PutMapping("/requests/{id}")
     public StockRequest updateRequest(@PathVariable Long id, @RequestBody StockRequestRequest r) { return service.updateRequest(id, r); }
     @PutMapping("/requests/{id}/decide")
@@ -51,7 +51,11 @@ public class StoreController {
     @GetMapping("/transfers")
     public List<StockTransfer> transfers() { return service.transfers(); }
     @PostMapping("/transfers")
-    public StockTransfer createTransfer(@RequestBody StockTransferRequest r) { return service.createTransfer(r); }
+    public List<StockTransfer> createTransfer(@RequestBody StockTransferRequest r) { return service.createTransfers(r); }
+
+    /** What a warehouse can still give for each item: on hand minus pending transfers out. */
+    @GetMapping("/transfers/available")
+    public java.util.Map<Long, Integer> transferAvailable(@RequestParam Long warehouseId) { return service.transferAvailable(warehouseId); }
     @PutMapping("/transfers/{id}/complete")
     public StockTransfer complete(@PathVariable Long id, Authentication a) { return service.completeTransfer(id, user(a)); }
     @PutMapping("/transfers/{id}/cancel")

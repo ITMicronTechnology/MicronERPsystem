@@ -9,4 +9,6 @@ public interface StockTransferRepository extends JpaRepository<StockTransfer, Lo
     boolean existsByTransferNo(String transferNo);
     List<StockTransfer> findAllByOrderByCreatedAtDesc();
     long countByStatus(TransferStatus status);
+
+    java.util.List<com.micron.backend.entity.StockTransfer> findByItemId(Long itemId);
 }

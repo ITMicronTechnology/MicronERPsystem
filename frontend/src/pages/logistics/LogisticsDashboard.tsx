@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { del, get, patch, post } from '../../api/client';
 import { DashboardPeriod, TodoItem } from '../../api/types';
 import { DeliveryJobRec, LogisticsDashboard as Dash } from '../../api/logisticsTypes';
-import { IcTruck, IcPromise, IcWarning, IcTrendUp, IcPlus, IcClose } from '../../components/icons';
+import { IcPlus, IcClose } from '../../components/icons';
 
 /**
  * Logistics dashboard.
@@ -91,54 +91,43 @@ export default function LogisticsDashboard() {
           <h2>Delivery overview</h2>
           <p>{shownPeriod}</p>
         </div>
-        <div className="seg-filter">
-          {PERIODS.map(p => (
-            <button key={p.key} type="button" className={period === p.key ? 'on' : ''}
-              onClick={() => setPeriod(p.key)}>
-              {p.label}
-            </button>
-          ))}
-        </div>
+        <select
+          className="tbar-select"
+          aria-label="Period"
+          value={period}
+          onChange={e => setPeriod(e.target.value as DashboardPeriod)}
+        >
+          {PERIODS.map(p => <option key={p.key} value={p.key}>{p.label}</option>)}
+        </select>
       </div>
 
-      {/* ---- KPI tiles ---- */}
-      <div className="kpis stat-row">
-        <div className={`stat${data.latePendingDeliveries > 0 ? ' warn' : ''}`}>
-          <div className="ico"><IcTruck /></div>
-          <div className="body">
-            <div className="lbl">Pending deliveries</div>
-            <div className="val">{data.pendingDeliveries}</div>
-            <div className="sub" style={{ color: data.latePendingDeliveries ? 'var(--red)' : 'var(--muted)' }}>
-              {data.latePendingDeliveries ? `${data.latePendingDeliveries} running late` : 'All on time'}
-            </div>
+      {/* ---- headline figures ---- */}
+      <div className="figs figs-4">
+        <div className={`fig${data.latePendingDeliveries > 0 ? ' red' : ''}`}>
+          <div className="k">Pending deliveries</div>
+          <div className="v">{data.pendingDeliveries}</div>
+          <div className="s" style={{ color: data.latePendingDeliveries ? 'var(--red)' : undefined }}>
+            {data.latePendingDeliveries ? `${data.latePendingDeliveries} running late` : 'all on time'}
           </div>
         </div>
 
-        <div className="stat good">
-          <div className="ico"><IcPromise /></div>
-          <div className="body">
-            <div className="lbl">Completed</div>
-            <div className="val">{data.completedDeliveries}</div>
-            <div className="sub">{shownPeriod}</div>
-          </div>
+        <div className="fig green">
+          <div className="k">Completed</div>
+          <div className="v">{data.completedDeliveries}</div>
+          <div className="s">{shownPeriod.toLowerCase()}</div>
         </div>
 
-        <div className="stat">
-          <div className="ico"><IcTrendUp /></div>
-          <div className="body">
-            <div className="lbl">Completion rate</div>
-            <div className="val">{rate}%</div>
-            <div className="meter"><span style={{ width: `${rate}%` }} /></div>
-          </div>
+        <div className="fig">
+          <div className="k">Completion rate</div>
+          <div className="v">{rate}%</div>
+          <div className="s">{data.completedDeliveries} of {handled} handled</div>
+          <div className="meter"><span style={{ width: `${rate}%` }} /></div>
         </div>
 
-        <div className="stat">
-          <div className="ico"><IcWarning /></div>
-          <div className="body">
-            <div className="lbl">Today</div>
-            <div className="val">{data.todayCompleted} / {data.todayPending}</div>
-            <div className="sub">Completed / raised today</div>
-          </div>
+        <div className="fig">
+          <div className="k">Today</div>
+          <div className="v">{data.todayCompleted} / {data.todayPending}</div>
+          <div className="s">completed / raised today</div>
         </div>
       </div>
 
@@ -147,7 +136,6 @@ export default function LogisticsDashboard() {
         <div className="card">
           <div className="card-head">
             <h2>Pending deliveries</h2>
-            <span className="chip">{data.pendingList.length}</span>
           </div>
           <div className="pad" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {data.pendingList.length === 0 && (
@@ -178,7 +166,7 @@ export default function LogisticsDashboard() {
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                   <span className="chip">{j.source === 'IT_DEPARTMENT' ? 'IT DEPARTMENT' : j.source}</span>
                   <span className="chip">{j.deliveryMode === 'PICK_ME' ? 'Pick me' : 'Vehicle'}</span>
-                  {j.latePercent > 0 && <span className="badge b-red">Running late</span>}
+                  {j.latePercent > 0 && <span className="state bad">running late</span>}
                 </div>
               </div>
             ))}
@@ -189,7 +177,9 @@ export default function LogisticsDashboard() {
         <div className="card">
           <div className="card-head">
             <h2>To-do list</h2>
-            <span className="chip">{openTodos} open</span>
+            <span className="muted" style={{ fontSize: 11.5, fontWeight: 600 }}>
+              {openTodos} open
+            </span>
           </div>
           <div className="pad">
             <div className="todo-add">
@@ -233,9 +223,9 @@ export default function LogisticsDashboard() {
       <div className="card">
         <div className="card-head">
           <h2>Completed vs pending — last 6 months</h2>
-          <div className="legend" style={{ flexDirection: 'row', gap: 16 }}>
-            <span><i className="sw" style={{ background: 'var(--green)' }} />Completed</span>
-            <span><i className="sw" style={{ background: 'var(--accent)' }} />Pending</span>
+          <div className="chart-key">
+            <span><i style={{ background: 'var(--green)' }} />Completed</span>
+            <span><i style={{ background: 'var(--accent)' }} />Pending</span>
           </div>
         </div>
         <div className="pad">

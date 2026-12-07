@@ -1,7 +1,27 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { get, post, put, del } from '../../api/client';
-import { IcClose, IcSearch } from '../../components/icons';
+import { IcClose, IcDownload, IcSearch } from '../../components/icons';
+import { exportCsv } from '../../lib/csv';
+import type { CsvColumn } from '../../lib/csv';
 import { Item, ItemReq, Category, Brand, PType, nn } from '../../api/invTypes';
+
+/** The catalogue as a spreadsheet — pricing and reorder levels included. */
+const ITEM_CSV: CsvColumn<Item>[] = [
+  { header: 'Item Code', value: i => i.itemCode },
+  { header: 'Item', value: i => i.name },
+  { header: 'Category', value: i => i.categoryRef?.categoryName ?? i.category },
+  { header: 'Brand', value: i => i.brandRef?.brandName ?? i.brand },
+  { header: 'Product Type', value: i => i.typeRef?.typeName },
+  { header: 'Model No', value: i => i.modelNo },
+  { header: 'Cost Price', value: i => i.costPrice },
+  { header: 'Selling Price', value: i => i.sellingPrice },
+  { header: 'In Stock', value: i => i.quantity },
+  { header: 'Reorder Level', value: i => i.reorderLevel },
+  { header: 'Warranty (years)', value: i => i.warrantyYears },
+  { header: 'Warranty (months)', value: i => i.warrantyMonths },
+  { header: 'Status', value: i => i.status },
+  { header: 'Description', value: i => i.description },
+];
 
 const EMPTY: ItemReq = {
   name: '', categoryId: null, brandId: null, typeId: null,
@@ -18,6 +38,9 @@ export default function InvItemsPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [q, setQ] = useState('');
+  const [catFilter, setCatFilter] = useState('');
+  const [brandFilter, setBrandFilter] = useState('');
+  const [stockFilter, setStockFilter] = useState<'ALL' | 'LOW' | 'OUT'>('ALL');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -65,11 +88,31 @@ export default function InvItemsPage() {
   };
 
   const term = q.trim().toLowerCase();
-  const visible = term
-    ? items.filter(i => [i.name, i.itemCode, i.modelNo, i.category, i.brand,
-        i.typeRef?.typeName, i.categoryRef?.categoryName, i.brandRef?.brandName]
-        .some(v => (v ?? '').toString().toLowerCase().includes(term)))
-    : items;
+
+  /** An item is low when it has a reorder level and has fallen to it. */
+  const isLow = (i: Item) =>
+    i.reorderLevel != null && (i.quantity ?? 0) <= i.reorderLevel;
+
+  const visible = items.filter(i => {
+    const cat = i.categoryRef?.categoryName ?? i.category ?? '';
+    const brand = i.brandRef?.brandName ?? i.brand ?? '';
+    if (catFilter && cat !== catFilter) return false;
+    if (brandFilter && brand !== brandFilter) return false;
+    if (stockFilter === 'OUT' && (i.quantity ?? 0) !== 0) return false;
+    if (stockFilter === 'LOW' && !isLow(i)) return false;
+    if (!term) return true;
+    return [i.name, i.itemCode, i.modelNo, i.category, i.brand,
+      i.typeRef?.typeName, i.categoryRef?.categoryName, i.brandRef?.brandName]
+      .some(v => (v ?? '').toString().toLowerCase().includes(term));
+  });
+
+  const lowCount = items.filter(isLow).length;
+  const outCount = items.filter(i => (i.quantity ?? 0) === 0).length;
+
+  const filtersOn = !!q || !!catFilter || !!brandFilter || stockFilter !== 'ALL';
+  const clearFilters = () => {
+    setQ(''); setCatFilter(''); setBrandFilter(''); setStockFilter('ALL');
+  };
 
   return (
     <>
@@ -134,9 +177,19 @@ export default function InvItemsPage() {
       <div className="card">
         <div className="card-head">
           <h2>Item catalog</h2>
-          <button type="button" className="btn btn-ghost" onClick={() => setQ('')} disabled={!q}>
-            Clear filters
-          </button>
+          <div className="head-tools">
+            <button type="button" className="btn btn-ghost" onClick={clearFilters} disabled={!filtersOn}>
+              Clear filters
+            </button>
+            <button
+              type="button"
+              className="btn btn-export"
+              onClick={() => exportCsv('inventory-items', ITEM_CSV, visible)}
+              disabled={!visible.length}
+            >
+              <IcDownload width={16} height={16} /> Download Excel
+            </button>
+          </div>
         </div>
 
         <div className="filter-bar">
@@ -148,7 +201,7 @@ export default function InvItemsPage() {
                 id="inv-item-q"
                 value={q}
                 onChange={e => setQ(e.target.value)}
-                placeholder="Item, code, model, category or brand…"
+                placeholder="Search..."
               />
               {q && (
                 <button type="button" className="clear-search" onClick={() => setQ('')} aria-label="Clear search">
@@ -156,6 +209,35 @@ export default function InvItemsPage() {
                 </button>
               )}
             </div>
+          </div>
+
+          <div className="fb-field">
+            <label htmlFor="inv-item-cat">Category</label>
+            <select id="inv-item-cat" className="tbar-select"
+                    value={catFilter} onChange={e => setCatFilter(e.target.value)}>
+              <option value="">All categories</option>
+              {cats.map(c => <option key={c.id} value={c.categoryName}>{c.categoryName}</option>)}
+            </select>
+          </div>
+
+          <div className="fb-field">
+            <label htmlFor="inv-item-brand">Brand</label>
+            <select id="inv-item-brand" className="tbar-select"
+                    value={brandFilter} onChange={e => setBrandFilter(e.target.value)}>
+              <option value="">All brands</option>
+              {brands.map(b => <option key={b.id} value={b.brandName}>{b.brandName}</option>)}
+            </select>
+          </div>
+
+          <div className="fb-field">
+            <label htmlFor="inv-item-stock">Stock level</label>
+            <select id="inv-item-stock" className="tbar-select"
+                    value={stockFilter}
+                    onChange={e => setStockFilter(e.target.value as 'ALL' | 'LOW' | 'OUT')}>
+              <option value="ALL">All items ({items.length})</option>
+              <option value="LOW">Low stock ({lowCount})</option>
+              <option value="OUT">Out of stock ({outCount})</option>
+            </select>
           </div>
         </div>
 

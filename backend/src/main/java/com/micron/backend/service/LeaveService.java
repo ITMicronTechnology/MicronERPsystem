@@ -25,6 +25,7 @@ public class LeaveService {
 
     private final LeaveRequestRepository leaveRepo;
     private final AuthService authService;
+    private final MessageService messages;
 
     @Value("${app.leave.monthly-entitlement:2}")
     private int monthlyEntitlement;
@@ -91,7 +92,18 @@ public class LeaveService {
                 .status(LeaveStatus.PENDING)
                 .build();
 
-        return LeaveDto.of(leaveRepo.save(l));
+        LeaveRequest saved = leaveRepo.save(l);
+        if (saved.getEmployee() != null)
+            messages.notifyAdmins("LEAVE", null,
+                    "Leave request — " + saved.getEmployee().getFullName(),
+                    MessageService.lines(
+                            "Employee", saved.getEmployee().getFullName(),
+                            "Type", saved.getLeaveType(),
+                            "From", saved.getFromDate(),
+                            "To", saved.getToDate(),
+                            "Reason", saved.getReason()),
+                    "/admin/leaves");
+        return LeaveDto.of(saved);
     }
 
     /** Withdraw one of my own requests while it is still pending. */
@@ -272,7 +284,20 @@ public class LeaveService {
         l.setDecidedByName(approver.getFullName());
         l.setDecidedAt(LocalDateTime.now());
         l.setDecisionRemarks(r.remarks());
-        return LeaveDto.of(leaveRepo.save(l));
+        LeaveRequest saved = leaveRepo.save(l);
+        if (saved.getEmployee() != null)
+            messages.notifyEmployee(saved.getEmployee(), "LEAVE", null,
+                    "Leave " + (decision == LeaveStatus.APPROVED ? "approved" : "rejected")
+                            + " — " + saved.getFromDate() + (saved.getToDate() != null && !saved.getToDate().equals(saved.getFromDate()) ? " to " + saved.getToDate() : ""),
+                    MessageService.lines(
+                            "Decision", decision == LeaveStatus.APPROVED ? "Approved" : "Rejected",
+                            "Decided by", approver.getFullName(),
+                            "Type", saved.getLeaveType(),
+                            "From", saved.getFromDate(),
+                            "To", saved.getToDate(),
+                            "Remarks", saved.getDecisionRemarks()),
+                    "portal:leaves");
+        return LeaveDto.of(saved);
     }
 
     /* ==================== HELPERS ==================== */

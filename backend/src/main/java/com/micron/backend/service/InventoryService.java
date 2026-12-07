@@ -32,6 +32,8 @@ public class InventoryService {
     private final StockRepository stockRepo;
     private final SerialNumberRepository serialRepo;
     private final StockTransactionRepository txnRepo;
+    private final StockRequestRepository requestRepo;
+    private final StockTransferRepository transferRepo;
 
     /* ==================== Overview ==================== */
 
@@ -211,11 +213,45 @@ public class InventoryService {
         return itemRepo.save(item);
     }
 
+    /**
+     * Delete an item. An item still in use (stock, serials, movements, requests
+     * or transfers) must be set Inactive first; deleting an Inactive item then
+     * removes those records with it, so the delete always goes through.
+     */
+    @org.springframework.transaction.annotation.Transactional
     public void deleteItem(Long id) {
-        try { itemRepo.deleteById(id); itemRepo.flush(); }
-        catch (DataIntegrityViolationException ex) {
+        Item item = itemRepo.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Item not found: " + id));
+
+        List<Stock> stock = stockRepo.findByItemId(id);
+        List<SerialNumber> serials = serialRepo.findByItemId(id);
+        List<StockTransaction> txns = txnRepo.findByItemIdOrderByCreatedAtDesc(id);
+        List<StockRequest> requests = requestRepo.findByItemId(id);
+        List<StockTransfer> transfers = transferRepo.findByItemId(id);
+        boolean inUse = !stock.isEmpty() || !serials.isEmpty() || !txns.isEmpty()
+                || !requests.isEmpty() || !transfers.isEmpty();
+
+        if (inUse && !"Inactive".equalsIgnoreCase(item.getStatus())) {
             throw new IllegalArgumentException(
-                    "Item has stock, serials or transactions - set status Inactive instead.");
+                    "This item has stock, serials or stock movements. Set its status to Inactive and save, "
+                            + "then delete it - its stock records are removed with it.");
+        }
+
+        try {
+            if (inUse) {
+                transferRepo.deleteAll(transfers);
+                requestRepo.deleteAll(requests);
+                txnRepo.deleteAll(txns);
+                serialRepo.deleteAll(serials);
+                stockRepo.deleteAll(stock);
+                itemRepo.flush();
+            }
+            itemRepo.delete(item);
+            itemRepo.flush();
+        } catch (DataIntegrityViolationException ex) {
+            throw new IllegalArgumentException(
+                    "This item is still used by another record (for example an order or job) and cannot be deleted. "
+                            + "Keep it Inactive instead.");
         }
     }
 

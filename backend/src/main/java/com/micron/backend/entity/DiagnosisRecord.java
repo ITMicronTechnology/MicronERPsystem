@@ -67,7 +67,8 @@ public class DiagnosisRecord {
     @Column(length = 3000) private String workPerformed;
 
     /* Parts replaced inventory (saved/updated together with this record) */
-    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    /* EAGER for the same reason as IntakeRecord.items — see the note there. */
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @JoinColumn(name = "diagnosis_id")
     @Builder.Default
     private List<ReplacedPart> parts = new ArrayList<>();

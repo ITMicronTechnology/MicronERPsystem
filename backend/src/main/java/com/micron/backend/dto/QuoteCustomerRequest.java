@@ -11,5 +11,7 @@ public record QuoteCustomerRequest(
         String contactNo,
         String email,
         String address,
-        String city
+        String city,
+        /** KEY when added from the Key Customers screen; blank keeps the REGULAR default. */
+        String customerType
 ) {}

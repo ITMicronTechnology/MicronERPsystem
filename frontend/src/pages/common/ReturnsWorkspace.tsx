@@ -8,7 +8,7 @@ import {
 import { exportCsv, csvDate, csvDateTime } from '../../lib/csv';
 import DetailsModal, { DetailRow } from '../../components/DetailsModal';
 import SerialListInput from '../../components/SerialListInput';
-import { IcDownload, IcPlus, IcSearch, IcClose } from '../../components/icons';
+import { IcDownload, IcSearch, IcClose } from '../../components/icons';
 
 /**
  * Returns & repairs — one workspace, three doors.
@@ -338,25 +338,43 @@ export default function ReturnsWorkspace({
       {error && <div className="error" style={{ marginBottom: 12 }}>{error}</div>}
       {ok && <div className="ok" style={{ marginBottom: 12 }}>{ok}</div>}
 
-      {/* ---------------- add / edit return ---------------- */}
-      <div className="panel" style={{ marginBottom: 18 }}>
-        <div className="panel-head">
-          <h2>{title}</h2>
-          {!showForm ? (
-            <button type="button" className="btn btn-primary"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }} onClick={openAdd}>
-              <IcPlus width={16} height={16} />Add Return Item
-            </button>
-          ) : (
-            <button type="button" className="btn btn-ghost" onClick={closeForm}>Cancel</button>
-          )}
+      <div className="figs figs-4">
+        <div className="fig">
+          <div className="k">Returns logged</div>
+          <div className="v">{summary?.total ?? '—'}</div>
+          <div className="s">{visible.length} shown by the filters</div>
         </div>
+        <div className={`fig${summary?.repairPending ? ' amber' : ''}`}>
+          <div className="k">Repair pending</div>
+          <div className="v">{summary?.repairPending ?? '—'}</div>
+          <div className="s">waiting for the bench</div>
+        </div>
+        <div className="fig">
+          <div className="k">In progress</div>
+          <div className="v">{summary?.inProgress ?? '—'}</div>
+          <div className="s">being worked on now</div>
+        </div>
+        <div className="fig green">
+          <div className="k">Completed</div>
+          <div className="v">{summary?.completed ?? '—'}</div>
+          <div className="s">repaired and closed</div>
+        </div>
+      </div>
 
-        {showForm && (
-          <div className="panel-body">
-            <div className="subcard">
-              <h3><span className="dot" />{editingId != null ? 'Edit return item' : 'New return item'}</h3>
-
+      {/* ---------------- add / edit return, as a pop-up ---------------- */}
+      {showForm && (
+        <div
+          className="modal-overlay"
+          onClick={e => { if (e.target === e.currentTarget) closeForm(); }}
+        >
+          <div className="modal-panel form-modal wide" role="dialog" aria-modal="true">
+            <div className="modal-head">
+              <h3>{editingId != null ? 'Edit return item' : 'Log a return item'}</h3>
+              <button type="button" className="modal-close" onClick={closeForm} aria-label="Close">
+                &times;
+              </button>
+            </div>
+            <div className="modal-body">
               <div className="fgrid">
                 <div className="field">
                   <label>Product name<span className="req">*</span></label>
@@ -447,32 +465,57 @@ export default function ReturnsWorkspace({
                   </div>
                 </div>
               </div>
-
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', padding: '4px 0 14px' }}>
+              <div className="modal-actions">
+                <button type="button" className="btn btn-ghost" onClick={closeForm} disabled={saving}>
+                  Cancel
+                </button>
                 <button type="button" className="btn btn-primary" onClick={submitForm} disabled={saving}>
                   {saving ? 'Saving…' : editingId != null ? 'Save changes' : 'Submit details'}
                 </button>
-                <button type="button" className="btn btn-ghost" onClick={closeForm} disabled={saving}>Cancel</button>
               </div>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* ---------------- register ---------------- */}
       <div className="panel">
         <div className="panel-head" style={{ flexWrap: 'wrap', gap: 10 }}>
-          <h2>Return Register</h2>
-          <span className="muted" style={{ fontSize: 12.5 }}>
-            {STAGE_TABS.find(t => t.key === tab)?.label} · {visible.length} item{visible.length === 1 ? '' : 's'}
-          </span>
+          <h2>{title}</h2>
+          <div className="head-tools">
+            <button type="button" className="btn btn-ghost" onClick={clearFilters}
+              disabled={tab === 'REPAIR_PENDING' && !q}>
+              Clear filters
+            </button>
+            <button type="button" className="btn btn-export"
+              onClick={doExport} disabled={visible.length === 0}>
+              <IcDownload width={16} height={16} /> Download Excel
+            </button>
+            <button type="button" className="btn btn-primary" onClick={openAdd}>
+              ＋ Add return item
+            </button>
+          </div>
         </div>
 
         <div className="panel-body">
-          <div className="tbar" style={{ marginBottom: 10 }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span className="tbar-label">Stage</span>
-              <select className="stage-filter" value={tab} onChange={e => setTab(e.target.value as StageTab)}>
+          <div className="filter-bar" style={{ margin: '0 -20px 12px', borderRadius: 0 }}>
+            <div className="fb-field fb-grow">
+              <label htmlFor="rw-q">Search</label>
+              <div className="searchbox clearable">
+                <span className="ico"><IcSearch /></span>
+                <input id="rw-q" value={q} onChange={e => setQ(e.target.value)} placeholder="Search…" />
+                {q && (
+                  <button type="button" className="clear-search" onClick={() => setQ('')} aria-label="Clear search">
+                    <IcClose width={14} height={14} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="fb-field fb-report">
+              <label htmlFor="rw-stage">Stage</label>
+              <select id="rw-stage" className="tbar-select" value={tab}
+                onChange={e => setTab(e.target.value as StageTab)}>
                 {STAGE_TABS.map(t => {
                   const c = tabCount(t.key);
                   return (
@@ -483,41 +526,9 @@ export default function ReturnsWorkspace({
                 })}
               </select>
             </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }} className="grow">
-              <span className="tbar-label">Search</span>
-              <div className="searchbox grow clearable">
-                <span className="ico"><IcSearch /></span>
-                <input value={q} onChange={e => setQ(e.target.value)}
-                  placeholder="Search…" />
-                {q && (
-                  <button type="button" className="clear-search" onClick={() => setQ('')} aria-label="Clear search">
-                    <IcClose width={14} height={14} />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span className="tbar-label">&nbsp;</span>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button type="button" className="btn btn-ghost" onClick={clearFilters}
-                  disabled={tab === 'REPAIR_PENDING' && !q}>
-                  Clear filters
-                </button>
-                <button type="button" className="btn btn-export"
-                  onClick={doExport} disabled={visible.length === 0}>
-                  <IcDownload width={16} height={16} /> Download Excel
-                </button>
-              </div>
-            </div>
           </div>
 
-          <div className="dbl-hint" style={{ marginBottom: 8 }}>
-            {canRepair
-              ? 'Double-click a row to see full details.'
-              : 'View only — the IT department repairs returns. Double-click a row to see full details.'}
-          </div>
+        
 
           <div style={{ overflowX: 'auto' }}>
             <table className="dtable">

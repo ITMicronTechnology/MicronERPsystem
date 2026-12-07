@@ -221,6 +221,8 @@ export interface ClientRec {
   contactNo: string; email: string | null;
   mobile: string | null; address: string | null; city: string | null;
   clientType: string | null; status: string; registeredDate: string;
+  /** KEY | REGULAR — the admin panel's customer type. */
+  customerType?: string;
 }
 
 export interface ClientContact {
@@ -256,6 +258,15 @@ export interface EmployeeStat {
   image: string | null;
   /** Both counted over the dashboard's selected period. */
   completed: number; pending: number;
+  /** Procurement and logistics jobs over the same window (admin dashboard only). */
+  procurementCompleted?: number; procurementPending?: number;
+  logisticsCompleted?: number; logisticsPending?: number;
+}
+
+/** Live counts for one department's job queue (admin dashboard). */
+export interface DeptJobSummary {
+  total: number; pending: number; inProgress: number; completed: number;
+  rejected: number; overdue: number; unassigned: number; drafts: number;
 }
 
 export interface AdminDashboard {
@@ -270,6 +281,14 @@ export interface AdminDashboard {
   monthlyGraph: AdminMonthPoint[];
   /** Echoed back by the server — the window employeeStats was built from. */
   period: DashboardPeriod;
+  /** Procurement-department jobs — live queue, like the IT totals. */
+  procurement?: DeptJobSummary;
+  /** Newest procurement jobs (ProcurementJob shape from procurementJobTypes). */
+  recentProcurementJobs?: import('./procurementJobTypes').ProcurementJob[];
+  /** Logistic-department delivery jobs — live queue. */
+  logistics?: DeptJobSummary;
+  /** Newest delivery jobs. */
+  recentDeliveryJobs?: import('./itTypes').AdminDeliveryJob[];
 }
 
 /** One column on the admin dashboard's six-month trend chart. */

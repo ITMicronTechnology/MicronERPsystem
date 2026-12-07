@@ -311,9 +311,7 @@ export default function AdminLeavesPage() {
               </div>
             </div>
 
-            <div className="dbl-hint" style={{ padding: '10px 20px 0' }}>
-              Double-click a row to see full details.
-            </div>
+         
 
             <table>
               <thead>
@@ -431,9 +429,7 @@ export default function AdminLeavesPage() {
             </div>
           </div>
 
-          <div className="dbl-hint" style={{ padding: '10px 20px 0' }}>
-            Double-click a row to see full details. Short leaves and half days are deducted in fractions of a day.
-          </div>
+        
 
           <div style={{ overflowX: 'auto' }}>
             <table className="dtable">

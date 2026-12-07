@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { get, post, patch, del } from '../../api/client';
 import { DashboardPeriod, DashboardResponse } from '../../api/types';
+import { IcClose } from '../../components/icons';
 
 /* The window the performance figures cover. Completions count by when they
  * were closed, open jobs by when they were raised, so both sides of the
@@ -41,6 +42,7 @@ export default function DashboardPage() {
   const { pieChart, performancePercent } = data;
   const shownPeriod = periodLabel(data.period ?? period);
   const total = pieChart.completed + pieChart.pending;
+  const openTodos = data.todos.filter(t => !t.done).length;
   const completedPct = total === 0 ? 100 : (pieChart.completed / total) * 100;
   // Pie: completed = green, pending = red (per spec)
   const pieStyle = {
@@ -49,71 +51,92 @@ export default function DashboardPage() {
 
   return (
     <>
-      <div className="kpis">
-        <div className="kpi">
-          <div className="kpi-label">Jobs completed</div>
-          <div className="kpi-value">{data.jobsCompleted}</div>
-          <div className="kpi-delta" style={{ color: 'var(--green)' }}>{shownPeriod}</div>
+      <div className="dash-bar">
+        <div>
+          <h2>My performance</h2>
+          <p>{shownPeriod}</p>
         </div>
-        <div className="kpi">
-          <div className="kpi-label">Pending support requests</div>
-          <div className="kpi-value">{data.jobsPending}</div>
-          <div className="kpi-delta" style={{ color: 'var(--amber)' }}>{shownPeriod}</div>
+        <select
+          className="tbar-select"
+          aria-label="Period"
+          value={period}
+          onChange={e => setPeriod(e.target.value as DashboardPeriod)}
+        >
+          {PERIODS.map(p => <option key={p.key} value={p.key}>{p.label}</option>)}
+        </select>
+      </div>
+
+      <div className="figs figs-4">
+        <div className="fig green">
+          <div className="k">Jobs completed</div>
+          <div className="v">{data.jobsCompleted}</div>
+          <div className="s">{shownPeriod.toLowerCase()}</div>
         </div>
-        <div className="kpi">
-          <div className="kpi-label">Performance</div>
-          <div className="kpi-value">{performancePercent}%</div>
-          <div className="kpi-delta" style={{ color: 'var(--muted)' }}>{shownPeriod}</div>
+        <div className={`fig${data.jobsPending ? ' amber' : ''}`}>
+          <div className="k">Pending requests</div>
+          <div className="v">{data.jobsPending}</div>
+          <div className="s">still on your plate</div>
         </div>
-        <div className="kpi">
-          <div className="kpi-label">Todo items open</div>
-          <div className="kpi-value">{data.todos.filter(t => !t.done).length}</div>
-          <div className="kpi-delta" style={{ color: 'var(--muted)' }}>{data.todos.length} total</div>
+        <div className="fig">
+          <div className="k">Performance</div>
+          <div className="v">{performancePercent}%</div>
+          <div className="s">{pieChart.completed} of {total} closed</div>
+          <div className="meter"><span style={{ width: `${performancePercent}%` }} /></div>
+        </div>
+        <div className="fig">
+          <div className="k">To-do open</div>
+          <div className="v">{openTodos}</div>
+          <div className="s">of {data.todos.length} on the list</div>
         </div>
       </div>
 
       <div className="two-col" style={{ gridTemplateColumns: '1fr 1fr' }}>
         <div className="card">
           <div className="card-head">
-            <h2>Performance of the employee</h2>
-            <div className="seg-filter">
-              {PERIODS.map(p => (
-                <button key={p.key} type="button" className={period === p.key ? 'on' : ''}
-                  onClick={() => setPeriod(p.key)}>
-                  {p.label}
-                </button>
-              ))}
-            </div>
+            <h2>Completed vs pending</h2>
+            <span className="muted" style={{ fontSize: 11.5, fontWeight: 600 }}>{shownPeriod}</span>
           </div>
           <div className="pie-wrap">
             <div className="pie" style={pieStyle}>
               <div className="pie-center">{performancePercent}%</div>
             </div>
-            <div className="legend">
-              <div><span className="sw" style={{ background: 'var(--green)' }} />Completed tasks — {pieChart.completed}</div>
-              <div><span className="sw" style={{ background: 'var(--red)' }} />Pending tasks — {pieChart.pending}</div>
-              <div style={{ color: 'var(--muted)', fontSize: 11.5 }}>{shownPeriod} · completed + pending</div>
+            <div className="chart-key" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
+              <span><i style={{ background: 'var(--green)' }} />Completed — {pieChart.completed}</span>
+              <span><i style={{ background: 'var(--red)' }} />Pending — {pieChart.pending}</span>
             </div>
           </div>
         </div>
 
         <div className="card">
-          <div className="card-head"><h2>Todo list</h2></div>
+          <div className="card-head">
+            <h2>To-do list</h2>
+            <span className="muted" style={{ fontSize: 11.5, fontWeight: 600 }}>{openTodos} open</span>
+          </div>
           <div className="pad">
-            <form onSubmit={addTodo} style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
-              <div className="f-input" style={{ flex: 1 }}>
-                <input value={newTodo} onChange={e => setNewTodo(e.target.value)} placeholder="Add a todo…" />
-              </div>
+            <form onSubmit={addTodo} className="todo-add">
+              <input value={newTodo} onChange={e => setNewTodo(e.target.value)} placeholder="Add a task…" />
               <button className="btn btn-primary">Add</button>
             </form>
-            {data.todos.length === 0 && <div style={{ color: 'var(--muted)', fontSize: 12.5 }}>Nothing yet — add your first todo.</div>}
+            {data.todos.length === 0 && (
+              <div style={{ color: 'var(--muted)', fontSize: 12.5 }}>Nothing on your list.</div>
+            )}
             {data.todos.map(t => (
-              <div key={t.id} className={`todo-row ${t.done ? 'done' : ''}`}>
-                <input type="checkbox" checked={t.done}
-                       onChange={() => patch(`/api/dashboard/todos/${t.id}/toggle`).then(() => load())} />
+              <div key={t.id} className={`todo-row${t.done ? ' done' : ''}`}>
+                <input
+                  type="checkbox"
+                  checked={t.done}
+                  style={{ width: 16, height: 16 }}
+                  onChange={() => patch(`/api/dashboard/todos/${t.id}/toggle`).then(() => load())}
+                />
                 <span>{t.text}</span>
-                <button className="btn btn-danger" style={{ padding: '4px 10px' }}
-                        onClick={() => del(`/api/dashboard/todos/${t.id}`).then(() => load())}>✕</button>
+                <button
+                  type="button"
+                  className="todo-del"
+                  onClick={() => del(`/api/dashboard/todos/${t.id}`).then(() => load())}
+                  aria-label={`Remove ${t.text}`}
+                >
+                  <IcClose width={14} height={14} />
+                </button>
               </div>
             ))}
           </div>

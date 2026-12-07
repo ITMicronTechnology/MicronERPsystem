@@ -1,6 +1,52 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { get, put } from '../../api/client';
 import { JobCard, JobDetail, ResponseForm } from '../../api/types';
+import { csvDateTime, exportCsv } from '../../lib/csv';
+import type { CsvColumn } from '../../lib/csv';
+import { IcClose, IcDownload, IcSearch } from '../../components/icons';
+
+type ViewKey = 'QUEUE' | 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'ALL';
+
+const VIEWS: { key: ViewKey; label: string }[] = [
+  { key: 'QUEUE', label: 'My queue' },
+  { key: 'PENDING', label: 'Pending' },
+  { key: 'IN_PROGRESS', label: 'In progress' },
+  { key: 'COMPLETED', label: 'Completed jobs' },
+  { key: 'ALL', label: 'All my jobs' },
+];
+
+/** My queue is everything still open; the rest are the plain statuses. */
+const inView = (jobs: JobCard[], view: ViewKey) =>
+  view === 'ALL' ? jobs
+    : view === 'QUEUE' ? jobs.filter(j => j.status !== 'COMPLETED')
+    : jobs.filter(j => j.status === view);
+
+/** Completed is settled, in progress is moving, anything else is waiting. */
+const tone = (s: JobCard['status']) =>
+  s === 'COMPLETED' ? 'ok' : s === 'IN_PROGRESS' ? 'busy' : 'wait';
+
+const statusLabel = (s: string) => s.replace(/_/g, ' ').toLowerCase();
+
+/** What a job needs to carry into a report, whichever view is showing. */
+const JOB_CSV: CsvColumn<JobCard>[] = [
+  { header: 'Job No', value: j => j.jobNo },
+  { header: 'Customer', value: j => j.customerName },
+  { header: 'Company', value: j => j.company },
+  { header: 'Contact Person', value: j => j.contactPerson },
+  { header: 'Contact No', value: j => j.contactNo },
+  { header: 'Support Type', value: j => j.supportType },
+  { header: 'Product Type', value: j => j.productType },
+  { header: 'Product', value: j => j.productName },
+  { header: 'Serial', value: j => j.serial },
+  { header: 'Quantity', value: j => j.quantity },
+  { header: 'Serials', value: j => (j.serials ?? []).join(' | ') },
+  { header: 'Invoice', value: j => j.invoice },
+  { header: 'Reported Issue', value: j => j.reportedIssue },
+  { header: 'Status', value: j => j.status },
+  { header: 'Hours Open', value: j => j.hoursOpen },
+  { header: 'Assigned To', value: j => j.assignedToName },
+  { header: 'Opened', value: j => csvDateTime(j.createdAt) },
+];
 
 const EMPTY: ResponseForm = {
   problemFound: '', givenSolution: '', updatedParts: '', serialNumbers: '',
@@ -15,6 +61,9 @@ export default function MyJobsPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [search, setSearch] = useState('');
+  const [view, setView] = useState<ViewKey>('QUEUE');
+  const [productType, setProductType] = useState('');
+  const [supportType, setSupportType] = useState('');
   const dirtyRef = useRef(false);
   const formRef = useRef(form);
   const jobIdRef = useRef<number | null>(null);
@@ -98,91 +147,180 @@ export default function MyJobsPage() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Submit failed'); }
   };
 
-  const pendingQueue = queue.filter(j => j.status !== 'COMPLETED');
-  const completed = queue.filter(j => j.status === 'COMPLETED');
+  /* Only the types actually on your jobs, so no option returns an empty list. */
+  const uniq = (vals: (string | null | undefined)[]) =>
+    Array.from(new Set(vals.map(v => (v ?? '').trim()).filter(Boolean))).sort();
+  const productTypes = uniq(queue.map(j => j.productType));
+  const supportTypes = uniq(queue.map(j => j.supportType));
 
   /** One box searches job no, customer, company, serial, invoice, product and issue. */
   const q = search.trim().toLowerCase();
-  const completedShown = !q ? completed : completed.filter(j =>
-    [j.jobNo, j.customerName, j.company, j.contactPerson, j.contactNo,
-     j.serial, j.invoice, j.productName, j.productType, j.reportedIssue]
-      .some(v => v?.toLowerCase().includes(q))
+  const shown = inView(queue, view).filter(j => {
+    if (productType && (j.productType ?? '').trim() !== productType) return false;
+    if (supportType && (j.supportType ?? '').trim() !== supportType) return false;
+    if (!q) return true;
+    return [j.jobNo, j.customerName, j.company, j.contactPerson, j.contactNo,
+      j.serial, j.invoice, j.productName, j.productType, j.reportedIssue]
+      .some(v => v?.toLowerCase().includes(q));
+  });
+
+  const filtersOn = !!q || !!productType || !!supportType;
+  const clearFilters = () => { setSearch(''); setProductType(''); setSupportType(''); };
+
+  /** The export is named after the view, so a completed export says so. */
+  const exportName = view === 'COMPLETED' ? 'my-completed-jobs'
+    : view === 'ALL' ? 'my-jobs'
+    : `my-jobs-${view.toLowerCase().replace('_', '-')}`;
+
+  /* One row for every view: who it is for, then the job number and how long
+     it has been open, then the issue itself. The age warms up as the job
+     sits, which is the only thing that changes while it waits. */
+  const jobRow = (j: JobCard) => (
+    <button
+      key={j.id}
+      type="button"
+      className={`mj-item${detail?.job.id === j.id ? ' sel' : ''}`}
+      onClick={() => openJob(j.id)}
+    >
+      <div className="top">
+        <span className="who">{j.customerName}</span>
+        <span className={`state ${tone(j.status)}`}>{statusLabel(j.status)}</span>
+      </div>
+      <div className="meta">
+        <span className="no">{j.jobNo}</span>
+        {j.status !== 'COMPLETED' && (
+          <>
+            <span>·</span>
+            <span className={`age ${j.urgency === 'RED' ? 'hot' : j.urgency === 'AMBER' ? 'warm' : ''}`}>
+              {j.hoursOpen < 1 ? 'just opened' : `${j.hoursOpen}h open`}
+            </span>
+          </>
+        )}
+        {j.company && <><span>·</span><span>{j.company}</span></>}
+      </div>
+      <div className="issue">{j.reportedIssue}</div>
+    </button>
   );
 
   return (
-    <div className="two-col">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-        <div className="card">
-          <div className="card-head"><h2>My queue</h2><span className="chip">{pendingQueue.length} jobs</span></div>
-          {pendingQueue.map(j => (
-            <button key={j.id} className={`req-item ${detail?.job.id === j.id ? 'sel' : ''}`} onClick={() => openJob(j.id)}>
-              <div className="r1">
-                <span className="mono" style={{ color: 'var(--accent-dark)' }}>{j.jobNo}</span>
-                <span className={`badge b-${j.status}`}>{j.status.replace('_', ' ').toLowerCase()}</span>
-              </div>
-              <div className="r2">{j.customerName} · {j.reportedIssue}</div>
-            </button>
-          ))}
-          {pendingQueue.length === 0 && <div style={{ padding: 18, color: 'var(--muted)', fontSize: 12.5 }}>No open jobs — accept one from the Job Portal.</div>}
-        </div>
-
-        <div className="card">
-          <div className="card-head">
-            <h2>Completed jobs</h2>
-            <span className="chip">{q ? `${completedShown.length} / ${completed.length}` : completed.length}</span>
-          </div>
-
-          {completed.length > 0 && (
-            <div className="search-bar">
+    <>
+      {/* ---- one toolbar for the whole page, Logistics-style ---- */}
+      <div className="card">
+        <div className="filter-bar solo">
+          <div className="fb-field fb-grow">
+            <label htmlFor="mj-q">Search</label>
+            <div className="searchbox clearable">
+              <span className="ico"><IcSearch /></span>
               <input
-                placeholder="Search job no, customer, serial, invoice…"
+                id="mj-q"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
+                placeholder="Search..."
               />
               {search && (
-                <button className="btn btn-ghost" onClick={() => setSearch('')}>
-                  ✕
+                <button type="button" className="clear-search" onClick={() => setSearch('')}
+                        aria-label="Clear search">
+                  <IcClose width={14} height={14} />
                 </button>
               )}
             </div>
+          </div>
+
+          <div className="fb-field fb-report">
+            <label htmlFor="mj-view">View</label>
+            <select id="mj-view" className="tbar-select" value={view}
+                    onChange={e => setView(e.target.value as ViewKey)}>
+              {VIEWS.map(v => (
+                <option key={v.key} value={v.key}>
+                  {v.label} ({inView(queue, v.key).length})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {productTypes.length > 1 && (
+            <div className="fb-field">
+              <label htmlFor="mj-ptype">Product</label>
+              <select id="mj-ptype" className="tbar-select"
+                      value={productType} onChange={e => setProductType(e.target.value)}>
+                <option value="">All products</option>
+                {productTypes.map(t => (
+                  <option key={t} value={t}>
+                    {t} ({queue.filter(j => (j.productType ?? '').trim() === t).length})
+                  </option>
+                ))}
+              </select>
+            </div>
           )}
 
-          {completedShown.map(j => (
-            <button key={j.id} className={`req-item ${detail?.job.id === j.id ? 'sel' : ''}`} onClick={() => openJob(j.id)}>
-              <div className="r1">
-                <span className="mono" style={{ color: 'var(--accent-dark)' }}>{j.jobNo}</span>
-                <span className="badge b-COMPLETED">completed</span>
-              </div>
-              <div className="r2">{j.customerName} · {j.reportedIssue}</div>
+          {supportTypes.length > 1 && (
+            <div className="fb-field">
+              <label htmlFor="mj-stype">Support</label>
+              <select id="mj-stype" className="tbar-select"
+                      value={supportType} onChange={e => setSupportType(e.target.value)}>
+                <option value="">All types</option>
+                {supportTypes.map(t => (
+                  <option key={t} value={t}>
+                    {t} ({queue.filter(j => (j.supportType ?? '').trim() === t).length})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="fb-actions">
+            <button type="button" className="btn btn-ghost" onClick={clearFilters} disabled={!filtersOn}>
+              Clear filters
             </button>
-          ))}
-
-          {completed.length === 0 && (
-            <div style={{ padding: 18, color: 'var(--muted)', fontSize: 12.5 }}>No completed jobs yet.</div>
-          )}
-          {completed.length > 0 && completedShown.length === 0 && (
-            <div style={{ padding: 18, color: 'var(--muted)', fontSize: 12.5 }}>No completed jobs match “{search}”.</div>
-          )}
+            <button
+              type="button"
+              className="btn btn-export"
+              onClick={() => exportCsv(exportName, JOB_CSV, shown)}
+              disabled={shown.length === 0}
+            >
+              <IcDownload width={16} height={16} /> Download Excel
+            </button>
+          </div>
         </div>
       </div>
 
+      <div className="two-col">
+        {/* ---------- list ---------- */}
+        <div className="card">
+          <div className="card-head">
+            <h2>{VIEWS.find(v => v.key === view)?.label}</h2>
+          </div>
+          <div className="mj-list">{shown.map(jobRow)}</div>
+          {shown.length === 0 && (
+            <div style={{ padding: 18, color: 'var(--muted)', fontSize: 12.5 }}>
+              {queue.length === 0
+                ? 'No jobs yet — accept one from the Job Portal.'
+                : filtersOn
+                  ? 'No job matches these filters.'
+                  : 'Nothing in this view.'}
+            </div>
+          )}
+        </div>
+
       {detail ? (
         <div className="card">
-          <div className="card-head" style={{ borderBottom: '1px solid var(--line)' }}>
-            <div>
-              <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span className="mono" style={{ fontSize: 14, color: 'var(--accent-dark)' }}>{detail.job.jobNo}</span>
-                <span className={`badge b-${detail.job.status}`}>{detail.job.status.replace('_', ' ').toLowerCase()}</span>
-              </h2>
-              <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 3 }}>
-                Opened {new Date(detail.job.createdAt).toLocaleString()}
+          <div className="mj-head">
+            <div style={{ minWidth: 0 }}>
+              <div className="no">{detail.job.jobNo}</div>
+              <div className="sub">
+                {detail.job.customerName}
+                {detail.job.company ? ` · ${detail.job.company}` : ''}
+                {' · opened '}
+                {new Date(detail.job.createdAt).toLocaleString()}
               </div>
             </div>
-            {detail.response?.draft && <span className="draft-note">draft auto-saved</span>}
+            <div className="right">
+              {detail.response?.draft && <span className="draft-note">draft auto-saved</span>}
+              <span className={`state ${tone(detail.job.status)}`}>{statusLabel(detail.job.status)}</span>
+            </div>
           </div>
 
           <div className="info-strip">
-            <div><label>Customer</label><div className="val">{detail.job.customerName} · {detail.job.company}</div></div>
             <div><label>Contact person</label><div className="val">{detail.job.contactPerson || '—'}</div></div>
             <div>
               <label>Contact no</label>
@@ -236,7 +374,7 @@ export default function MyJobsPage() {
 
           {form.qcPass === false && (
             <div className="collection-box">
-              <h3>⚠ QC failed — collection item will be created on submit</h3>
+              <h3>QC failed — a collection item will be created on submit</h3>
               <div className="grid-2">
                 <div className="f-input"><label>From location</label>
                   <input value={form.fromLocation} onChange={e => set('fromLocation', e.target.value)} placeholder="Customer site, Kandy" /></div>
@@ -255,9 +393,12 @@ export default function MyJobsPage() {
             </button>
           </div>
         </div>
-      ) : (
-        <div className="card"><div style={{ padding: 20, color: 'var(--muted)' }}>Select a job from your queue.</div></div>
-      )}
-    </div>
+        ) : (
+          <div className="card">
+            <div style={{ padding: 20, color: 'var(--muted)' }}>Select a job from the list.</div>
+          </div>
+        )}
+      </div>
+    </>
   );
 }

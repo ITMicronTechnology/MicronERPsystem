@@ -14,5 +14,17 @@ public record SerialGenerateRequest(
         LocalDate warrantyStartDate,
         Integer warrantyMonths,
         LocalDate warrantyEndDate,
-        String reference
+        String reference,
+        /* When itemId is empty: any product name. An existing item with this
+           name is reused; otherwise a new catalogue item is created from these. */
+        String itemName,
+        String category,
+        String brand,
+        String model,
+        String supplier,
+        /* Sticker the units were generated for - saved on the item so every
+           reprint comes out at the same size. */
+        String stickerSizeKey,
+        Integer stickerWidthMm,
+        Integer stickerHeightMm
 ) {}

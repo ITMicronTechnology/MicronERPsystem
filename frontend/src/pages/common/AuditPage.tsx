@@ -5,7 +5,6 @@ import {
 } from '../../api/auditTypes';
 import { csvDateTime, exportCsv } from '../../lib/csv';
 import DetailsModal, { DetailRow } from '../../components/DetailsModal';
-import { IcDownload, IcSearch } from '../../components/icons';
 
 /**
  * "User activity" — who logged in and when, and what each user changed.
@@ -50,6 +49,13 @@ export default function AuditPage({ department, title }: Props) {
   const [details, setDetails] = useState<AuditLog | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [moduleF, setModuleF] = useState('');
+  const [userF, setUserF] = useState('');
+  const [roleF, setRoleF] = useState('');
+  const [resultF, setResultF] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
 
   const load = (search = q) => {
     const params = new URLSearchParams();
@@ -78,10 +84,30 @@ export default function AuditPage({ department, title }: Props) {
     return c;
   }, [entries]);
 
+  const uniq = (vals: (string | null | undefined)[]) =>
+    [...new Set(vals.map(v => (v ?? '').trim()).filter(Boolean))].sort();
+  const modules = useMemo(() => uniq(entries.map(e => e.module)), [entries]);
+  const users = useMemo(() => uniq(entries.map(e => e.username)), [entries]);
+  const roles = useMemo(() => uniq(entries.map(e => e.roleName)), [entries]);
+
   const visibleRows = useMemo(
-    () => entries.filter(e => inFilter(e.action, filter)),
-    [entries, filter]
+    () => entries.filter(e => {
+      if (!inFilter(e.action, filter)) return false;
+      if (moduleF && (e.module ?? '') !== moduleF) return false;
+      if (userF && e.username !== userF) return false;
+      if (roleF && (e.roleName ?? '') !== roleF) return false;
+      const code = e.statusCode ?? 0;
+      if (resultF === 'ok' && !(code >= 200 && code < 400) && e.action !== 'LOGIN') return false;
+      if (resultF === 'fail' && !(code >= 400 || e.action === 'LOGIN_FAILED')) return false;
+      const d = (e.at ?? '').slice(0, 10);
+      if (fromDate && (!d || d < fromDate)) return false;
+      if (toDate && (!d || d > toDate)) return false;
+      return true;
+    }),
+    [entries, filter, moduleF, userF, roleF, resultF, fromDate, toDate]
   );
+  const activeFilters = [moduleF, userF, roleF, resultF, fromDate, toDate].filter(Boolean).length;
+  const clearFilters = () => { setModuleF(''); setUserF(''); setRoleF(''); setResultF(''); setFromDate(''); setToDate(''); };
 
   const doExport = () => exportCsv<AuditLog>('user-activity', [
     { header: 'When',      value: e => csvDateTime(e.at) },
@@ -124,30 +150,26 @@ export default function AuditPage({ department, title }: Props) {
 
   return (
     <>
-      <div className="kpis">
-        <div className="kpi">
-          <div className="kpi-label">Total logins</div>
-          <div className="kpi-value">{data.totalLogins}</div>
-          <div className="kpi-delta" style={{ color: 'var(--muted)' }}>
-            {department ? `${department} department` : 'Everyone'}
-          </div>
+      <div className="figs figs-4">
+        <div className="fig">
+          <div className="k">Total logins</div>
+          <div className="v">{data.totalLogins}</div>
+          <div className="s">{department ? `${department} department` : 'Everyone'}</div>
         </div>
-        <div className="kpi">
-          <div className="kpi-label">Logins today</div>
-          <div className="kpi-value" style={{ color: 'var(--green)' }}>{data.loginsToday}</div>
-          <div className="kpi-delta" style={{ color: 'var(--muted)' }}>Since midnight</div>
+        <div className="fig green">
+          <div className="k">Logins today</div>
+          <div className="v">{data.loginsToday}</div>
+          <div className="s">Since midnight</div>
         </div>
-        <div className="kpi">
-          <div className="kpi-label">Failed logins this month</div>
-          <div className="kpi-value" style={{ color: data.failedLoginsThisMonth > 0 ? 'var(--red)' : 'var(--green)' }}>
-            {data.failedLoginsThisMonth}
-          </div>
-          <div className="kpi-delta" style={{ color: 'var(--muted)' }}>Wrong password or unknown user</div>
+        <div className={`fig ${data.failedLoginsThisMonth > 0 ? 'red' : 'green'}`}>
+          <div className="k">Failed logins this month</div>
+          <div className="v">{data.failedLoginsThisMonth}</div>
+          <div className="s">Wrong password or unknown user</div>
         </div>
-        <div className="kpi">
-          <div className="kpi-label">Changes this month</div>
-          <div className="kpi-value" style={{ color: 'var(--amber)' }}>{data.changesThisMonth}</div>
-          <div className="kpi-delta" style={{ color: 'var(--muted)' }}>Created, updated or deleted</div>
+        <div className="fig amber">
+          <div className="k">Changes this month</div>
+          <div className="v">{data.changesThisMonth}</div>
+          <div className="s">Created, updated or deleted</div>
         </div>
       </div>
 
@@ -155,14 +177,31 @@ export default function AuditPage({ department, title }: Props) {
 
       <div className="card">
         <div className="card-head">
-          <h2>{title ?? 'User activity'}</h2>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            {department && <span className="chip">{department} department only</span>}
-            <span className="chip">{visibleRows.length} of {entries.length} entries</span>
+          <div>
+            <h2>{title ?? 'User activity'}</h2>
+            <p className="q-sub">
+              {visibleRows.length === entries.length ? `${entries.length} entries` : `Showing ${visibleRows.length} of ${entries.length}`}
+              {department ? ` · ${department} department only` : ''} · Double-click a row to see full details
+            </p>
+          </div>
+          <div className="head-tools">
+            <input type="search" className="q-search" value={q}
+              onChange={e => setQ(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') load(q); }}
+              placeholder="Search user, module or change — press Enter" aria-label="Search activity" />
+            <button type="button" className="btn btn-ghost" onClick={() => load(q)} disabled={loading}>
+              {loading ? 'Searching…' : 'Search'}
+            </button>
+            {q && <button type="button" className="btn btn-ghost" onClick={() => { setQ(''); load(''); }}>Clear</button>}
+            <button type="button" className="btn btn-export" onClick={doExport} disabled={visibleRows.length === 0}>Download Excel</button>
+            <button type="button" className={`btn btn-ghost q-filter-btn${filtersOpen || activeFilters ? ' on' : ''}`}
+              onClick={() => setFiltersOpen(o => !o)} aria-expanded={filtersOpen}>
+              Filter{activeFilters > 0 && <span className="q-count">{activeFilters}</span>}
+            </button>
           </div>
         </div>
 
-        <div className="tbar" style={{ padding: '12px 20px 0' }}>
+        <div className="au-actions">
           <div className="seg-filter">
             {FILTERS.map(f => (
               <button key={f.key} type="button" className={filter === f.key ? 'on' : ''}
@@ -171,71 +210,91 @@ export default function AuditPage({ department, title }: Props) {
               </button>
             ))}
           </div>
-          <div className="searchbox grow">
-            <span className="ico"><IcSearch /></span>
-            <input
-              value={q}
-              onChange={e => setQ(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') load(q); }}
-              placeholder="Search..."
-            />
+        </div>
+
+        {filtersOpen && (
+          <div className="filter-bar">
+            <div className="fb-field">
+              <label htmlFor="au-module">Module</label>
+              <select id="au-module" className="tbar-select" value={moduleF} onChange={e => setModuleF(e.target.value)}>
+                <option value="">All modules</option>
+                {modules.map(m => <option key={m} value={m}>{m}</option>)}
+              </select>
+            </div>
+            <div className="fb-field">
+              <label htmlFor="au-user">User</label>
+              <select id="au-user" className="tbar-select" value={userF} onChange={e => setUserF(e.target.value)}>
+                <option value="">Everyone</option>
+                {users.map(u => <option key={u} value={u}>{u}</option>)}
+              </select>
+            </div>
+            <div className="fb-field">
+              <label htmlFor="au-role">Role</label>
+              <select id="au-role" className="tbar-select" value={roleF} onChange={e => setRoleF(e.target.value)}>
+                <option value="">All roles</option>
+                {roles.map(r => <option key={r} value={r}>{r}</option>)}
+              </select>
+            </div>
+            <div className="fb-field">
+              <label htmlFor="au-result">Result</label>
+              <select id="au-result" className="tbar-select" value={resultF} onChange={e => setResultF(e.target.value)}>
+                <option value="">Any</option>
+                <option value="ok">Succeeded</option>
+                <option value="fail">Failed</option>
+              </select>
+            </div>
+            <div className="fb-field">
+              <label htmlFor="au-from">From</label>
+              <input id="au-from" type="date" value={fromDate} max={toDate || undefined} onChange={e => setFromDate(e.target.value)} />
+            </div>
+            <div className="fb-field">
+              <label htmlFor="au-to">To</label>
+              <input id="au-to" type="date" value={toDate} min={fromDate || undefined} onChange={e => setToDate(e.target.value)} />
+            </div>
+            <div className="fb-actions">
+              <button type="button" className="btn btn-ghost" onClick={clearFilters} disabled={!activeFilters}>Clear filters</button>
+            </div>
           </div>
-          <button type="button" className="btn btn-ghost" onClick={() => load(q)} disabled={loading}>
-            {loading ? 'Searching…' : 'Search'}
-          </button>
-          {q && <button type="button" className="btn btn-ghost" onClick={() => { setQ(''); load(''); }}>Clear</button>}
-          <button type="button" className="btn btn-export"
-                  onClick={doExport} disabled={visibleRows.length === 0}>
-            <IcDownload width={16} height={16} /> Download Excel
-          </button>
-        </div>
+        )}
 
-        <div className="dbl-hint" style={{ padding: '10px 20px 0' }}>
-          Double-click a row to see full details.
-        </div>
-
-        <table className="dtable">
-          <thead>
-            <tr>
-              <th>Date &amp; time</th><th>User</th><th>Role</th><th>Department</th>
-              <th>Action</th><th>Module</th><th>What changed</th><th>Status</th><th>IP</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visibleRows.length === 0 && (
+        <div className="q-table">
+          <table className="dtable">
+            <thead>
               <tr>
-                <td colSpan={9} className="empty">
-                  {entries.length === 0
-                    ? 'Nothing recorded for this filter yet.'
-                    : 'No entries for this action.'}
-                </td>
+                <th>When</th><th>User</th><th>Action</th><th>Module</th><th>What changed</th>
+                <th style={{ textAlign: 'right' }}>Status</th><th>IP</th>
               </tr>
-            )}
-            {visibleRows.map(e => (
-              <tr key={e.id} className="dbl" onDoubleClick={() => setDetails(e)}>
-                <td className="mono" style={{ whiteSpace: 'nowrap' }}>{csvDateTime(e.at)}</td>
-                <td>
-                  <b>{e.fullName ?? e.username}</b>
-                  <div style={{ fontSize: 11, color: 'var(--muted)' }}>{e.username}</div>
-                </td>
-                <td>{e.roleName ?? '—'}</td>
-                <td>{e.department ?? '—'}</td>
-                <td><span className={auditBadge(e.action)}>{actionLabel(e.action)}</span></td>
-                <td>{e.module ?? '—'}</td>
-                <td style={{ maxWidth: 280 }}>
-                  {e.details ?? '—'}
-                  <div className="mono" style={{ fontSize: 11, color: 'var(--faint)' }}>
-                    {e.httpMethod ? `${e.httpMethod} ${e.path ?? ''}` : ''}
-                  </div>
-                </td>
-                <td className="mono" style={{ color: statusColor(e.statusCode), fontWeight: 700 }}>
-                  {e.statusCode ?? '—'}
-                </td>
-                <td className="mono">{e.ipAddress ?? '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {visibleRows.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="empty">
+                    {entries.length === 0 ? 'Nothing recorded yet.' : 'No entries match this action, search or filter.'}
+                  </td>
+                </tr>
+              )}
+              {visibleRows.map(e => (
+                <tr key={e.id} className="row-click" onDoubleClick={() => setDetails(e)}>
+                  <td className="q-nowrap">
+                    {csvDateTime(e.at)}
+                  </td>
+                  <td>
+                    <b>{e.fullName ?? e.username}</b>
+                    <div className="q-meta">{[e.username, e.roleName, e.department].filter(Boolean).join(' · ')}</div>
+                  </td>
+                  <td><span className={auditBadge(e.action)}>{actionLabel(e.action)}</span></td>
+                  <td>{e.module ?? '—'}</td>
+                  <td className="au-what">
+                    {e.details ?? '—'}
+                    {e.httpMethod && <div className="q-meta mono">{e.httpMethod} {e.path ?? ''}</div>}
+                  </td>
+                  <td className="q-amt mono" style={{ color: statusColor(e.statusCode) }}>{e.statusCode ?? '—'}</td>
+                  <td className="mono q-nowrap">{e.ipAddress ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {details && (

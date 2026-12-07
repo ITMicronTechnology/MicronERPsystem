@@ -2,6 +2,7 @@ package com.micron.backend.config;
 
 import com.micron.backend.security.AuditFilter;
 import com.micron.backend.security.JwtFilter;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -102,6 +103,11 @@ public class SecurityConfig {
                                "You do not have permission for this action.")))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                /* Spring forwards any 404 / 405 / 500 to /error. Without this the
+                   forward is re-checked with no JWT and comes back as 401, which
+                   the frontend reads as "session expired" and logs the user out. */
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers("/error").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
 
                 /* ---- shared lookups the admin portal needs from the sysadmin namespace ---- */

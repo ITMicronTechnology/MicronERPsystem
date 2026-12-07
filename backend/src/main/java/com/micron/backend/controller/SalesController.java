@@ -4,9 +4,11 @@ import com.micron.backend.dto.*;
 import com.micron.backend.entity.*;
 import com.micron.backend.service.SalesService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -28,6 +30,11 @@ public class SalesController {
     /** Quick add from the quotation screen. */
     @PostMapping("/customers")
     public Client createCustomer(@RequestBody QuoteCustomerRequest r) { return service.createCustomer(r); }
+    /** Key Customers screen: { "customerType": "KEY" | "REGULAR" }. */
+    @PutMapping("/customers/{id}/customer-type")
+    public Client customerType(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        return service.setCustomerType(id, body.get("customerType"));
+    }
 
     /* ---- quotations (key customer / email & post) ---- */
     @GetMapping("/quotations")
@@ -35,6 +42,12 @@ public class SalesController {
                                       @RequestParam(required = false) String status,
                                       @RequestParam(required = false) String q) {
         return service.byChannel(channel, status, q);
+    }
+    /** Preview of the "Our Reference" the next save issues, e.g. MTH/26/09/28-03. */
+    @GetMapping("/quotations/next-reference")
+    public Map<String, String> nextReference(@RequestParam(required = false) String entity,
+                                             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return Map.of("ourReference", service.nextOurReference(entity, date));
     }
     @GetMapping("/quotations/{id}")
     public Quotation quotation(@PathVariable Long id) { return service.getQuotation(id); }

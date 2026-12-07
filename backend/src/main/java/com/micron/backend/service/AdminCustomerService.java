@@ -33,6 +33,7 @@ public class AdminCustomerService {
     private final ProductReturnRepository returnRepo;
     private final CustomerCommunicationRepository communicationRepo;
     private final EmployeeRepository employeeRepo;
+    private final MessageService messages;
 
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
@@ -277,7 +278,15 @@ public class AdminCustomerService {
         CustomerOrder o = new CustomerOrder();
         o.setOrderNo(QuotationService.nextNo(orderRepo::existsByOrderNo, "ORD", orderRepo.count()));
         applyOrder(o, r);
-        return orderRepo.save(o);
+        CustomerOrder saved = orderRepo.save(o);
+        String details = orderDetails(saved);
+        messages.notifyAccounts(saved.getOrderNo(),
+                "New customer order " + saved.getOrderNo() + " — " + (saved.getClient() != null ? saved.getClient().getCustomerName() : ""),
+                details);
+        if (saved.getAssignedTo() != null)
+            messages.notifyEmployee(saved.getAssignedTo(), "GENERAL", saved.getOrderNo(),
+                    "Customer order " + saved.getOrderNo() + " assigned to you", details, null);
+        return saved;
     }
 
     @Transactional
@@ -356,7 +365,16 @@ public class AdminCustomerService {
         CustomerInvoice i = new CustomerInvoice();
         i.setInvoiceNo(QuotationService.nextNo(invoiceRepo::existsByInvoiceNo, "INV", invoiceRepo.count()));
         applyInvoice(i, r);
-        return invoiceRepo.save(i);
+        CustomerInvoice saved = invoiceRepo.save(i);
+        messages.notifyAccounts(saved.getInvoiceNo(),
+                "New invoice " + saved.getInvoiceNo() + " — " + (saved.getCustomerName() != null ? saved.getCustomerName() : ""),
+                MessageService.lines(
+                        "Invoice no", saved.getInvoiceNo(),
+                        "Date", saved.getInvoiceDate(),
+                        "Customer", saved.getCustomerName(),
+                        "Order", saved.getOrderNo(),
+                        "Status", saved.getStatus()));
+        return saved;
     }
 
     @Transactional
@@ -591,4 +609,21 @@ public class AdminCustomerService {
 
     /** Trim, and treat an empty box as "not set" rather than an empty string. */
     private static String blank(String v) { return v == null || v.isBlank() ? null : v.trim(); }
+
+    /** The order brief that goes into notifications. */
+    private static String orderDetails(CustomerOrder o) {
+        String products = o.getLines() == null ? null : o.getLines().stream()
+                .map(l -> l.getProductName() + " x " + l.getQuantity())
+                .reduce((a, b) -> a + ", " + b).orElse(null);
+        return MessageService.lines(
+                "Order no", o.getOrderNo(),
+                "Customer", o.getClient() != null ? o.getClient().getCustomerName() : null,
+                "Order date", o.getOrderDate(),
+                "Quotation", o.getQuotationNo(),
+                "Products", products,
+                "Expected delivery", o.getExpectedDeliveryDate(),
+                "Assigned to", o.getAssignedTo() != null ? o.getAssignedTo().getFullName() : null,
+                "Department", o.getAssignedJob(),
+                "Notes", o.getNotes());
+    }
 }

@@ -57,7 +57,11 @@ public class IntakeRecord {
     /* Product lines — one job can bring in several units at once. The single
        productType/brandModel/serial above are kept for the older records and
        are filled from the first line when a form is saved. */
-    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    /* EAGER on purpose: open-in-view is off, so the session is closed by the
+       time Jackson serialises the record. A lazy list throws
+       LazyInitializationException at that point. The list is a handful of rows
+       per job, so fetching it with the record costs nothing. */
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @JoinColumn(name = "intake_id")
     @Builder.Default
     private List<IntakeItem> items = new ArrayList<>();

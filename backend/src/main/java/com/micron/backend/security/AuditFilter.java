@@ -42,6 +42,9 @@ public class AuditFilter extends OncePerRequestFilter {
             if (path == null || !path.startsWith("/api")) return;
             // AuthService records logins itself, with success/failure.
             if (path.startsWith("/api/auth/")) return;
+            if (path.startsWith("/api/messages/") && path.endsWith("read")) return;   // read receipts
+            if (path.startsWith("/api/messages/read-all")) return;
+            if (path.equals("/api/messages/heartbeat") || path.equals("/api/messages/offline")) return;
 
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
             String username = auth != null && auth.getPrincipal() instanceof String u ? u : "anonymous";

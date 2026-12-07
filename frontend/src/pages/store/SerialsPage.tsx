@@ -1,12 +1,13 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode, SVGProps } from 'react';
+import type { ReactNode } from 'react';
 import JsBarcode from 'jsbarcode';
 // npm install jsbarcode
 import { get, post, put } from '../../api/client';
 import { SerialNumber, Item, Warehouse } from '../../api/invTypes';
 import { warrantyColor, ageColor, monthsLeft, ageDays, day, today } from '../../api/storeTypes';
-import { SearchBox, AddButton, Pill, Field } from '../procrument/ui';
-import { IcPrinter, IcClose } from '../../components/icons';
+import { Pill, Field } from '../procrument/ui';
+import { exportCsv, csvDate, csvDateTime } from '../../lib/csv';
+import type { CsvColumn } from '../../lib/csv';
 
 // ===========================================================================
 // SERIALS & BARCODES
@@ -43,6 +44,12 @@ export interface SerialGenerateRequest {
   stickerWidthMm: number | null;
   stickerHeightMm: number | null;
   barcodeFormat: string;
+  /** Any product name, when no catalogue item was picked. */
+  itemName?: string | null;
+  category?: string | null;
+  brand?: string | null;
+  model?: string | null;
+  supplier?: string | null;
 }
 
 export interface SerialUpdateRequest {
@@ -98,7 +105,9 @@ const itemCategory = (it: Nullable<ItemWithRefs>) => txt(it?.categoryRef?.catego
 const itemBrand = (it: Nullable<ItemWithRefs>) => txt(it?.brandRef?.brandName) || txt(it?.brand);
 const itemModel = (it: Nullable<ItemWithRefs>) => txt(it?.typeRef?.typeName) || txt(it?.modelNo);
 const itemSupplier = (it: Nullable<ItemWithRefs>) =>
-  txt(it?.supplierRef?.supplierName) || txt((it as Nullable<ItemWithRefs> & { sourceName?: string })?.sourceName);
+  txt(it?.supplierRef?.supplierName)
+  || txt((it as Nullable<ItemWithRefs> & { supplier?: Nullable<{ supplierName?: Nullable<string> }> })?.supplier?.supplierName)
+  || txt((it as Nullable<ItemWithRefs> & { sourceName?: string })?.sourceName);
 
 export function toSticker(s: SerialRow): StickerData {
   const it = s.item;
@@ -349,22 +358,32 @@ export function stickerSheetHtml(rows: StickerData[], size: { w: number; h: numb
   const L = stickerLayout(w, h);
   const n = clamp(1, Math.round(copies) || 1, 50);
   const body = rows
-    .flatMap((d) => Array.from({ length: n }, () => stickerBodyHtml(d, L)))
+    .flatMap((d) => Array.from({ length: n }, () => `<div class="page">${stickerBodyHtml(d, L)}</div>`))
     .join('\n');
   return `<!doctype html>
 <html><head><meta charset="utf-8"><title>Stickers (${rows.length * n})</title>
 <style>
   @page { size: ${w}mm ${h}mm; margin: 0; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  html, body { margin: 0; padding: 0; background: #fff; }
+  html, body { margin: 0; padding: 0; background: #fff; width: ${w}mm; }
+  /* One sticker = one page. The page box is a hair shorter than the label so
+     millimetre rounding can never push the serial / code lines onto a second
+     sheet, and nothing inside it is ever allowed to split. */
+  .page {
+    width: ${w}mm; height: ${Math.max(1, h - 0.4)}mm; overflow: hidden; position: relative;
+    page-break-inside: avoid; break-inside: avoid;
+    page-break-after: always; break-after: page;
+  }
+  .page:last-child { page-break-after: auto; break-after: auto; }
   .lbl {
-    width: ${w}mm; height: ${h}mm; padding: ${L.padMm}mm;
+    width: 100%; height: 100%; padding: ${L.padMm}mm;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: ${L.gapMm}mm; overflow: hidden;
     font-family: Arial, Helvetica, sans-serif; color: #000;
-    page-break-after: always; break-after: page;
+    page-break-inside: avoid; break-inside: avoid;
   }
-  .lbl:last-child { page-break-after: auto; break-after: auto; }
+  .lbl > * { flex-shrink: 0; }
+  .lbl > .lbl-bc { flex-shrink: 1; min-height: 2mm; }
   .lbl-name { font-size: ${L.nameMm}mm; line-height: 1.1; font-weight: 700; text-align: center;
     max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lbl-bc { width: ${L.innerWMm}mm; height: ${L.barcodeMm}mm; }
@@ -434,9 +453,7 @@ function Modal({
       <div className={`modal-panel${wide ? ' wide' : ''}`} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h3>{title}{subtitle ? <span className="muted" style={{ fontWeight: 400 }}> — {subtitle}</span> : null}</h3>
-          <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
-            <IcClose width={15} height={15} />
-          </button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>Close</button>
         </div>
         <div className="modal-body">{children}</div>
       </div>
@@ -444,19 +461,6 @@ function Modal({
   );
 }
 
-/* small inline icons (no dependency on the icon set beyond printer/close) */
-const IcEye = (p: SVGProps<SVGSVGElement>) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" {...p}>
-    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-    <circle cx="12" cy="12" r="3" />
-  </svg>
-);
-const IcCheckCircle = (p: SVGProps<SVGSVGElement>) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" {...p}>
-    <path d="M22 11.1V12a10 10 0 1 1-5.9-9.1" />
-    <path d="M22 4 12 14.01l-3-3" />
-  </svg>
-);
 // ===========================================================================
 // STICKER SIZE SELECT
 // ===========================================================================
@@ -588,12 +592,11 @@ function StickerPreview({
         {onPrint && (
           <button
             type="button"
-            className="btn-print"
+            className="btn btn-primary btn-sm btn-print"
             disabled={!data.barcode || !validSize}
             onClick={onPrint}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-          >
-            <IcPrinter width={15} height={15} />{printLabel}
+          >{printLabel}
           </button>
         )}
       </div>
@@ -636,17 +639,20 @@ const SAMPLE: StickerData = {
 // same grouping the old <select>'s optgroups used.
 // ===========================================================================
 function ItemAutocomplete({
-  items, itemsWithoutSerials, value, onSelect,
+  items, itemsWithoutSerials, value, onSelect, onType,
 }: {
   items: ItemWithRefs[];
   itemsWithoutSerials: ItemWithRefs[];
   value: number | '';
   onSelect: (id: number | '') => void;
+  /** Every keystroke — lets the form treat an unknown name as a new product. */
+  onType?: (text: string) => void;
 }) {
   const label = (it: ItemWithRefs) => `${it.itemCode ? `${it.itemCode} — ` : ''}${it.name}`;
   const selected = useMemo(() => items.find((it) => it.id === value) ?? null, [items, value]);
 
   const [query, setQuery] = useState(selected ? label(selected) : '');
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const [open, setOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement | null>(null);
 
@@ -706,14 +712,33 @@ function ItemAutocomplete({
     <div ref={boxRef} style={{ position: 'relative' }}>
       <input
         value={query}
-        placeholder=""
         onFocus={() => setOpen(true)}
         onChange={(e) => {
           setQuery(e.target.value);
+          onType?.(e.target.value);
           setOpen(true);
+          const t = e.target.value.trim().toLowerCase();
+          const exact = t ? items.find((it) => it.name.toLowerCase() === t || (it.itemCode ?? '').toLowerCase() === t) : undefined;
+          if (exact) { onSelect(exact.id); return; }
           if (value !== '') onSelect('');
         }}
-        onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
+        ref={inputRef}
+        placeholder="Type any product name, or pick one from the list"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') setOpen(false);
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const first = noSerialMatches[0] ?? allMatches[0];
+            if (first) pick(first);
+          }
+        }}
+        onBlur={() => {
+          if (value !== '' || !q) return;
+          const all = [...noSerialMatches, ...allMatches];
+          const exact = items.find((it) => it.name.toLowerCase() === q || (it.itemCode ?? '').toLowerCase() === q || label(it).toLowerCase() === q);
+          void all;
+          if (exact) pick(exact);
+        }}
       />
       {open && (
         <div
@@ -724,7 +749,7 @@ function ItemAutocomplete({
           }}
         >
           {noResults && (
-            <div className="muted" style={{ padding: '10px 12px', fontSize: 13 }}>No items match “{query}”.</div>
+            <div className="muted" style={{ padding: '10px 12px', fontSize: 13 }}>No catalogue item matches “{query}” — it will be added as a new product.</div>
           )}
           {noSerialMatches.length > 0 && (
             <>
@@ -749,15 +774,22 @@ function ItemAutocomplete({
 }
 
 function GenerateSerialsModal({
-  items, warehouses, itemsWithoutSerials, onClose, onGenerated,
+  items, warehouses, itemsWithoutSerials, existing, onClose, onGenerated,
 }: {
   items: ItemWithRefs[];
+  /** Serials already on file — the next unit number follows on from them. */
+  existing: SerialRow[];
   warehouses: Warehouse[];
   itemsWithoutSerials: ItemWithRefs[];
   onClose: () => void;
   onGenerated: (made: SerialRow[], size: { w: number; h: number }, copies: number, print: boolean) => void;
 }) {
   const [itemId, setItemId] = useState<number | ''>('');
+  const [typedName, setTypedName] = useState('');
+  const [newCategory, setNewCategory] = useState('');
+  const [newBrand, setNewBrand] = useState('');
+  const [newModel, setNewModel] = useState('');
+  const [newSupplier, setNewSupplier] = useState('');
   const [warehouseId, setWarehouseId] = useState<number | ''>('');
   const [count, setCount] = useState(1);
   const [warrantyStartDate, setWarrantyStartDate] = useState<string>(today());
@@ -770,19 +802,45 @@ function GenerateSerialsModal({
 
   const sz = useStickerSize();
   const { suggest } = sz;
-  const selected = useMemo(
+
+  /** Warranty end the server will store: start + months. */
+  const warrantyEnd = useMemo(() => {
+    if (!warrantyStartDate || warrantyMonths == null) return '';
+    const d = new Date(warrantyStartDate);
+    d.setMonth(d.getMonth() + warrantyMonths);
+    return d.toISOString().slice(0, 10);
+  }, [warrantyStartDate, warrantyMonths]);
+  const picked = useMemo(
     () => items.find((it) => String(it.id) === String(itemId)) ?? null,
     [items, itemId],
   );
+  /** A name typed without picking: the product the server will create. */
+  const isNew = !picked && typedName.trim().length > 0;
+  const selected: ItemWithRefs | null = useMemo(() => {
+    if (picked) return picked;
+    if (!isNew) return null;
+    return {
+      id: 0, name: typedName.trim(), itemCode: null, category: newCategory.trim() || null,
+      brand: newBrand.trim() || null, modelNo: newModel.trim() || null, status: 'Active',
+      sourceName: newSupplier.trim() || null,
+    } as unknown as ItemWithRefs;
+  }, [picked, isNew, typedName, newCategory, newBrand, newModel, newSupplier]);
 
   // Suggest a sticker size from the item's category until the user picks one.
   // Depends on `suggest` (a stable useCallback), never on the whole `sz`
   // object, which is rebuilt every render and would loop the effect.
   useEffect(() => { suggest(itemCategory(selected)); }, [selected, suggest]);
 
+  /* The server numbers units after every serial that already has this prefix. */
+  const prefix = selected ? serialPatternFor(selected, 1).slice(0, 10) : '';
+  const startSeq = useMemo(
+    () => (prefix ? existing.filter((x) => (x.serialNo ?? '').toUpperCase().startsWith(prefix)).length : 0),
+    [existing, prefix],
+  );
+
   const preview: StickerData = useMemo(() => {
     if (!selected) return SAMPLE;
-    const serialNo = serialPatternFor(selected, 1);
+    const serialNo = serialPatternFor(selected, startSeq + 1);
     return {
       serialId: 0,
       serialNo,
@@ -792,24 +850,24 @@ function GenerateSerialsModal({
       brand: itemBrand(selected),
       model: itemModel(selected),
       warehouse: txt(warehouses.find((w) => String(w.id) === String(warehouseId))?.warehouseName),
-      warrantyEndDate: '',
+      warrantyEndDate: warrantyEnd,
     };
-  }, [selected, warehouses, warehouseId]);
+  }, [selected, warehouses, warehouseId, startSeq, warrantyEnd]);
 
   // Quantity-driven, client-side preview of every unit that will be created —
   // same idea as Add Stock's per-unit serial table, but read-only: the real
   // serials still come from the server (see the comment on serialPatternFor).
   const safeCount = clamp(1, count || 1, 500);
   const previewRows = useMemo(
-    () => (selected ? Array.from({ length: safeCount }, (_, i) => serialPatternFor(selected, i + 1)) : []),
-    [selected, safeCount],
+    () => (selected ? Array.from({ length: safeCount }, (_, i) => serialPatternFor(selected, startSeq + i + 1)) : []),
+    [selected, safeCount, startSeq],
   );
   const previewSegments = Math.min(safeCount, 20);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
-    if (!itemId) return setError('Please choose an item.');
+    if (!itemId && !typedName.trim()) return setError('Enter the product name.');
     if (!count || count < 1) return setError('Number of units must be at least 1.');
     if (count > 500) return setError('Generate at most 500 units at a time.');
     if (sz.sizeKey === 'custom' && (!sz.customW || !sz.customH)) {
@@ -819,15 +877,20 @@ function GenerateSerialsModal({
     setSaving(true);
     try {
       const payload: SerialGenerateRequest = {
-        itemId: Number(itemId),
+        itemId: itemId ? Number(itemId) : (null as unknown as number),
+        itemName: itemId ? null : typedName.trim(),
+        category: itemId ? null : newCategory.trim() || null,
+        brand: itemId ? null : newBrand.trim() || null,
+        model: itemId ? null : newModel.trim() || null,
+        supplier: itemId ? null : newSupplier.trim() || null,
         warehouseId: warehouseId ? Number(warehouseId) : null,
         count: Number(count),
         warrantyStartDate: warrantyStartDate || null,
         warrantyMonths: warrantyMonths ?? null,
         reference: reference.trim() || null,
         stickerSizeKey: sz.sizeKey,
-        stickerWidthMm: sz.size.w || null,
-        stickerHeightMm: sz.size.h || null,
+        stickerWidthMm: sz.size.w ? Math.round(sz.size.w) : null,
+        stickerHeightMm: sz.size.h ? Math.round(sz.size.h) : null,
         barcodeFormat: BARCODE_FORMAT,
       };
       const made = await post<SerialRow[]>('/api/store/serials/generate', payload);
@@ -841,21 +904,19 @@ function GenerateSerialsModal({
   };
 
   return (
-    <Modal title="Generate Barcodes" onClose={onClose} wide>
-      {error && <div className="error">{error}</div>}
+    <Modal title="Generate Barcodes" subtitle="new product" onClose={onClose} wide>
 
       <form onSubmit={submit}>
         <div className="subpanel">
-          <h4>ITEMS DETAILS</h4>
+          <h4>NEW PRODUCT DETAILS</h4>
           <div className="form-grid-2">
-            <Field label="Item" required>
-              <ItemAutocomplete
-                items={items}
-                itemsWithoutSerials={itemsWithoutSerials}
-                value={itemId}
-                onSelect={setItemId}
-              />
+            <Field label="Product name" required>
+              <input value={typedName} onChange={(e) => setTypedName(e.target.value)} placeholder="e.g. Dell Latitude 5440 Laptop" autoFocus />
             </Field>
+            <Field label="Category"><input value={newCategory} onChange={(e) => setNewCategory(e.target.value)} placeholder="Laptop" /></Field>
+            <Field label="Brand"><input value={newBrand} onChange={(e) => setNewBrand(e.target.value)} placeholder="Dell" /></Field>
+            <Field label="Model"><input value={newModel} onChange={(e) => setNewModel(e.target.value)} placeholder="Latitude 5440" /></Field>
+            <Field label="Supplier"><input value={newSupplier} onChange={(e) => setNewSupplier(e.target.value)} placeholder="Supplier name" /></Field>
             <Field label="Warehouse">
               <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value ? Number(e.target.value) : '')}>
                 <option value="">— none —</option>
@@ -882,15 +943,52 @@ function GenerateSerialsModal({
             <div className="draft-note" style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
               <span>Barcode pattern for this item:</span>
               <code className="mono" style={{ fontWeight: 700, fontSize: 15, letterSpacing: '.12em', background: '#fff', border: '1px solid #e6e7f0', borderRadius: 8, padding: '4px 10px' }}>
-                {serialPatternFor(selected, 1)}
+                {serialPatternFor(selected, startSeq + 1)}
               </code>
               <span className="muted" style={{ fontSize: 12 }}>
-                2 characters each from category · brand · model · status · supplier, then a 2-digit unit
-                sequence (01, 02…). The server owns the sequence, so simultaneous generations never collide.
+                2 characters each from category · brand · model · status · supplier, then the unit number.
+                {startSeq > 0 ? ` ${startSeq} already exist, so numbering continues from ${String(startSeq + 1).padStart(2, '0')}.` : ' Numbering starts at 01.'}
               </span>
             </div>
           )}
         </div>
+
+        {selected && (
+          <div className="subpanel sr-preview">
+            <h4 style={{ marginTop: 0 }}>Preview</h4>
+            <div className="sr-preview-grid">
+              <div><label>Item</label><b>{selected.name}</b></div>
+              <div><label>Item code</label><b className="mono">Issued on save</b></div>
+              <div><label>Category</label><b>{itemCategory(selected) || '—'}</b></div>
+              <div><label>Brand</label><b>{itemBrand(selected) || '—'}</b></div>
+              <div><label>Model</label><b>{itemModel(selected) || '—'}</b></div>
+              <div><label>Supplier</label><b>{itemSupplier(selected) || '—'}</b></div>
+              <div><label>Warehouse</label><b>{txt(warehouses.find((w) => String(w.id) === String(warehouseId))?.warehouseName) || '—'}</b></div>
+              <div><label>Quantity</label><b>{safeCount} unit{safeCount === 1 ? '' : 's'}</b></div>
+              <div><label>Invoice</label><b>{reference.trim() || '—'}</b></div>
+              <div><label>Warranty</label><b>{warrantyStartDate ? day(warrantyStartDate) : '—'}{warrantyEnd ? ` → ${day(warrantyEnd)}` : ''}</b></div>
+              <div><label>Sticker</label><b>{sz.size.w} × {sz.size.h} mm{copies > 1 ? ` · ${copies} copies` : ''}</b></div>
+              <div><label>Serial numbers</label><b className="mono">{previewRows[0]}{previewRows.length > 1 ? ` … ${previewRows[previewRows.length - 1]}` : ''}</b></div>
+            </div>
+
+            <div className="sr-bars">
+              {previewRows.slice(0, 6).map((code) => (
+                <div className="sr-bar" key={code}>
+                  <div className="sr-bar-name">{selected.name}</div>
+                  <div className="sr-bar-svg" dangerouslySetInnerHTML={{ __html: barcodeSvgMarkup(code) }} />
+                  <div className="sr-bar-code mono">{code}</div>
+                  <div className="sr-bar-meta">{[itemBrand(selected), itemModel(selected)].filter(Boolean).join(' · ') || selected.itemCode || ''}</div>
+                </div>
+              ))}
+              {previewRows.length > 6 && <div className="sr-bar more">+ {previewRows.length - 6} more</div>}
+            </div>
+          </div>
+        )}
+        {!selected && (
+          <div className="subpanel sr-preview sr-preview-empty">
+            Enter the product name and details above — the serials and barcodes preview here.
+          </div>
+        )}
 
         {/* Two-column layout, same idea as Add Stock: the quantity-driven unit
             list on the left, sticker size + live label preview on the right. */}
@@ -960,9 +1058,10 @@ function GenerateSerialsModal({
           </div>
         </div>
 
+        {error && <div className="error" style={{ marginTop: 12 }}>{error}</div>}
         <div className="modal-actions">
-          <button type="button" className="btn-secondary" onClick={onClose} disabled={saving}>Cancel</button>
-          <button type="submit" className="btn-primary" disabled={saving}>
+          <button type="button" className="btn btn-ghost" onClick={onClose} disabled={saving}>Cancel</button>
+          <button type="submit" className="btn btn-primary" disabled={saving}>
             {saving ? 'Generating…' : `Generate ${count > 1 ? `${count} barcodes` : 'barcode'}`}
           </button>
         </div>
@@ -1007,7 +1106,6 @@ function GeneratedBatchModal({
       wide
     >
       <div className="draft-note" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-        <IcCheckCircle width={18} height={18} style={{ flex: '0 0 auto', color: 'inherit' }} />
         <span>
           <b>{rows.length}</b> serial number{rows.length === 1 ? '' : 's'} and matching {BARCODE_FORMAT} barcode
           {rows.length === 1 ? '' : 's'}{' '}
@@ -1070,14 +1168,13 @@ function GeneratedBatchModal({
       </div>
 
       <div className="modal-actions">
-        <button type="button" className="btn-secondary" onClick={onClose}>Close</button>
+        <button type="button" className="btn btn-ghost" onClick={onClose}>Close</button>
         <button
           type="button"
-          className="btn-primary"
+          className="btn btn-primary"
           onClick={onPrintAll}
           style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}
         >
-          <IcPrinter width={15} height={15} />
           Print all {rows.length}{copies > 1 ? ` (${copies}× each)` : ''}
         </button>
       </div>
@@ -1112,6 +1209,16 @@ function SerialDetailsModal({
   const [copies, setCopies] = useState(1);
 
   const sz = useStickerSize(suggestedSizeKey(itemCategory(serial.item)));
+  /* Start from the size this serial was generated for, when one was saved. */
+  const savedSize = serial.item as (ItemWithRefs & { stickerSizeKey?: string | null; stickerWidthMm?: number | null; stickerHeightMm?: number | null }) | null | undefined;
+  const { selectKey: pickSizeKey, setCustom: pickCustom } = sz;
+  useEffect(() => {
+    const k = savedSize?.stickerSizeKey, w = savedSize?.stickerWidthMm, h = savedSize?.stickerHeightMm;
+    if (!w || !h) return;
+    if (k && k !== 'custom' && STICKER_SIZE_PRESETS.some((p) => p.key === k)) pickSizeKey(k);
+    else { pickSizeKey('custom'); pickCustom(w, h); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serial.id]);
   const sticker = useMemo(() => toSticker(serial), [serial]);
 
   const set = <K extends keyof SerialUpdateRequest>(key: K, value: SerialUpdateRequest[K]) =>
@@ -1246,7 +1353,7 @@ function SerialDetailsModal({
       <div className="modal-actions">
         {editing ? (
           <>
-            <button type="button" className="btn-secondary" disabled={saving}
+            <button type="button" className="btn btn-ghost" disabled={saving}
               onClick={() => {
                 setDraft({
                   status: serial.status ?? 'IN_STOCK',
@@ -1259,14 +1366,14 @@ function SerialDetailsModal({
               }}>
               Cancel
             </button>
-            <button type="button" className="btn-primary" onClick={save} disabled={saving}>
+            <button type="button" className="btn btn-primary" onClick={save} disabled={saving}>
               {saving ? 'Saving…' : 'Save Changes'}
             </button>
           </>
         ) : (
           <>
-            <button type="button" className="btn-secondary" onClick={onClose}>Close</button>
-            <button type="button" className="btn-primary" onClick={() => setEditing(true)}>Edit</button>
+            <button type="button" className="btn btn-ghost" onClick={onClose}>Close</button>
+            <button type="button" className="btn btn-primary" onClick={() => setEditing(true)}>Edit</button>
           </>
         )}
       </div>
@@ -1284,6 +1391,15 @@ export default function SerialsPage() {
 
   const [q, setQ] = useState('');
   const [warrantyFilter, setWarrantyFilter] = useState<'ALL' | 'EXPIRING' | 'EXPIRED'>('ALL');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [statusF, setStatusF] = useState('');
+  const [whF, setWhF] = useState('');
+  const [itemF, setItemF] = useState('');
+  const [printedF, setPrintedF] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  /** Serials made by the last Generate — tagged "New" and listed first. */
+  const [freshIds, setFreshIds] = useState<Set<number>>(new Set());
   const [checked, setChecked] = useState<Set<number>>(new Set());
 
   const [showGenerate, setShowGenerate] = useState(false);
@@ -1347,13 +1463,60 @@ export default function SerialsPage() {
       const m = monthsLeft(s.warrantyEndDate);
       if (warrantyFilter === 'EXPIRING' && !(m != null && m > 0 && m <= 3)) return false;
       if (warrantyFilter === 'EXPIRED' && !(m != null && m <= 0)) return false;
+      if (statusF && s.status !== statusF) return false;
+      if (whF && String(s.warehouse?.id ?? '') !== whF) return false;
+      if (itemF && String(s.item?.id ?? '') !== itemF) return false;
+      if (printedF === 'yes' && !s.stickerPrinted) return false;
+      if (printedF === 'no' && s.stickerPrinted) return false;
+      const d = (s.createdAt ?? '').slice(0, 10);
+      if (fromDate && (!d || d < fromDate)) return false;
+      if (toDate && (!d || d > toDate)) return false;
       if (!n) return true;
       return [
         s.serialNo, s.barcode, s.item?.name, s.item?.itemCode,
-        itemBrand(s.item), itemModel(s.item), s.warehouse?.warehouseName,
+        itemBrand(s.item), itemModel(s.item), s.warehouse?.warehouseName, s.reference, s.imei,
       ].some((v) => (v ?? '').toLowerCase().includes(n));
-    });
-  }, [serials, q, warrantyFilter]);
+    }).sort((a, b) => Number(freshIds.has(b.id)) - Number(freshIds.has(a.id)));
+  }, [serials, q, warrantyFilter, statusF, whF, itemF, printedF, fromDate, toDate, freshIds]);
+
+  const activeFilters = [statusF, whF, itemF, printedF, fromDate, toDate].filter(Boolean).length;
+  const clearFilters = () => { setStatusF(''); setWhF(''); setItemF(''); setPrintedF(''); setFromDate(''); setToDate(''); };
+
+  /** Items that actually have serials, for the item filter. */
+  const serialItems = useMemo(() => {
+    const m = new Map<number, string>();
+    for (const x of serials) if (x.item) m.set(x.item.id, x.item.itemCode ? `${x.item.itemCode} · ${x.item.name}` : x.item.name);
+    return [...m.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  }, [serials]);
+
+  const counts = useMemo(() => ({
+    inStock: serials.filter(x => x.status === 'IN_STOCK').length,
+    notPrinted: serials.filter(x => !x.stickerPrinted).length,
+  }), [serials]);
+
+  const doExport = () => {
+    const cols: CsvColumn<SerialRow>[] = [
+      { header: 'Serial No', value: x => formatSerialNo(x.serialNo) },
+      { header: 'Barcode', value: x => x.barcode },
+      { header: 'IMEI', value: x => x.imei },
+      { header: 'Item Code', value: x => x.item?.itemCode },
+      { header: 'Item', value: x => x.item?.name },
+      { header: 'Category', value: x => itemCategory(x.item) },
+      { header: 'Brand', value: x => itemBrand(x.item) },
+      { header: 'Model', value: x => itemModel(x.item) },
+      { header: 'Warehouse', value: x => x.warehouse?.warehouseName },
+      { header: 'Status', value: x => statusLabel(x.status) },
+      { header: 'Warranty Start', value: x => csvDate(x.warrantyStartDate) },
+      { header: 'Warranty End', value: x => csvDate(x.warrantyEndDate) },
+      { header: 'Warranty Left (months)', value: x => monthsLeft(x.warrantyEndDate) },
+      { header: 'Age in Store (days)', value: x => ageDays(x.createdAt) },
+      { header: 'Sticker Printed', value: x => (x.stickerPrinted ? 'Yes' : 'No') },
+      { header: 'Print Count', value: x => x.printCount ?? '' },
+      { header: 'Reference', value: x => x.reference },
+      { header: 'Created', value: x => csvDateTime(x.createdAt) },
+    ];
+    exportCsv('serials-barcodes', cols, shown);
+  };
 
   const itemsWithoutSerials = useMemo(
     () => items.filter((it) => !serials.some((s) => s.item?.id === it.id)),
@@ -1426,11 +1589,29 @@ export default function SerialsPage() {
     markPrinted(rows.map((r) => r.serialId).filter(Boolean));
   }, [sz.size, copies, markPrinted]);
 
-  const printChecked = () => print(serials.filter((s) => checked.has(s.id)).map(toSticker));
-  const printOne = (s: SerialRow) => print([toSticker(s)]);
+  /** The size a serial was generated for (saved on its item), else the default. */
+  const sizeOf = (s: SerialRow | undefined) => {
+    const it = s?.item as (ItemWithRefs & { stickerWidthMm?: number | null; stickerHeightMm?: number | null }) | undefined | null;
+    return it?.stickerWidthMm && it?.stickerHeightMm ? { w: it.stickerWidthMm, h: it.stickerHeightMm } : sz.size;
+  };
+  /* Several serials may have different sticker sizes — send one print job per size. */
+  const printRows = (rows: SerialRow[]) => {
+    const bySize = new Map<string, { size: { w: number; h: number }; rows: SerialRow[] }>();
+    for (const r of rows) {
+      const size = sizeOf(r);
+      const k = `${size.w}x${size.h}`;
+      const g = bySize.get(k) ?? { size, rows: [] };
+      g.rows.push(r); bySize.set(k, g);
+    }
+    for (const g of bySize.values()) print(g.rows.map(toSticker), g.size);
+  };
+  const printChecked = () => printRows(serials.filter((s) => checked.has(s.id)));
+  const printOne = (s: SerialRow) => print([toSticker(s)], sizeOf(s));
 
   const onGenerated = (made: SerialRow[], size: { w: number; h: number }, n: number, doPrint: boolean) => {
-    setNotice(`Generated ${made.length} serial${made.length === 1 ? '' : 's'} with ${BARCODE_FORMAT} barcodes.`);
+    setNotice(`Generated ${made.length} serial${made.length === 1 ? '' : 's'} with ${BARCODE_FORMAT} barcodes — they are listed first below, ready to print.`);
+    setFreshIds(new Set(made.map(m => m.id)));
+    setWarrantyFilter('ALL'); clearFilters(); setQ('');
     refreshAll();
     if (made.length) {
       setPreviewId(made[0].id);
@@ -1441,68 +1622,139 @@ export default function SerialsPage() {
     if (doPrint && made.length) print(made.map(toSticker), size, n);
   };
 
+  const selectedRows = serials.filter((x) => checked.has(x.id));
+
   return (
     <div className="serials-page">
-      {error && <div className="error" style={{ marginBottom: 12 }}>{error}</div>}
-      {notice && <div className="draft-note" style={{ marginBottom: 12 }}>{notice}</div>}
-
-      {/* ---------------- label studio ---------------- */}
-      <div className="panel" style={{ marginBottom: 12 }}>
-        <div className="panel-head" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <button type="button" className="btn btn-primary" onClick={() => print([previewSticker])}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-            <IcPrinter width={16} height={16} />Print this sticker
-          </button>
-          {checked.size > 0 && (
-            <button type="button" className="btn btn-ghost" onClick={printChecked}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-              <IcPrinter width={16} height={16} />Print {checked.size} sticker{checked.size === 1 ? '' : 's'}
-            </button>
-          )}
-          <AddButton label="Generate Barcodes" onClick={() => { setShowGenerate(true); setError(''); setNotice(''); }} />
+      <div className="figs sr-figs">
+        <div className="fig">
+          <div className="k">Serials</div>
+          <div className="v">{serials.length}</div>
+          <div className="s">Every unit with a barcode</div>
         </div>
-        <div className="panel-body">
-          <div className="subpanel">
-            <div className="form-grid-2">
-              <Field label="Size">
-                <StickerSizeSelect
-                  sizeKey={sz.sizeKey}
-                  customW={sz.customW}
-                  customH={sz.customH}
-                  onChangeKey={sz.selectKey}
-                  onChangeCustom={sz.setCustom}
-                />
-              </Field>
-              <Field label="Copies">
-                <input type="number" min={1} max={50} value={copies}
-                  onChange={(e) => setCopies(clamp(1, Number(e.target.value) || 1, 50))} />
-              </Field>
-            </div>
-            <StickerPreview data={previewSticker} size={sz.size} copies={copies} />
-          </div>
+        <div className="fig green">
+          <div className="k">In stock</div>
+          <div className="v">{counts.inStock}</div>
+          <div className="s">On the shelf now</div>
         </div>
+        <button type="button" className={`fig fig-pick ${expiringCount ? 'amber' : ''}${warrantyFilter === 'EXPIRING' ? ' on' : ''}`}
+          onClick={() => setWarrantyFilter(w => (w === 'EXPIRING' ? 'ALL' : 'EXPIRING'))}>
+          <div className="k">Warranty expiring</div>
+          <div className="v">{expiringCount}</div>
+          <div className="s">Within 3 months</div>
+        </button>
+        <button type="button" className={`fig fig-pick ${expiredCount ? 'red' : ''}${warrantyFilter === 'EXPIRED' ? ' on' : ''}`}
+          onClick={() => setWarrantyFilter(w => (w === 'EXPIRED' ? 'ALL' : 'EXPIRED'))}>
+          <div className="k">Warranty expired</div>
+          <div className="v">{expiredCount}</div>
+          <div className="s">Past the end date</div>
+        </button>
+        <button type="button" className={`fig fig-pick${printedF === 'no' ? ' on' : ''}`}
+          onClick={() => { setPrintedF(v => (v === 'no' ? '' : 'no')); setFiltersOpen(true); }}>
+          <div className="k">Not printed</div>
+          <div className="v">{counts.notPrinted}</div>
+          <div className="s">Sticker never printed</div>
+        </button>
       </div>
 
+      <div className="sr-actions">
+        <div>
+          <b>Need new serials?</b>
+          <span>Pick an item, fill the details and sticker size, then generate barcodes for every unit.</span>
+        </div>
+        <button type="button" className="btn btn-primary" onClick={() => { setShowGenerate(true); setError(''); setNotice(''); }}>
+          + Generate barcode
+        </button>
+      </div>
+
+      {error && <div className="error" style={{ marginBottom: 12 }}>{error}</div>}
+      {notice && <div className="ok" style={{ marginBottom: 12 }}>{notice}</div>}
+
       {/* ---------------- serial register ---------------- */}
-      <div className="panel">
-        <div className="panel-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <div className="seg-filter">
-            <button type="button" className={warrantyFilter === 'ALL' ? 'on' : ''} onClick={() => setWarrantyFilter('ALL')}>
-              All ({serials.length})
-            </button>
-            <button type="button" className={warrantyFilter === 'EXPIRING' ? 'on' : ''} onClick={() => setWarrantyFilter('EXPIRING')}>
-              Expiring ({expiringCount})
-            </button>
-            <button type="button" className={warrantyFilter === 'EXPIRED' ? 'on' : ''} onClick={() => setWarrantyFilter('EXPIRED')}>
-              Expired ({expiredCount})
-            </button>
+      <div className="card">
+        <div className="card-head">
+          <div>
+            <h2>Serials &amp; barcodes</h2>
+            <p className="q-sub">
+              {shown.length === serials.length ? `${serials.length} serials` : `Showing ${shown.length} of ${serials.length}`}
+              {' · '}Double-click a row to see its details
+            </p>
           </div>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <SearchBox value={q} onChange={setQ} placeholder="Search..." />
+          <div className="head-tools">
+            <select className="tbar-select sr-warranty" value={warrantyFilter}
+              onChange={(e) => setWarrantyFilter(e.target.value as 'ALL' | 'EXPIRING' | 'EXPIRED')} aria-label="Warranty">
+              <option value="ALL">All ({serials.length})</option>
+              <option value="EXPIRING">Expiring ({expiringCount})</option>
+              <option value="EXPIRED">Expired ({expiredCount})</option>
+            </select>
+            <input type="search" className="q-search" value={q} onChange={(e) => setQ(e.target.value)}
+              placeholder="Search serial, barcode, item, brand, warehouse" aria-label="Search serials" />
+            <button type="button" className="btn btn-export" onClick={doExport} disabled={!shown.length}>Download Excel</button>
+            <button type="button" className={`btn btn-ghost q-filter-btn${filtersOpen || activeFilters ? ' on' : ''}`}
+              onClick={() => setFiltersOpen(o => !o)} aria-expanded={filtersOpen}>
+              Filter{activeFilters > 0 && <span className="q-count">{activeFilters}</span>}
+            </button>
           </div>
         </div>
 
-        <div className="panel-body" style={{ overflowX: 'auto' }}>
+        {filtersOpen && (
+          <div className="filter-bar">
+            <div className="fb-field">
+              <label htmlFor="sf-status">Status</label>
+              <select id="sf-status" className="tbar-select" value={statusF} onChange={(e) => setStatusF(e.target.value)}>
+                <option value="">All statuses</option>
+                {SERIAL_STATUSES.map((x) => <option key={x} value={x}>{statusLabel(x)}</option>)}
+              </select>
+            </div>
+            <div className="fb-field">
+              <label htmlFor="sf-wh">Warehouse</label>
+              <select id="sf-wh" className="tbar-select" value={whF} onChange={(e) => setWhF(e.target.value)}>
+                <option value="">All warehouses</option>
+                {warehouses.map((w) => <option key={w.id} value={w.id}>{w.warehouseName}</option>)}
+              </select>
+            </div>
+            <div className="fb-field fb-report">
+              <label htmlFor="sf-item">Item</label>
+              <select id="sf-item" className="tbar-select" value={itemF} onChange={(e) => setItemF(e.target.value)}>
+                <option value="">All items</option>
+                {serialItems.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            </div>
+            <div className="fb-field">
+              <label htmlFor="sf-printed">Sticker</label>
+              <select id="sf-printed" className="tbar-select" value={printedF} onChange={(e) => setPrintedF(e.target.value)}>
+                <option value="">Printed or not</option>
+                <option value="yes">Printed</option>
+                <option value="no">Not printed</option>
+              </select>
+            </div>
+            <div className="fb-field">
+              <label htmlFor="sf-from">Added from</label>
+              <input id="sf-from" type="date" value={fromDate} max={toDate || undefined} onChange={(e) => setFromDate(e.target.value)} />
+            </div>
+            <div className="fb-field">
+              <label htmlFor="sf-to">To</label>
+              <input id="sf-to" type="date" value={toDate} min={fromDate || undefined} onChange={(e) => setToDate(e.target.value)} />
+            </div>
+            <div className="fb-actions">
+              <button type="button" className="btn btn-ghost" onClick={clearFilters} disabled={!activeFilters}>Clear filters</button>
+            </div>
+          </div>
+        )}
+
+        {checked.size > 0 && (
+          <div className="sr-selbar">
+            <span><b>{checked.size}</b> selected</span>
+            <button type="button" className="btn btn-primary btn-sm" onClick={printChecked}>Print {checked.size} sticker{checked.size === 1 ? '' : 's'}</button>
+            <button type="button" className="btn btn-ghost btn-sm"
+              onClick={() => setBatchModal({ rows: selectedRows, size: sizeOf(selectedRows[0]), copies, title: 'Selected serials', fresh: false })}>
+              Review selected
+            </button>
+            <button type="button" className="pd-textbtn" onClick={() => setChecked(new Set())}>Clear selection</button>
+          </div>
+        )}
+
+        <div className="q-table">
           <table className="dtable">
             <thead>
               <tr>
@@ -1515,100 +1767,93 @@ export default function SerialsPage() {
                     disabled={visibleIds.length === 0}
                   />
                 </th>
-                <th>Serial No</th>
+                <th>Serial</th>
                 <th>Item</th>
                 <th>Barcode</th>
                 <th>Warehouse</th>
-                <th>Warranty Left</th>
-                <th>Age in Store</th>
+                <th>Warranty left</th>
+                <th>Age in store</th>
                 <th>Status</th>
-                <th style={{ textAlign: 'right' }}>Actions</th>
+                <th>Sticker</th>
+                <th />
               </tr>
             </thead>
             <tbody>
               {shown.map((s) => {
                 const ml = monthsLeft(s.warrantyEndDate);
                 const ad = ageDays(s.createdAt);
+                const group = batchGroups.get(batchKeyOf(s)) ?? [s];
                 return (
                   <tr
                     key={s.id}
-                    className={`row-link${previewId === s.id ? ' on' : ''}`}
+                    className={`row-link${previewId === s.id ? ' on' : ''}${freshIds.has(s.id) ? ' sr-fresh' : ''}`}
                     onClick={() => setPreviewId(s.id)}
-                    title="Click to preview this sticker"
+                    onDoubleClick={() => setDetailId(s.id)}
+                    title="Double-click for details"
                   >
-                    <td onClick={(e) => e.stopPropagation()}>
+                    <td onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
                       <input type="checkbox" checked={checked.has(s.id)} onChange={() => toggle(s.id)}
                         aria-label={`Select ${s.serialNo}`} />
                     </td>
-                    <td className="doc mono">
-                      <b>{formatSerialNo(s.serialNo)}</b>
-                      {(() => {
-                        const group = batchGroups.get(batchKeyOf(s)) ?? [s];
-                        if (group.length > 1) {
-                          return (
-                            <button
-                              type="button"
-                              className="link-batch muted"
-                              style={{ display: 'block', fontSize: 11, marginTop: 2, background: 'none', border: 0, padding: 0, cursor: 'pointer', textDecoration: 'underline' }}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setBatchModal({
-                                  rows: group,
-                                  size: sz.size,
-                                  copies,
-                                  title: 'Batch Details',
-                                  fresh: false,
-                                });
-                              }}
-                            >
-                              View batch ({group.length})
-                            </button>
-                          );
-                        }
-                        return s.autoGenerated ? <div className="muted">auto</div> : null;
-                      })()}
+                    <td className="q-nowrap">
+                      <span className="doc mono">{formatSerialNo(s.serialNo)}</span>
+                      {freshIds.has(s.id) && <span className="sr-new">New</span>}
+                      {group.length > 1 ? (
+                        <button
+                          type="button"
+                          className="sr-batch"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setBatchModal({ rows: group, size: sizeOf(group[0]), copies, title: 'Batch details', fresh: false });
+                          }}
+                          onDoubleClick={(e) => e.stopPropagation()}
+                        >
+                          View batch ({group.length})
+                        </button>
+                      ) : s.autoGenerated ? <div className="q-meta">auto</div> : null}
                     </td>
                     <td>
                       <b>{s.item?.name ?? '—'}</b>
-                      {s.item?.itemCode && <div className="muted">{s.item.itemCode}</div>}
+                      <div className="q-meta">{[s.item?.itemCode, itemBrand(s.item)].filter(Boolean).join(' · ') || '—'}</div>
                     </td>
-                    <td className="mono" style={{ letterSpacing: '.05em' }}>{s.barcode ?? '—'}</td>
-                    <td>{s.warehouse?.warehouseName ?? <span className="muted">—</span>}</td>
-                    <td>
+                    <td className="mono sr-code">{s.barcode ?? '—'}</td>
+                    <td>{s.warehouse?.warehouseName ?? <span className="q-meta">—</span>}</td>
+                    <td className="q-nowrap">
                       {s.warrantyEndDate ? (
                         <>
                           <span className="chip-dot">
                             <span className="dot" style={{ background: warrantyColor(s.warrantyEndDate) }} />
                             {ml != null ? (ml <= 0 ? 'Expired' : `${ml} mo`) : '—'}
                           </span>
-                          <div className="muted">till {day(s.warrantyEndDate)}</div>
+                          <div className="q-meta">till {day(s.warrantyEndDate)}</div>
                         </>
-                      ) : <span className="muted">—</span>}
+                      ) : <span className="q-meta">—</span>}
                     </td>
-                    <td>
+                    <td className="q-nowrap">
                       <span className="chip-dot">
                         <span className="dot" style={{ background: ageColor(s.createdAt) }} />
                         {ad != null ? `${ad} d` : '—'}
                       </span>
                     </td>
                     <td><Pill cls={STATUS_PILL[s.status] ?? 'pill-blue'}>{statusLabel(s.status)}</Pill></td>
-                    <td onClick={(e) => e.stopPropagation()}>
-                      <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDetailId(s.id)}
-                          style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                          <IcEye width={14} height={14} />Details
-                        </button>
-                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => printOne(s)}
-                          style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                          <IcPrinter width={14} height={14} />Sticker
-                        </button>
+                    <td className="q-nowrap">
+                      {s.stickerPrinted
+                        ? <span className="sr-printed">Printed{s.printCount && s.printCount > 1 ? ` ×${s.printCount}` : ''}</span>
+                        : <span className="sr-unprinted">Not printed</span>}
+                    </td>
+                    <td onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+                      <div className="q-acts">
+                        <button type="button" className="pd-textbtn" onClick={() => setDetailId(s.id)}>Details</button>
+                        <button type="button" className="pd-textbtn" onClick={() => printOne(s)}>Print</button>
                       </div>
                     </td>
                   </tr>
                 );
               })}
               {shown.length === 0 && (
-                <tr><td colSpan={9} className="empty">No serials match your search.</td></tr>
+                <tr><td colSpan={10} className="empty">
+                  {serials.length === 0 ? 'No serials yet — use Generate barcode to create the first ones.' : 'No serials match the current search or filters.'}
+                </td></tr>
               )}
             </tbody>
           </table>
@@ -1620,6 +1865,7 @@ export default function SerialsPage() {
           items={items}
           warehouses={warehouses}
           itemsWithoutSerials={itemsWithoutSerials}
+          existing={serials}
           onClose={() => setShowGenerate(false)}
           onGenerated={onGenerated}
         />

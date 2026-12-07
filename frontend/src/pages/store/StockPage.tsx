@@ -1428,12 +1428,15 @@ const stockStatusLabel = (r: StockSummary): string =>
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+/** All stock, only what has fallen low, or only what has run out. */
+type StatusFilter = 'ALL' | 'LOW' | 'OUT';
+
 export default function StockPage({ readOnly = false }: { readOnly?: boolean } = {}) {
   const [rows, setRows] = useState<StockSummary[]>([]);
   const [allItems, setAllItems] = useState<Item[]>([]);
   const [warehouses, setWarehouses] = useState<WarehouseOption[]>([]);
   const [q, setQ] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'LOW' | 'OUT'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [categoryTab, setCategoryTab] = useState<CategoryTab>('All');
   const [brandFilter, setBrandFilter] = useState('');
   const [warehouseFilter, setWarehouseFilter] = useState<number | ''>('');
@@ -1589,13 +1592,19 @@ export default function StockPage({ readOnly = false }: { readOnly?: boolean } =
 
       <div className="panel">
         <div className="panel-head stock-toolbar">
-          <div className="seg-filter">
-            <button type="button" className={statusFilter === 'ALL' ? 'on' : ''} onClick={() => setStatusFilter('ALL')}>All ({rows.length})</button>
-            <button type="button" className={statusFilter === 'LOW' ? 'on' : ''} onClick={() => setStatusFilter('LOW')}>Low ({lowCount})</button>
-            <button type="button" className={statusFilter === 'OUT' ? 'on' : ''} onClick={() => setStatusFilter('OUT')}>Out ({outCount})</button>
-          </div>
-
           <div className="stock-filters">
+            <label className="filter-field">
+              <span className="tbar-label">Stock status</span>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+              >
+                <option value="ALL">All stock ({rows.length})</option>
+                <option value="LOW">Low stock ({lowCount})</option>
+                <option value="OUT">Out of stock ({outCount})</option>
+              </select>
+            </label>
+
             <label className="filter-field">
               <span className="tbar-label">Category</span>
               <select value={categoryTab} onChange={(e) => setCategoryTab(e.target.value as CategoryTab)}>

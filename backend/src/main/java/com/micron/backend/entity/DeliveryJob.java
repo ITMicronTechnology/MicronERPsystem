@@ -98,6 +98,9 @@ public class DeliveryJob {
     /** Name of the admin / IT officer who sent the job through. */
     private String requestedByName;
 
+    /** Employee id of whoever sent it - completions and rejections are reported back to them. */
+    private Long requestedById;
+
     /** Officer's work-in-progress entry, hidden from the queue until submitted. */
     @Builder.Default
     private boolean draft = false;

@@ -5,4 +5,4 @@ package com.micron.backend.entity;
  * page and the red badge count in the sidebar (ADMIN and IT_DEPARTMENT jobs
  * are the ones flagged).
  */
-public enum DeliveryJobSource { ADMIN, SYSTEM_ADMIN, IT_DEPARTMENT, EMERGENCY }
+public enum DeliveryJobSource { ADMIN, SYSTEM_ADMIN, IT_DEPARTMENT, EMERGENCY, ACCOUNTS }

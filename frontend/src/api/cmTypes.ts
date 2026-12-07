@@ -9,6 +9,12 @@ export interface IntakeItem {
   details: string;
   quantity: number;
   warranty: string;
+  /**
+   * One serial per unit on this line, newline-separated — six units means up
+   * to six serials. Kept per line because one job can bring in two different
+   * products, each with its own serials.
+   */
+  serials: string;
 }
 
 export interface Intake {

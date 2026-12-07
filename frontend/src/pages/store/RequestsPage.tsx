@@ -2,7 +2,8 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { get, post, put } from '../../api/client';
 import { Item, Warehouse } from '../../api/invTypes';
 import { StockRequest, day, today } from '../../api/storeTypes';
-import { SecHead, SubCard, Field, SearchBox, AddButton, Pill } from '../procrument/ui';
+import { SecHead, SubCard, Field, AddButton, Pill } from '../procrument/ui';
+import { exportCsv, csvDate, csvDateTime } from '../../lib/csv';
 import { IcClose } from '../../components/icons';
 
 const PILL: Record<string, string> = { PENDING: 'pill-amber', APPROVED: 'pill-blue', ISSUED: 'pill-green', REJECTED: 'pill-red', CANCELLED: 'pill-blue' };
@@ -283,6 +284,12 @@ export default function RequestsPage() {
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<'ALL' | 'PENDING'>('ALL');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [statusF, setStatusF] = useState('');
+  const [deptF, setDeptF] = useState('');
+  const [whF, setWhF] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [f, setF] = useState<Record<string, any>>({});
@@ -347,7 +354,10 @@ export default function RequestsPage() {
 
     try {
       if (editingId) { await put(`/api/store/requests/${editingId}`, payload); setNotice('Saved.'); }
-      else { const r = await post<StockRequest>('/api/store/requests', payload); setNotice(`Created ${(r as any).requestNo}.`); }
+      else {
+        const made = await post<StockRequest[]>('/api/store/requests', payload);
+        setNotice(`Created ${(Array.isArray(made) ? made : [made]).map(r => (r as any).requestNo).join(', ')}.`);
+      }
       setFormOpen(false); load();
     } catch (err) { setError(err instanceof Error ? err.message : 'Save failed'); }
   };
@@ -361,11 +371,47 @@ export default function RequestsPage() {
     const n = q.trim().toLowerCase();
     return rows.filter(r => {
       if (filter === 'PENDING' && r.status !== 'PENDING') return false;
+      if (statusF && r.status !== statusF) return false;
+      if (deptF && ((r as any).department ?? '').trim() !== deptF) return false;
+      if (whF && !linesOf(r).some(l => String(l.warehouse?.id ?? '') === whF)) return false;
+      const d = String((r as any).createdAt ?? '').slice(0, 10);
+      if (fromDate && (!d || d < fromDate)) return false;
+      if (toDate && (!d || d > toDate)) return false;
       if (!n) return true;
-      const itemNames = linesOf(r).map(l => l.item?.name ?? '');
-      return [(r as any).requestNo, (r as any).requestedBy, (r as any).department, ...itemNames].some(v => (v ?? '').toLowerCase().includes(n));
+      const itemNames = linesOf(r).flatMap(l => [l.item?.name ?? '', l.item?.itemCode ?? '']);
+      return [(r as any).requestNo, (r as any).requestedBy, (r as any).department, (r as any).remarks, ...itemNames].some(v => (v ?? '').toLowerCase().includes(n));
     });
-  }, [rows, q, filter]);
+  }, [rows, q, filter, statusF, deptF, whF, fromDate, toDate]);
+
+  const departments = useMemo(
+    () => [...new Set(rows.map(r => ((r as any).department ?? '').trim()).filter(Boolean))].sort() as string[],
+    [rows],
+  );
+  const activeFilters = [statusF, deptF, whF, fromDate, toDate].filter(Boolean).length;
+  const clearFilters = () => { setStatusF(''); setDeptF(''); setWhF(''); setFromDate(''); setToDate(''); };
+
+  /* One row per requested item, so the sheet can be summed per item. */
+  const doExport = () => {
+    type Row = { r: StockRequest; l: StockRequestLine | null };
+    const flat: Row[] = shown.flatMap((r): Row[] => { const ls = linesOf(r); return ls.length ? ls.map(l => ({ r, l })) : [{ r, l: null }]; });
+    const a = (x: Row) => x.r as any;
+    exportCsv<Row>('stock-requests', [
+      { header: 'Request No', value: x => a(x).requestNo },
+      { header: 'Created', value: x => csvDateTime(a(x).createdAt) },
+      { header: 'Requested By', value: x => a(x).requestedBy },
+      { header: 'Department', value: x => a(x).department },
+      { header: 'Needed Date', value: x => csvDate(a(x).neededDate) },
+      { header: 'Status', value: x => x.r.status },
+      { header: 'Item Code', value: x => x.l?.item?.itemCode },
+      { header: 'Item', value: x => x.l?.item?.name },
+      { header: 'Warehouse', value: x => x.l?.warehouse?.warehouseName },
+      { header: 'Quantity', value: x => x.l?.quantity },
+      { header: 'Item Remarks', value: x => x.l?.remarks },
+      { header: 'Request Remarks', value: x => a(x).remarks },
+      { header: 'Decided By', value: x => a(x).decidedBy },
+      { header: 'Decided At', value: x => csvDateTime(a(x).decidedAt) },
+    ], flat);
+  };
 
   return (
     <>
@@ -458,8 +504,53 @@ export default function RequestsPage() {
             <button type="button" className={filter === 'ALL' ? 'on' : ''} onClick={() => setFilter('ALL')}>All</button>
             <button type="button" className={filter === 'PENDING' ? 'on' : ''} onClick={() => setFilter('PENDING')}>Pending</button>
           </div>
-          <SearchBox value={q} onChange={setQ} placeholder="Search request..." />
+          <div className="head-tools">
+            <input type="search" className="q-search" value={q} onChange={e => setQ(e.target.value)}
+              placeholder="Search request, person, department or item" aria-label="Search requests" />
+            <button type="button" className="btn btn-export" onClick={doExport} disabled={!shown.length}>Download Excel</button>
+            <button type="button" className={`btn btn-ghost q-filter-btn${filtersOpen || activeFilters ? ' on' : ''}`}
+              onClick={() => setFiltersOpen(o => !o)} aria-expanded={filtersOpen}>
+              Filter{activeFilters > 0 && <span className="q-count">{activeFilters}</span>}
+            </button>
+          </div>
         </div>
+
+        {filtersOpen && (
+          <div className="filter-bar">
+            <div className="fb-field">
+              <label htmlFor="rq-status">Status</label>
+              <select id="rq-status" className="tbar-select" value={statusF} onChange={e => setStatusF(e.target.value)}>
+                <option value="">All statuses</option>
+                {Object.keys(PILL).map(s => <option key={s} value={s}>{s[0] + s.slice(1).toLowerCase()}</option>)}
+              </select>
+            </div>
+            <div className="fb-field">
+              <label htmlFor="rq-dept">Department</label>
+              <select id="rq-dept" className="tbar-select" value={deptF} onChange={e => setDeptF(e.target.value)}>
+                <option value="">All departments</option>
+                {departments.map(d => <option key={d} value={d}>{d}</option>)}
+              </select>
+            </div>
+            <div className="fb-field">
+              <label htmlFor="rq-wh">Warehouse</label>
+              <select id="rq-wh" className="tbar-select" value={whF} onChange={e => setWhF(e.target.value)}>
+                <option value="">All warehouses</option>
+                {warehouses.map(w => <option key={w.id} value={w.id}>{w.warehouseName}</option>)}
+              </select>
+            </div>
+            <div className="fb-field">
+              <label htmlFor="rq-from">Created from</label>
+              <input id="rq-from" type="date" value={fromDate} max={toDate || undefined} onChange={e => setFromDate(e.target.value)} />
+            </div>
+            <div className="fb-field">
+              <label htmlFor="rq-to">To</label>
+              <input id="rq-to" type="date" value={toDate} min={fromDate || undefined} onChange={e => setToDate(e.target.value)} />
+            </div>
+            <div className="fb-actions">
+              <button type="button" className="btn btn-ghost" onClick={clearFilters} disabled={!activeFilters}>Clear filters</button>
+            </div>
+          </div>
+        )}
         <div className="panel-body" style={{ overflowX: 'auto' }}>
           <table className="dtable">
             <thead><tr><th>Request No</th><th>Items</th><th>By / Dept</th><th style={{ textAlign: 'right' }}>Total Qty</th><th>Needed</th><th>Status</th><th>Action</th></tr></thead>
@@ -492,7 +583,7 @@ export default function RequestsPage() {
                   </tr>
                 );
               })}
-              {shown.length === 0 && <tr><td colSpan={7} className="empty">No requests.</td></tr>}
+              {shown.length === 0 && <tr><td colSpan={7} className="empty">{rows.length ? 'No requests match the search or filters.' : 'No requests.'}</td></tr>}
             </tbody>
           </table>
         </div>

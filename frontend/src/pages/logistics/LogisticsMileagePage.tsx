@@ -133,28 +133,28 @@ export default function LogisticsMileagePage() {
 
   return (
     <>
-      <div className="kpis">
-        <div className="kpi">
-          <div className="kpi-label">Km this month</div>
-          <div className="kpi-value">{monthTotal}</div>
-          <div className="kpi-delta" style={{ color: 'var(--muted)' }}>Sum of daily runs</div>
+      <div className="figs figs-4">
+        <div className="fig">
+          <div className="k">Km this month</div>
+          <div className="v">{monthTotal.toLocaleString()}</div>
+          <div className="s">sum of the daily runs</div>
         </div>
-        <div className="kpi">
-          <div className="kpi-label">Km all time</div>
-          <div className="kpi-value">{allTotal}</div>
-          <div className="kpi-delta" style={{ color: 'var(--muted)' }}>{rows.length} day(s) logged</div>
+        <div className="fig">
+          <div className="k">Km all time</div>
+          <div className="v">{allTotal.toLocaleString()}</div>
+          <div className="s">over {rows.length} day{rows.length === 1 ? '' : 's'} logged</div>
         </div>
-        <div className="kpi">
-          <div className="kpi-label">Today's run</div>
-          <div className="kpi-value">{rows.find(r => r.day === today())?.totalKm ?? 0}</div>
-          <div className="kpi-delta" style={{ color: 'var(--muted)' }}>Km</div>
+        <div className="fig green">
+          <div className="k">Today's run</div>
+          <div className="v">{rows.find(r => r.day === today())?.totalKm ?? 0}</div>
+          <div className="s">Km since this morning</div>
         </div>
-        <div className="kpi">
-          <div className="kpi-label">Selected day</div>
-          <div className="kpi-value" style={{ color: preview !== null && preview >= 0 ? 'var(--green)' : undefined }}>
-            {preview !== null && preview >= 0 ? preview : '—'}
+        <div className={`fig${preview !== null && preview < 0 ? ' red' : ''}`}>
+          <div className="k">Selected day</div>
+          <div className="v">{preview !== null && preview >= 0 ? preview : '—'}</div>
+          <div className="s">
+            {preview !== null && preview < 0 ? 'end is lower than the start' : `end − start for ${day}`}
           </div>
-          <div className="kpi-delta" style={{ color: 'var(--muted)' }}>End − start</div>
         </div>
       </div>
 
@@ -186,15 +186,10 @@ export default function LogisticsMileagePage() {
               <input value={remarks} onChange={e => setRemarks(e.target.value)} placeholder="Route, stops, notes…" />
             </div>
           </div>
-          <div style={{ marginTop: 16, display: 'flex', gap: 10, alignItems: 'center' }}>
+          <div style={{ marginTop: 16 }}>
             <button className="btn btn-primary" onClick={save} disabled={saving}>
               {saving ? 'Saving…' : 'Save mileage'}
             </button>
-            {preview !== null && (
-              <span className="chip">
-                {preview >= 0 ? `${preview} Km for ${day}` : 'End reading is lower than the start'}
-              </span>
-            )}
           </div>
         </div>
       </div>
@@ -214,48 +209,55 @@ export default function LogisticsMileagePage() {
             >
               <IcDownload width={16} height={16} /> Download Excel
             </button>
-            <span className="chip">{shownTotal} Km</span>
           </div>
         </div>
 
-        <div className="pad" style={{ paddingBottom: 14 }}>
-          <div className="tbar">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span className="tbar-label">From</span>
-              <input type="date" value={from} max={today()} onChange={e => setFrom(e.target.value)} />
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span className="tbar-label">To</span>
+        <div className="filter-bar">
+          <div className="fb-field fb-grow">
+            <label htmlFor="mi-q">Search</label>
+            <div className="searchbox clearable">
+              <span className="ico"><IcSearch /></span>
               <input
-                type="date" value={to} min={from || undefined} max={today()}
-                onChange={e => setTo(e.target.value)}
+                id="mi-q"
+                value={q}
+                onChange={e => setQ(e.target.value)}
+                placeholder="Vehicle, remarks or date…"
               />
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span className="tbar-label">Vehicle</span>
-              <select value={vehicleFilter} onChange={e => setVehicleFilter(e.target.value)}>
-                <option value="">All vehicles</option>
-                {vehicles.map(v => <option key={v} value={v}>{v}</option>)}
-              </select>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }} className="grow">
-              <span className="tbar-label">Search</span>
-              <div className="searchbox grow clearable">
-                <span className="ico"><IcSearch /></span>
-                <input
-                  value={q}
-                  onChange={e => setQ(e.target.value)}
-                  placeholder="Search..."
-                />
-                {q && (
-                  <button type="button" className="clear-search" onClick={() => setQ('')} aria-label="Clear search">
-                    <IcClose width={14} height={14} />
-                  </button>
-                )}
-              </div>
+              {q && (
+                <button type="button" className="clear-search" onClick={() => setQ('')} aria-label="Clear search">
+                  <IcClose width={14} height={14} />
+                </button>
+              )}
             </div>
           </div>
+
+          <div className="fb-field">
+            <label htmlFor="mi-vehicle">Vehicle</label>
+            <select id="mi-vehicle" className="tbar-select"
+                    value={vehicleFilter} onChange={e => setVehicleFilter(e.target.value)}>
+              <option value="">All vehicles ({rows.length})</option>
+              {vehicles.map(v => (
+                <option key={v} value={v}>
+                  {v} ({rows.filter(r => (r.vehicleNo ?? '').trim() === v).length})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="fb-field fb-narrow">
+            <label htmlFor="mi-from">From</label>
+            <input id="mi-from" type="date" value={from} max={today()}
+                   onChange={e => setFrom(e.target.value)} />
+          </div>
+
+          <div className="fb-field fb-narrow">
+            <label htmlFor="mi-to">To</label>
+            <input id="mi-to" type="date" value={to} min={from || undefined} max={today()}
+                   onChange={e => setTo(e.target.value)} />
+          </div>
         </div>
+
+     
 
         <table>
           <thead>
@@ -270,7 +272,11 @@ export default function LogisticsMileagePage() {
               </tr>
             )}
             {shown.map(r => (
-              <tr key={r.id} className={r.day === day ? 'sel' : undefined}>
+              <tr
+                key={r.id}
+                className={`dbl${r.day === day ? ' sel' : ''}`}
+                onDoubleClick={() => { setDay(r.day); setError(''); setOk(''); }}
+              >
                 <td className="mono">{r.day}</td>
                 <td>{r.vehicleNo ?? '—'}</td>
                 <td className="mono">{r.startKm ?? '—'}</td>

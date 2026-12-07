@@ -1,10 +1,13 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { get, post, put, del } from '../../api/client';
 import { Tender, money, day, num } from '../../api/commercialTypes';
-import { IcClose, IcExport, IcFilter } from '../../components/icons';
-import { Crumbs, SecHead, Tabs, SubCard, Field, MoneyInput, SearchBox, AddButton, Pill, OUTCOME_PILL } from './ui';
+import { IcClose } from '../../components/icons';
+import { exportCsv, csvDate } from '../../lib/csv';
+import type { CsvColumn } from '../../lib/csv';
+import { SecHead, Tabs, SubCard, Field, MoneyInput, AddButton, Pill, OUTCOME_PILL } from './ui';
 
 const TABS = ['General', 'Financials', 'Meeting & Sample', 'Readings'];
+const OUTCOMES = ['OPEN', 'SUBMITTED', 'WON', 'LOST', 'CANCELLED'];
 const RD = { companyName: '', itemName: '', qty: null as number | null, make: '', model: '', unitPrice: null as number | null, vat: null as number | null, usdRate: null as number | null, sample: '', bidBond: null as number | null, salesPerson: '', purchaser: '' };
 
 export default function TendersPage() {
@@ -16,9 +19,23 @@ export default function TendersPage() {
   const [f, setF] = useState<Record<string, any>>({});
   const [rd, setRd] = useState({ ...RD });
   const [error, setError] = useState(''); const [notice, setNotice] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [outcomeF, setOutcomeF] = useState('');
+  const [salesF, setSalesF] = useState('');
+  const [cityF, setCityF] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
 
   const load = () => get<Tender[]>('/api/sales/tenders').then(setRows).catch(e => setError(e.message));
   useEffect(() => { load(); }, []);
+
+  /* Esc closes the pop-up form. */
+  useEffect(() => {
+    if (!formOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFormOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [formOpen]);
   const set = (k: string, v: any) => setF(p => ({ ...p, [k]: v }));
   const current = rows.find(r => r.id === editingId) || null;
 
@@ -46,22 +63,121 @@ export default function TendersPage() {
   };
   const delReading = async (rid: number) => { if (!editingId) return; try { await del(`/api/sales/tenders/${editingId}/readings/${rid}`); load(); } catch (err) { setError(err instanceof Error ? err.message : 'Failed'); } };
 
-  const shown = rows.filter(r => { const n = q.trim().toLowerCase(); return !n || [r.tenderNo, r.customer, r.referenceNo, r.salesPerson].some(v => (v ?? '').toLowerCase().includes(n)); });
+  const uniq = (vals: (string | null)[]) => [...new Set(vals.map(v => v?.trim()).filter((v): v is string => !!v))].sort();
+  const salesPeople = useMemo(() => uniq(rows.map(r => r.salesPerson)), [rows]);
+  const cities = useMemo(() => uniq(rows.map(r => r.cityLocation)), [rows]);
+
+  /* Search + filters run in the browser; the date range is on the closing date. */
+  const shown = useMemo(() => {
+    const n = q.trim().toLowerCase();
+    return rows.filter(r => {
+      if (outcomeF && r.outcome !== outcomeF) return false;
+      if (salesF && (r.salesPerson ?? '').trim() !== salesF) return false;
+      if (cityF && (r.cityLocation ?? '').trim() !== cityF) return false;
+      const d = (r.closingDate ?? '').slice(0, 10);
+      if (fromDate && (!d || d < fromDate)) return false;
+      if (toDate && (!d || d > toDate)) return false;
+      return !n || [r.tenderNo, r.customer, r.referenceNo, r.salesPerson, r.itemDescription, r.cityLocation]
+        .some(v => (v ?? '').toLowerCase().includes(n));
+    });
+  }, [rows, q, outcomeF, salesF, cityF, fromDate, toDate]);
+
+  const activeFilters = [outcomeF, salesF, cityF, fromDate, toDate].filter(Boolean).length;
+  const clearFilters = () => { setOutcomeF(''); setSalesF(''); setCityF(''); setFromDate(''); setToDate(''); };
+
+  const doExport = () => {
+    const yn = (b: boolean) => (b ? 'Yes' : 'No');
+    const cols: CsvColumn<Tender>[] = [
+      { header: 'Tender No', value: t => t.tenderNo },
+      { header: 'Customer', value: t => t.customer },
+      { header: 'Reference No', value: t => t.referenceNo },
+      { header: 'Sales Person', value: t => t.salesPerson },
+      { header: 'City / Location', value: t => t.cityLocation },
+      { header: 'Item Description', value: t => t.itemDescription },
+      { header: 'Quantity', value: t => t.qty },
+      { header: 'Advertise Date', value: t => csvDate(t.advertiseDate) },
+      { header: 'Closing Date', value: t => csvDate(t.closingDate) },
+      { header: 'Closing Time', value: t => t.closingTime },
+      { header: 'Tender Doc Amount', value: t => t.tenderDocAmount },
+      { header: 'Bid Bond Value', value: t => t.bidBondValue },
+      { header: 'Sample Cost', value: t => t.sampleCost },
+      { header: 'Total Value (excl. VAT)', value: t => t.totalValueWithoutVat },
+      { header: 'Total Value (incl. VAT)', value: t => t.totalValueWithVat },
+      { header: 'Tender Validity Up To', value: t => csvDate(t.validityUpTo) },
+      { header: 'Due', value: t => csvDate(t.due) },
+      { header: 'Pre Bid Meeting Participation', value: t => yn(t.preBidMeetingParticipation) },
+      { header: 'Bid Bond Letter Sent', value: t => yn(t.bidBondLetterSent) },
+      { header: 'Outcome', value: t => t.outcome },
+      { header: 'Reason (if lost)', value: t => t.ifNoReason },
+      { header: 'Deposited By', value: t => t.depositedBy },
+      { header: 'Readings', value: t => t.readings?.length ?? 0 },
+    ];
+    exportCsv('tenders', cols, shown);
+  };
 
   return (
     <>
-      <Crumbs trail={['Tender Management']} />
-      <SecHead title="Tender Management">
-        <button className="btn btn-ghost btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}><IcExport width={15} height={15} />Export</button>
-        <button className="btn btn-ghost btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}><IcFilter width={15} height={15} />Filter</button>
+      <SecHead>
+        <button type="button" className="btn btn-export" onClick={doExport} disabled={!shown.length}>Download Excel</button>
         <AddButton label="New Tender" onClick={startCreate} />
       </SecHead>
-      {error && <div className="error">{error}</div>}
+      {error && !formOpen && <div className="error">{error}</div>}
       {notice && <div className="ok">{notice}</div>}
 
-      <div className="panel">
-        <div className="panel-head"><h2>Tenders List</h2><SearchBox value={q} onChange={setQ} placeholder="Search tender..." /></div>
-        <div className="panel-body" style={{ overflowX: 'auto' }}>
+      <div className="card">
+        <div className="card-head">
+          <div>
+            <h2>Tenders list</h2>
+            <p className="q-sub">{shown.length === rows.length ? `${rows.length} tenders` : `Showing ${shown.length} of ${rows.length}`}</p>
+          </div>
+          <div className="head-tools">
+            <input type="search" className="q-search" value={q} onChange={e => setQ(e.target.value)}
+              placeholder="Search tender, customer, reference or item" aria-label="Search tenders" />
+            <button type="button" className={`btn btn-ghost q-filter-btn${filtersOpen || activeFilters ? ' on' : ''}`}
+              onClick={() => setFiltersOpen(o => !o)} aria-expanded={filtersOpen}>
+              Filter{activeFilters > 0 && <span className="q-count">{activeFilters}</span>}
+            </button>
+          </div>
+        </div>
+
+        {filtersOpen && (
+          <div className="filter-bar">
+            <div className="fb-field">
+              <label htmlFor="tf-outcome">Outcome</label>
+              <select id="tf-outcome" className="tbar-select" value={outcomeF} onChange={e => setOutcomeF(e.target.value)}>
+                <option value="">All outcomes</option>
+                {OUTCOMES.map(o => <option key={o} value={o}>{o[0] + o.slice(1).toLowerCase()}</option>)}
+              </select>
+            </div>
+            <div className="fb-field">
+              <label htmlFor="tf-sales">Sales person</label>
+              <select id="tf-sales" className="tbar-select" value={salesF} onChange={e => setSalesF(e.target.value)}>
+                <option value="">Everyone</option>
+                {salesPeople.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            <div className="fb-field">
+              <label htmlFor="tf-city">City / Location</label>
+              <select id="tf-city" className="tbar-select" value={cityF} onChange={e => setCityF(e.target.value)}>
+                <option value="">All locations</option>
+                {cities.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+            <div className="fb-field">
+              <label htmlFor="tf-from">Closing from</label>
+              <input id="tf-from" type="date" value={fromDate} max={toDate || undefined} onChange={e => setFromDate(e.target.value)} />
+            </div>
+            <div className="fb-field">
+              <label htmlFor="tf-to">To</label>
+              <input id="tf-to" type="date" value={toDate} min={fromDate || undefined} onChange={e => setToDate(e.target.value)} />
+            </div>
+            <div className="fb-actions">
+              <button type="button" className="btn btn-ghost" onClick={clearFilters} disabled={!activeFilters}>Clear filters</button>
+            </div>
+          </div>
+        )}
+
+        <div className="q-table">
           <table className="dtable">
             <thead><tr><th>Tender No</th><th>Customer</th><th>Closing</th><th className="icell" style={{ textAlign: 'right' }}>Value</th><th>Outcome</th><th>Action</th></tr></thead>
             <tbody>
@@ -80,20 +196,29 @@ export default function TendersPage() {
                   </div></td>
                 </tr>
               ))}
-              {shown.length === 0 && <tr><td colSpan={6} className="empty">No tenders yet.</td></tr>}
+              {shown.length === 0 && (
+                <tr><td colSpan={6} className="empty">
+                  {rows.length === 0 ? 'No tenders yet.' : 'Nothing matches the current search or filters.'}
+                </td></tr>
+              )}
             </tbody>
           </table>
         </div>
       </div>
 
       {formOpen && (
-        <form className="panel" onSubmit={save} style={{ marginTop: 18 }}>
-          <div className="panel-head">
-            <h2>{editingId ? `Tender ${current?.tenderNo ?? ''}` : 'New Tender'}</h2>
-            <button type="button" className="btn btn-ghost btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }} onClick={() => setFormOpen(false)}><IcClose width={14} height={14} />Close</button>
+        <div className="modal-overlay q-modal-overlay" onMouseDown={e => { if (e.target === e.currentTarget) setFormOpen(false); }}>
+        <form className="modal-panel q-modal" onSubmit={save} role="dialog" aria-modal="true" aria-labelledby="t-modal-title">
+          <div className="q-modal-top">
+            <div className="modal-head">
+              <h3 id="t-modal-title">{editingId ? `Tender ${current?.tenderNo ?? ''}` : 'New Tender'}</h3>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setFormOpen(false)}>Close</button>
+            </div>
+            <div className="q-modal-tabs"><Tabs tabs={TABS} active={tab} onChange={setTab} /></div>
           </div>
-          <div style={{ padding: '0 20px' }}><Tabs tabs={TABS} active={tab} onChange={setTab} /></div>
-          <div className="panel-body">
+          <div className="q-modal-body">
+            {error && <div className="error">{error}</div>}
+            {notice && <div className="ok">{notice}</div>}
             {tab === 'General' && (
               <div className="subcards one"><SubCard title="Tender Information">
                 <div className="fgrid">
@@ -139,7 +264,7 @@ export default function TendersPage() {
               </SubCard></div>
             )}
             {tab === 'Readings' && (
-              <div style={{ padding: '18px 0' }}>
+              <div style={{ padding: '4px 0', overflowX: 'auto' }}>
                 {!editingId && <div className="empty">Save the tender first, then add competitor readings here.</div>}
                 {editingId && (
                   <table className="items-table">
@@ -172,12 +297,13 @@ export default function TendersPage() {
                 )}
               </div>
             )}
-            <div className="form-foot">
-              <button type="button" className="btn btn-ghost" onClick={() => setFormOpen(false)}>Cancel</button>
-              <button className="btn btn-primary">{editingId ? 'Save & Update' : 'Save & Submit'}</button>
-            </div>
+          </div>
+          <div className="q-modal-foot">
+            <button type="button" className="btn btn-ghost" onClick={() => setFormOpen(false)}>Cancel</button>
+            <button className="btn btn-primary">{editingId ? 'Save & Update' : 'Save & Submit'}</button>
           </div>
         </form>
+        </div>
       )}
     </>
   );

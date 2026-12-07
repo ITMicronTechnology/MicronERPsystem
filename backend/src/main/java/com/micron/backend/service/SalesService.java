@@ -26,6 +26,7 @@ public class SalesService {
     private final PurchaseOrderSummaryRepository poRepo;
     private final CommissionRepository commissionRepo;
     private final ClientRepository clientRepo;
+    private final MessageService messages;
 
     /* ==================== QUOTATIONS (key customer / email & post) ==================== */
 
@@ -41,6 +42,10 @@ public class SalesService {
     public Quotation getQuotation(Long id) { return quotationService.get(id); }
 
     public QuotationPrintResponse printQuotation(Long id) { return quotationService.print(id); }
+
+    public String nextOurReference(String entityCode, java.time.LocalDate date) {
+        return quotationService.previewOurReference(entityCode, date);
+    }
 
     @Transactional
     public Quotation createQuotation(QuotationRequest r, String user) {
@@ -166,10 +171,45 @@ public class SalesService {
         PurchaseOrderSummary p = new PurchaseOrderSummary();
         p.setCreatedBy(user);
         applyPo(p, r);
-        return poRepo.save(p);
+        PurchaseOrderSummary saved = poRepo.save(p);
+        messages.notifyAccounts(saved.getOrderNo(),
+                "New purchase order " + (saved.getOrderNo() != null ? saved.getOrderNo() : "#" + saved.getId()) + " — " + poCustomer(saved),
+                poDetails(saved, user));
+        return saved;
     }
     @Transactional
-    public PurchaseOrderSummary updatePo(Long id, PurchaseOrderSummaryRequest r) { PurchaseOrderSummary p = getPo(id); applyPo(p, r); return poRepo.save(p); }
+    public PurchaseOrderSummary updatePo(Long id, PurchaseOrderSummaryRequest r) {
+        PurchaseOrderSummary p = getPo(id);
+        PoStatus before = p.getStatus();
+        applyPo(p, r);
+        PurchaseOrderSummary saved = poRepo.save(p);
+        // Delivered = ready to invoice; tell accounts once, when it changes.
+        if (saved.getStatus() != before && (saved.getStatus() == PoStatus.DELIVERED || saved.getStatus() == PoStatus.PARTIAL))
+            messages.notifyAccounts(saved.getOrderNo(),
+                    "Purchase order " + (saved.getOrderNo() != null ? saved.getOrderNo() : "#" + saved.getId())
+                            + (saved.getStatus() == PoStatus.DELIVERED ? " delivered — ready to invoice" : " partly delivered"),
+                    poDetails(saved, null));
+        return saved;
+    }
+
+    private static String poCustomer(PurchaseOrderSummary p) {
+        return p.getCustomer() != null ? p.getCustomer().getCustomerName() : (p.getCustomerName() != null ? p.getCustomerName() : "customer");
+    }
+
+    private static String poDetails(PurchaseOrderSummary p, String by) {
+        return MessageService.lines(
+                "Order no", p.getOrderNo(),
+                "Customer", poCustomer(p),
+                "Item", p.getItemDescription() != null ? p.getItemDescription() : p.getItemCode(),
+                "Quantity", p.getQty(),
+                "Total", p.getTotalPrice() != null ? "LKR " + p.getTotalPrice().toPlainString() : null,
+                "Payment term", p.getPaymentTerm(),
+                "Payment mode", p.getPaymentMode(),
+                "Due", p.getDue(),
+                "Status", p.getStatus(),
+                "Invoice no", p.getInvoiceNo(),
+                "Recorded by", by);
+    }
     @Transactional
     public void deletePo(Long id) { poRepo.delete(getPo(id)); }
     private void applyPo(PurchaseOrderSummary p, PurchaseOrderSummaryRequest r) {
@@ -203,7 +243,18 @@ public class SalesService {
         c.setCommissionNo(QuotationService.nextNo(commissionRepo::existsByCommissionNo, "CMS", commissionRepo.count()));
         c.setCreatedBy(user);
         applyCommission(c, r);
-        return commissionRepo.save(c);
+        Commission saved = commissionRepo.save(c);
+        messages.notifyAccounts(saved.getCommissionNo(),
+                "Commission to pay " + saved.getCommissionNo() + " — " + (saved.getSalesPerson() != null ? saved.getSalesPerson() : "sales"),
+                MessageService.lines(
+                        "Sales person", saved.getSalesPerson(),
+                        "PO number", saved.getPoNumber(),
+                        "Invoice no", saved.getInvoiceNo(),
+                        "Item", saved.getItem(),
+                        "Quantity", saved.getQty(),
+                        "Commission", saved.getCommission() != null ? "LKR " + saved.getCommission().toPlainString() : null,
+                        "Recorded by", user));
+        return saved;
     }
     @Transactional
     public Commission updateCommission(Long id, CommissionRequest r) { Commission c = getCommission(id); applyCommission(c, r); return commissionRepo.save(c); }
@@ -256,6 +307,17 @@ public class SalesService {
     /** Register a client without leaving the quotation screen. */
     @Transactional
     public Client createCustomer(QuoteCustomerRequest r) { return quotationService.createCustomer(r); }
+
+    /** Mark an existing customer as a key customer (KEY) or back to REGULAR. */
+    @Transactional
+    public Client setCustomerType(Long id, String type) {
+        Client c = clientRepo.findById(id).orElseThrow(() -> new IllegalArgumentException("Customer not found: " + id));
+        String t = type == null ? "" : type.trim().toUpperCase();
+        if (!t.equals("KEY") && !t.equals("REGULAR"))
+            throw new IllegalArgumentException("Invalid customer type: " + type + " (expected KEY or REGULAR)");
+        c.setCustomerType(CustomerType.valueOf(t));
+        return clientRepo.save(c);
+    }
 
     private QuoteChannel parseChannel(String v) {
         try { return QuoteChannel.valueOf(v == null ? "" : v.trim().toUpperCase()); }

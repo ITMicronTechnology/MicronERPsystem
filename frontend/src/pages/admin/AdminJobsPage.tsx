@@ -8,9 +8,9 @@ import {
   SerialSuggestion, priorityLabel, serialStatusPill,
 } from '../../api/itTypes';
 import { csvDateTime, exportCsv } from '../../lib/csv';
-import { IcClose, IcDownload, IcSearch } from '../../components/icons';
 import JobDetailsModal from '../../components/JobDetailsModal';
 import SerialListInput from '../../components/SerialListInput';
+import AdminFormModal from './AdminFormModal';
 
 /**
  * Admin -> Jobs -> IT Department.
@@ -366,143 +366,58 @@ export default function AdminJobsPage() {
     { header: 'Created', value: j => csvDateTime(j.createdAt) },
   ], visibleRows);
 
+  const unassigned = jobs.filter(j => !j.assignedToName && j.status !== 'COMPLETED').length;
+  const waitingLong = jobs.filter(j => j.status !== 'COMPLETED' && j.urgency === 'RED').length;
+
   return (
     <>
-      <div className="toolbar">
-        <button className="btn btn-primary" onClick={startCreate}>＋ New job</button>
+      <div className="adm-head">
+        <button type="button" className="btn btn-export" onClick={doExport} disabled={!visibleRows.length}>Download Excel</button>
+        <button type="button" className="btn btn-primary" onClick={startCreate}>New job</button>
       </div>
 
-      {error && <div className="error">{error}</div>}
+      <div className="figs figs-4">
+        <div className="fig">
+          <div className="k">IT jobs</div>
+          <div className="v">{counts.ALL}</div>
+          <div className="s">All time</div>
+        </div>
+        <div className={`fig ${waitingLong ? 'red' : 'amber'}`}>
+          <div className="k">Open</div>
+          <div className="v">{counts.PENDING + counts.IN_PROGRESS}</div>
+          <div className="s">{waitingLong ? `${waitingLong} waiting over 4 hours` : `${counts.PENDING} pending · ${counts.IN_PROGRESS} in progress`}</div>
+        </div>
+        <div className="fig green">
+          <div className="k">Completed</div>
+          <div className="v">{counts.COMPLETED}</div>
+          <div className="s">Closed by the officer</div>
+        </div>
+        <div className="fig">
+          <div className="k">Unassigned</div>
+          <div className="v">{unassigned}</div>
+          <div className="s">Waiting in the Job Portal</div>
+        </div>
+      </div>
+
+      {error && !showForm && <div className="error">{error}</div>}
       {notice && <div className="ok">{notice}</div>}
-
-      {showForm && (
-        <form className="card" onSubmit={save}>
-          <div className="card-head">
-            <h2>{editingId ? 'Edit job' : 'Create job'}</h2>
-            <button type="button" className="btn btn-ghost" onClick={() => setShowForm(false)}>Close</button>
-          </div>
-          <div className="grid-2" style={{ padding: '0 20px 16px' }}>
-            {/* 1. customer */}
-            <div className="f-input">
-              <label>Customer</label>
-              {!newCustomer ? (
-                <select
-                  value={form.customerId ?? ''}
-                  onChange={e => pickCustomer(e.target.value ? Number(e.target.value) : null)}
-                >
-                  <option value="">— select customer —</option>
-                  {customers.map(c => (
-                    <option key={c.id} value={c.id}>{c.customerName} ({c.company ?? 'no company'})</option>
-                  ))}
-                </select>
-              ) : (
-                <input value={form.customerName} onChange={e => set('customerName', e.target.value)} placeholder="Customer name *" required />
-              )}
-              <label style={{ marginTop: 6, fontWeight: 400, display: 'flex', gap: 6, alignItems: 'center' }}>
-                <input type="checkbox" style={{ width: 'auto' }} checked={newCustomer} onChange={e => setNewCustomer(e.target.checked)} />
-                New customer
-              </label>
-              {serialCustomer && (
-                <span className="dbl-hint" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
-                  Store issued this serial to <b>{serialCustomer}</b>
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={useSerialCustomer}>Use</button>
-                </span>
-              )}
-            </div>
-            {newCustomer && (
-              <>
-                <div className="f-input"><label>Company</label>
-                  <input value={form.company} onChange={e => set('company', e.target.value)} /></div>
-                <div className="f-input"><label>Email</label>
-                  <input value={form.email} onChange={e => set('email', e.target.value)} /></div>
-              </>
-            )}
-
-            {/* 2. serial — before product type, as specified */}
-            <SerialSuggestBox
-              value={form.serial}
-              onChange={v => set('serial', v)}
-              onPick={pickSerial}
-            />
-
-            {/* 2b. how many units, and a serial for each of them */}
-            <div className="f-input">
-              <label>Quantity</label>
-              <input
-                type="number"
-                min={1}
-                value={form.quantity}
-                onChange={e => set('quantity', e.target.value)}
-              />
-            </div>
-            <div className="f-input full">
-              <SerialListInput
-                serials={form.serials}
-                onChange={next => set('serials', next)}
-                max={jobQty}
-                label={`Serial numbers (${form.serials.length} of ${jobQty})`}
-                placeholder="Type a serial and press Enter, or paste the whole list"
-              />
-            </div>
-
-            {/* 3. product type, 4. product name */}
-            <div className="f-input"><label>Product type</label>
-              <input value={form.productType} onChange={e => set('productType', e.target.value)} /></div>
-            <div className="f-input"><label>Product name</label>
-              <input value={form.productName} onChange={e => set('productName', e.target.value)} /></div>
-
-            {/* 5. the rest */}
-            <div className="f-input"><label>Contact person</label>
-              <input value={form.contactPerson} onChange={e => set('contactPerson', e.target.value)} placeholder="Auto-filled from the customer" /></div>
-            <div className="f-input"><label>Contact number{newCustomer ? ' *' : ''}</label>
-              <input value={form.contactNo} onChange={e => set('contactNo', e.target.value)} required={newCustomer} /></div>
-            <div className="f-input"><label>Job level</label>
-              <select value={form.priority} onChange={e => set('priority', e.target.value as JobPriority)}>
-                {JOB_PRIORITIES.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
-              </select></div>
-            <div className="f-input"><label>Invoice</label>
-              <input className="mono" value={form.invoice} onChange={e => set('invoice', e.target.value)} /></div>
-            <div className="f-input"><label>Support type</label>
-              <select value={form.supportType} onChange={e => set('supportType', e.target.value === 'REMOTE' ? 'REMOTE' : 'PHYSICAL')}>
-                <option value="PHYSICAL">Physical</option>
-                <option value="REMOTE">Remote</option>
-              </select></div>
-            <div className="f-input"><label>Assign to employee</label>
-              <select value={form.assignEmployeeId ?? ''} onChange={e => set('assignEmployeeId', e.target.value ? Number(e.target.value) : null)}>
-                <option value="">— leave in Job Portal —</option>
-                {employees.map(emp => <option key={emp.id} value={emp.id}>{emp.fullName} ({emp.designation ?? '—'})</option>)}
-              </select></div>
-            <div className="f-input full"><label>Reported issue *</label>
-              <textarea rows={2} value={form.reportedIssue} onChange={e => set('reportedIssue', e.target.value)} required /></div>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '0 20px 20px' }}>
-            <button className="btn btn-primary">{editingId ? 'Save changes' : 'Create job'}</button>
-          </div>
-        </form>
-      )}
 
       <div className="card">
         <div className="card-head">
-          <h2>JOBS</h2>
+          <div>
+            <h2>All IT jobs</h2>
+            <p className="q-sub">
+              {visibleRows.length === jobs.length ? `${jobs.length} jobs` : `Showing ${visibleRows.length} of ${jobs.length}`}
+              {' · '}Double-click a job to see full details
+            </p>
+          </div>
         </div>
 
         <div className="filter-bar">
           <div className="fb-field fb-grow">
             <label htmlFor="aj-search">Search</label>
-            <div className="searchbox clearable">
-              <span className="ico"><IcSearch /></span>
-              <input
-                id="aj-search"
-                value={q}
-                onChange={e => setQ(e.target.value)}
-                placeholder="Search…"
-              />
-              {q && (
-                <button type="button" className="clear-search" onClick={() => setQ('')} aria-label="Clear search">
-                  <IcClose width={14} height={14} />
-                </button>
-              )}
-            </div>
+            <input id="aj-search" type="search" className="q-search" style={{ width: '100%' }} value={q}
+              onChange={e => setQ(e.target.value)} placeholder="Job no, customer, serial, product, invoice, officer…" />
           </div>
 
           <div className="fb-field">
@@ -551,58 +466,170 @@ export default function AdminJobsPage() {
             <button type="button" className="btn btn-ghost" onClick={clearFilters} disabled={!filtersOn}>
               Clear filters
             </button>
-            <button type="button" className="btn btn-export" onClick={doExport} disabled={!visibleRows.length}>
-              <IcDownload width={16} height={16} /> Download Excel
-            </button>
           </div>
         </div>
-        <div className="dbl-hint" style={{ padding: '0 20px 10px' }}>
-          Double-click a job to see full details.
-        </div>
-        <table>
-          <thead><tr><th>Job No</th><th>Customer</th><th>Level</th><th>Issue</th><th>Assigned to</th><th>Status</th><th>Waiting</th><th></th></tr></thead>
-          <tbody>
-            {visibleRows.map(j => (
-              <tr key={j.id} className="dbl" onDoubleClick={() => setDetails(j)}>
-                <td className="mono" style={{ color: 'var(--accent-dark)' }}>{j.jobNo}</td>
-                <td>
-                  <b>{j.customerName ?? '—'}</b>
-                  <br />
-                  <span style={{ color: 'var(--muted)', fontSize: 11 }}>
-                    {[j.company, j.contactPerson, j.contactNo].filter(Boolean).join(' · ')}
-                  </span>
-                </td>
-                <td><span className={`pill pill-${j.priority ?? 'MEDIUM'}`}>{priorityLabel(j.priority)}</span></td>
-                <td>
-                  {j.reportedIssue}
-                  {(j.serial || j.productName) && (
-                    <div style={{ color: 'var(--muted)', fontSize: 11 }}>
-                      {[j.serial, j.productType, j.productName].filter(Boolean).join(' · ')}
+
+        <div className="q-table" style={{ borderTop: 'none' }}>
+          <table className="dtable">
+            <thead><tr>
+              <th>Job</th><th>Customer</th><th>Level</th><th>Issue</th><th>Assigned to</th>
+              <th>Status</th><th style={{ textAlign: 'right' }}>Waiting</th><th />
+            </tr></thead>
+            <tbody>
+              {visibleRows.map(j => (
+                <tr key={j.id} className="row-click" onDoubleClick={() => setDetails(j)}>
+                  <td className="q-nowrap">
+                    <span className="doc">{j.jobNo}</span>
+                    <div className="q-meta">{j.supportType === 'REMOTE' ? 'Remote' : 'Physical'}</div>
+                  </td>
+                  <td>
+                    <b>{j.customerName ?? '—'}</b>
+                    <div className="q-meta">{[j.company, j.contactPerson, j.contactNo].filter(Boolean).join(' · ') || '—'}</div>
+                  </td>
+                  <td><span className={`pill pill-${j.priority ?? 'MEDIUM'}`}>{priorityLabel(j.priority)}</span></td>
+                  <td className="adm-issue">
+                    {j.reportedIssue}
+                    {(j.serial || j.productName) && (
+                      <div className="q-meta">{[j.serial, j.productType, j.productName].filter(Boolean).join(' · ')}</div>
+                    )}
+                  </td>
+                  <td onDoubleClick={e => e.stopPropagation()}>
+                    <select className="adm-assign" value="" onChange={e => assign(j.id, e.target.value)}>
+                      <option value="">{j.assignedToName ?? 'Unassigned — assign…'}</option>
+                      {employees.map(emp => <option key={emp.id} value={emp.id}>{emp.fullName}</option>)}
+                    </select>
+                  </td>
+                  <td><span className={`badge b-${j.status}`}>{j.status.replace('_', ' ').toLowerCase()}</span></td>
+                  <td className="q-amt"><span className={`hours h-${j.urgency}`}>{j.status === 'COMPLETED' ? '—' : `${j.hoursOpen}h`}</span></td>
+                  <td onDoubleClick={e => e.stopPropagation()}>
+                    <div className="q-acts">
+                      <button type="button" className="pd-textbtn" onClick={() => setDetails(j)}>View</button>
+                      <button type="button" className="pd-textbtn" onClick={() => startEdit(j)}>Edit</button>
+                      <button type="button" className="pd-textbtn danger" onClick={() => remove(j)}>Delete</button>
                     </div>
-                  )}
-                </td>
-                <td onDoubleClick={e => e.stopPropagation()}>
-                  <select value="" onChange={e => assign(j.id, e.target.value)} style={{ padding: '5px 8px', border: '1px solid var(--line)', borderRadius: 6, fontSize: 12 }}>
-                    <option value="">{j.assignedToName ?? 'Unassigned — assign…'}</option>
-                    {employees.map(emp => <option key={emp.id} value={emp.id}>{emp.fullName}</option>)}
-                  </select>
-                </td>
-                <td><span className={`badge b-${j.status}`}>{j.status.replace('_', ' ').toLowerCase()}</span></td>
-                <td><span className={`hours h-${j.urgency}`}>{j.status === 'COMPLETED' ? '—' : `${j.hoursOpen}h`}</span></td>
-                <td style={{ whiteSpace: 'nowrap' }} onDoubleClick={e => e.stopPropagation()}>
-                  <button className="btn btn-ghost" style={{ padding: '5px 10px', marginRight: 6 }} onClick={() => startEdit(j)}>Edit</button>
-                  <button className="btn btn-danger" style={{ padding: '5px 10px' }} onClick={() => remove(j)}>Delete</button>
-                </td>
-              </tr>
-            ))}
-            {visibleRows.length === 0 && (
-              <tr><td colSpan={8} style={{ color: 'var(--muted)' }}>
-                {jobs.length === 0 ? 'No jobs yet — create the first one.' : 'No jobs match this filter or search.'}
-              </td></tr>
-            )}
-          </tbody>
-        </table>
+                  </td>
+                </tr>
+              ))}
+              {visibleRows.length === 0 && (
+                <tr><td colSpan={8} className="empty">
+                  {jobs.length === 0 ? 'No jobs yet — create the first one.' : 'No jobs match this filter or search.'}
+                </td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
+
+      {showForm && (
+        <AdminFormModal
+          title={editingId ? 'Edit IT job' : 'New IT job'}
+          subtitle="IT Department — assigning puts the job in that officer's queue; unassigned jobs wait in the Job Portal"
+          error={error}
+          onClose={() => setShowForm(false)}
+          onSubmit={save}
+          footer={<>
+            <button type="button" className="btn btn-ghost" onClick={() => setShowForm(false)}>Cancel</button>
+            <button className="btn btn-primary">{editingId ? 'Save changes' : 'Create job'}</button>
+          </>}
+        >
+          <div className="adm-section">
+            <h4>Customer</h4>
+            <div className="grid-2">
+              <div className="f-input">
+                <label>Customer</label>
+                {!newCustomer ? (
+                  <select
+                    value={form.customerId ?? ''}
+                    onChange={e => pickCustomer(e.target.value ? Number(e.target.value) : null)}
+                  >
+                    <option value="">— select customer —</option>
+                    {customers.map(c => (
+                      <option key={c.id} value={c.id}>{c.customerName} ({c.company ?? 'no company'})</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input value={form.customerName} onChange={e => set('customerName', e.target.value)} placeholder="Customer name *" required />
+                )}
+                <label style={{ marginTop: 6, fontWeight: 400, display: 'flex', gap: 6, alignItems: 'center' }}>
+                  <input type="checkbox" style={{ width: 'auto' }} checked={newCustomer} onChange={e => setNewCustomer(e.target.checked)} />
+                  New customer
+                </label>
+                {serialCustomer && (
+                  <span className="dbl-hint" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
+                    Store issued this serial to <b>{serialCustomer}</b>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={useSerialCustomer}>Use</button>
+                  </span>
+                )}
+              </div>
+              {newCustomer ? (
+                <>
+                  <div className="f-input"><label>Company</label>
+                    <input value={form.company} onChange={e => set('company', e.target.value)} /></div>
+                  <div className="f-input"><label>Email</label>
+                    <input value={form.email} onChange={e => set('email', e.target.value)} /></div>
+                </>
+              ) : <div />}
+              <div className="f-input"><label>Contact person</label>
+                <input value={form.contactPerson} onChange={e => set('contactPerson', e.target.value)} placeholder="Auto-filled from the customer" /></div>
+              <div className="f-input"><label>Contact number{newCustomer ? ' *' : ''}</label>
+                <input value={form.contactNo} onChange={e => set('contactNo', e.target.value)} required={newCustomer} /></div>
+            </div>
+          </div>
+
+          <div className="adm-section">
+            <h4>Product</h4>
+            <div className="grid-2">
+              {/* serial first — it fills product type / name / invoice from the store */}
+              <SerialSuggestBox
+                value={form.serial}
+                onChange={v => set('serial', v)}
+                onPick={pickSerial}
+              />
+              <div className="f-input">
+                <label>Quantity</label>
+                <input type="number" min={1} value={form.quantity} onChange={e => set('quantity', e.target.value)} />
+              </div>
+              <div className="f-input full">
+                <SerialListInput
+                  serials={form.serials}
+                  onChange={next => set('serials', next)}
+                  max={jobQty}
+                  label={`Serial numbers (${form.serials.length} of ${jobQty})`}
+                  placeholder="Type a serial and press Enter, or paste the whole list"
+                />
+              </div>
+              <div className="f-input"><label>Product type</label>
+                <input value={form.productType} onChange={e => set('productType', e.target.value)} /></div>
+              <div className="f-input"><label>Product name</label>
+                <input value={form.productName} onChange={e => set('productName', e.target.value)} /></div>
+              <div className="f-input"><label>Invoice</label>
+                <input className="mono" value={form.invoice} onChange={e => set('invoice', e.target.value)} /></div>
+            </div>
+          </div>
+
+          <div className="adm-section">
+            <h4>Job</h4>
+            <div className="grid-2">
+              <div className="f-input"><label>Job level</label>
+                <select value={form.priority} onChange={e => set('priority', e.target.value as JobPriority)}>
+                  {JOB_PRIORITIES.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+                </select></div>
+              <div className="f-input"><label>Support type</label>
+                <select value={form.supportType} onChange={e => set('supportType', e.target.value === 'REMOTE' ? 'REMOTE' : 'PHYSICAL')}>
+                  <option value="PHYSICAL">Physical</option>
+                  <option value="REMOTE">Remote</option>
+                </select></div>
+              <div className="f-input full"><label>Assign to employee</label>
+                <select value={form.assignEmployeeId ?? ''} onChange={e => set('assignEmployeeId', e.target.value ? Number(e.target.value) : null)}>
+                  <option value="">— leave in Job Portal —</option>
+                  {employees.map(emp => <option key={emp.id} value={emp.id}>{emp.fullName} ({emp.designation ?? '—'})</option>)}
+                </select></div>
+              <div className="f-input full"><label>Reported issue *</label>
+                <textarea rows={3} value={form.reportedIssue} onChange={e => set('reportedIssue', e.target.value)} required /></div>
+            </div>
+          </div>
+        </AdminFormModal>
+      )}
 
       {details && (
         <JobDetailsModal

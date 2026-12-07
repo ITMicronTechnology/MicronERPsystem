@@ -2,7 +2,8 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { get, post, put } from '../../api/client';
 import { Item, Warehouse } from '../../api/invTypes';
 import { StockTransfer, day } from '../../api/storeTypes';
-import { SecHead, SubCard, Field, SearchBox, AddButton, Pill } from '../procrument/ui';
+import { SecHead, SubCard, Field, AddButton, Pill } from '../procrument/ui';
+import { exportCsv, csvDateTime } from '../../lib/csv';
 import { IcClose } from '../../components/icons';
 
 const PILL: Record<string, string> = { PENDING: 'pill-amber', COMPLETED: 'pill-green', CANCELLED: 'pill-red' };
@@ -48,7 +49,7 @@ const newLine = (): LineDraft => ({ key: `l${++lineKeySeq}`, itemId: '', itemQue
 // suggested in a dropdown, click (or Enter) to pick one.
 // ---------------------------------------------------------------------------
 function ItemAutocomplete({
-  items, query, hasSelection, onQueryChange, onSelect, placeholder,
+  items, query, hasSelection, onQueryChange, onSelect, placeholder, available, disabled,
 }: {
   items: Item[];
   query: string;
@@ -56,6 +57,9 @@ function ItemAutocomplete({
   onQueryChange: (v: string) => void;
   onSelect: (item: Item) => void;
   placeholder?: string;
+  /** itemId -> quantity the source warehouse can still give. */
+  available?: Record<number, number>;
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
@@ -80,6 +84,7 @@ function ItemAutocomplete({
       <input
         className="mi-ac-input"
         value={query}
+        disabled={disabled}
         placeholder={placeholder ?? 'Type to search item…'}
         onFocus={() => setOpen(true)}
         onChange={e => { onQueryChange(e.target.value); setOpen(true); }}
@@ -94,7 +99,7 @@ function ItemAutocomplete({
       {hasSelection && <span className="mi-ac-check" title="Item selected">✓</span>}
       {open && (
         <div className="mi-ac-panel">
-          {matches.length === 0 && <div className="mi-ac-empty">No matching item</div>}
+          {matches.length === 0 && <div className="mi-ac-empty">{items.length === 0 ? 'Nothing in stock in this warehouse' : 'No matching item'}</div>}
           {matches.map((it, i) => (
             <div
               key={it.id}
@@ -103,7 +108,9 @@ function ItemAutocomplete({
               onMouseDown={e => { e.preventDefault(); pick(it); }}
             >
               <span className="mi-ac-name">{it.name}</span>
-              {it.itemCode && <span className="mi-ac-code">{it.itemCode}</span>}
+              <span className="mi-ac-code">
+                {it.itemCode ?? ''}{available ? `${it.itemCode ? ' · ' : ''}${available[it.id] ?? 0} available` : ''}
+              </span>
             </div>
           ))}
         </div>
@@ -255,6 +262,8 @@ function ItemsSectionStyle() {
       .mi-ac-name{ color:#1f2328; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
       .mi-ac-code{ color:#9aa0a8; font-size:11px; flex-shrink:0; }
       .mi-ac-empty{ padding:10px; font-size:12px; color:#9aa0a8; text-align:center; }
+      .mi-ac-input:disabled, .mi-input:disabled{ background:#f4f5f6; color:#9aa0a8; cursor:not-allowed; }
+      .mi-qty-hint{ font-size:10.5px; color:#22a06b; font-weight:700; }
 
       .mi-remove{
         margin-top:20px;
@@ -427,6 +436,14 @@ export default function TransfersPage() {
   const [f, setF] = useState<Record<string, any>>({});
   const [itemLines, setItemLines] = useState<LineDraft[]>([newLine()]);
   const [viewing, setViewing] = useState<StockTransfer | null>(null);
+  /** What the chosen From warehouse can still give, per item. */
+  const [available, setAvailable] = useState<Record<number, number> | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [statusF, setStatusF] = useState('');
+  const [fromWhF, setFromWhF] = useState('');
+  const [toWhF, setToWhF] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [error, setError] = useState(''); const [notice, setNotice] = useState('');
 
   const load = () => {
@@ -437,6 +454,27 @@ export default function TransfersPage() {
   useEffect(() => { load(); }, []);
   const set = (k: string, v: any) => setF(p => ({ ...p, [k]: v }));
 
+  /* Picking the From warehouse loads what it holds and clears lines from another warehouse. */
+  const pickFrom = (id: string) => {
+    set('fromWarehouseId', id);
+    setItemLines([newLine()]);
+    setAvailable(null);
+    if (!id) return;
+    get<Record<number, number>>(`/api/store/transfers/available?warehouseId=${id}`)
+      .then(setAvailable)
+      .catch(e => setError(e.message));
+  };
+  const sourceItems = useMemo(
+    () => (available ? items.filter(it => (available[it.id] ?? 0) > 0) : []),
+    [items, available],
+  );
+  /** Units of this item still free after the other lines of this transfer. */
+  const leftFor = (itemId: string, exceptKey: string) => {
+    if (!available || !itemId) return 0;
+    const used = itemLines.filter(l => l.key !== exceptKey && l.itemId === itemId).reduce((s, l) => s + (Number(l.quantity) || 0), 0);
+    return Math.max(0, (available[Number(itemId)] ?? 0) - used);
+  };
+
   const setLine = (key: string, patch: Partial<LineDraft>) =>
     setItemLines(prev => prev.map(l => (l.key === key ? { ...l, ...patch } : l)));
   const addLine = () => setItemLines(prev => [...prev, newLine()]);
@@ -445,6 +483,7 @@ export default function TransfersPage() {
   const startCreate = () => {
     setF({});
     setItemLines([newLine()]);
+    setAvailable(null);
     setFormOpen(true); setError(''); setNotice('');
   };
 
@@ -456,9 +495,21 @@ export default function TransfersPage() {
     const validLines = itemLines.filter(l => l.itemId);
     if (!validLines.length) { setError('Add at least one item.'); return; }
     if (validLines.some(l => !l.quantity || Number(l.quantity) < 1)) { setError('Every item needs a quantity of at least 1.'); return; }
+    if (available) {
+      const totals = new Map<string, number>();
+      validLines.forEach(l => totals.set(l.itemId, (totals.get(l.itemId) ?? 0) + Number(l.quantity)));
+      for (const [itemId, qty] of totals) {
+        const have = available[Number(itemId)] ?? 0;
+        if (qty > have) {
+          const name = items.find(it => String(it.id) === itemId)?.name ?? 'An item';
+          setError(`${name}: only ${have} available in the source warehouse (you asked for ${qty}).`);
+          return;
+        }
+      }
+    }
 
     try {
-      const t = await post<StockTransfer>('/api/store/transfers', {
+      const made = await post<StockTransfer[]>('/api/store/transfers', {
         fromWarehouseId: Number(f.fromWarehouseId),
         toWarehouseId: Number(f.toWarehouseId),
         requestedBy: f.requestedBy,
@@ -469,7 +520,8 @@ export default function TransfersPage() {
           remarks: l.remarks || null,
         })),
       });
-      setNotice(`Created ${(t as any).transferNo} (pending).`); setFormOpen(false); load();
+      const nos = (Array.isArray(made) ? made : [made]).map(t => (t as any).transferNo).join(', ');
+      setNotice(`Created ${nos} (pending — stock moves when you complete it).`); setFormOpen(false); load();
     } catch (err) { setError(err instanceof Error ? err.message : 'Save failed'); }
   };
 
@@ -478,11 +530,42 @@ export default function TransfersPage() {
   const shown = useMemo(() => {
     const n = q.trim().toLowerCase();
     return rows.filter(t => {
+      const anyT = t as any;
+      if (statusF && t.status !== statusF) return false;
+      if (fromWhF && String(anyT.fromWarehouse?.id ?? '') !== fromWhF) return false;
+      if (toWhF && String(anyT.toWarehouse?.id ?? '') !== toWhF) return false;
+      const d = String(anyT.createdAt ?? '').slice(0, 10);
+      if (fromDate && (!d || d < fromDate)) return false;
+      if (toDate && (!d || d > toDate)) return false;
       if (!n) return true;
-      const itemNames = linesOf(t).map(l => l.item?.name ?? '');
-      return [(t as any).transferNo, (t as any).fromWarehouse?.warehouseName, (t as any).toWarehouse?.warehouseName, ...itemNames].some(v => (v ?? '').toLowerCase().includes(n));
+      const itemNames = linesOf(t).flatMap(l => [l.item?.name ?? '', l.item?.itemCode ?? '']);
+      return [anyT.transferNo, anyT.fromWarehouse?.warehouseName, anyT.toWarehouse?.warehouseName, anyT.requestedBy, anyT.remarks, ...itemNames].some(v => (v ?? '').toLowerCase().includes(n));
     });
-  }, [rows, q]);
+  }, [rows, q, statusF, fromWhF, toWhF, fromDate, toDate]);
+
+  const activeFilters = [statusF, fromWhF, toWhF, fromDate, toDate].filter(Boolean).length;
+  const clearFilters = () => { setStatusF(''); setFromWhF(''); setToWhF(''); setFromDate(''); setToDate(''); };
+
+  /* One row per transferred item. */
+  const doExport = () => {
+    type Row = { t: StockTransfer; l: StockTransferLine | null };
+    const flat: Row[] = shown.flatMap((t): Row[] => { const ls = linesOf(t); return ls.length ? ls.map(l => ({ t, l })) : [{ t, l: null }]; });
+    const a = (x: Row) => x.t as any;
+    exportCsv<Row>('stock-transfers', [
+      { header: 'Transfer No', value: x => a(x).transferNo },
+      { header: 'Created', value: x => csvDateTime(a(x).createdAt) },
+      { header: 'From Warehouse', value: x => a(x).fromWarehouse?.warehouseName },
+      { header: 'To Warehouse', value: x => a(x).toWarehouse?.warehouseName },
+      { header: 'Status', value: x => x.t.status },
+      { header: 'Item Code', value: x => x.l?.item?.itemCode },
+      { header: 'Item', value: x => x.l?.item?.name },
+      { header: 'Quantity', value: x => x.l?.quantity },
+      { header: 'Item Remarks', value: x => x.l?.remarks },
+      { header: 'Requested By', value: x => a(x).requestedBy },
+      { header: 'Completed By', value: x => a(x).completedBy },
+      { header: 'Transfer Remarks', value: x => a(x).remarks },
+    ], flat);
+  };
 
   return (
     <>
@@ -501,7 +584,7 @@ export default function TransfersPage() {
             <div className="subcards one"><SubCard title="Transfer Details">
               <div className="fgrid">
                 <Field label="From Warehouse" required>
-                  <select value={f.fromWarehouseId ?? ''} onChange={e => set('fromWarehouseId', e.target.value)}>
+                  <select value={f.fromWarehouseId ?? ''} onChange={e => pickFrom(e.target.value)}>
                     <option value="">— source —</option>
                     {warehouses.map(w => <option key={w.id} value={w.id}>{w.warehouseName}</option>)}
                   </select>
@@ -515,7 +598,12 @@ export default function TransfersPage() {
                 <Field label="Requested By"><input value={f.requestedBy ?? ''} onChange={e => set('requestedBy', e.target.value)} /></Field>
                 <Field label="Remarks" span={3}><input value={f.remarks ?? ''} onChange={e => set('remarks', e.target.value)} /></Field>
               </div>
-              <p className="muted" style={{ marginTop: 8 }}>The transfer stays pending until you complete it — only then does stock move between warehouses.</p>
+              <p className="muted" style={{ marginTop: 8 }}>
+                {f.fromWarehouseId
+                  ? (available == null ? 'Loading what this warehouse holds…' : `${sourceItems.length} item${sourceItems.length === 1 ? '' : 's'} in stock in this warehouse — only those can be transferred.`)
+                  : 'Choose the From warehouse first — the item list then shows only what that warehouse holds.'}
+                {' '}The transfer stays pending until you complete it — only then does stock move between warehouses.
+              </p>
             </SubCard></div>
 
             <div className="mi-card" style={{ marginTop: 14 }}>
@@ -531,18 +619,36 @@ export default function TransfersPage() {
                     <div className="mi-field">
                       <label>Item</label>
                       <ItemAutocomplete
-                        items={items}
+                        items={sourceItems}
+                        available={available ?? undefined}
+                        disabled={!f.fromWarehouseId || available == null}
                         query={l.itemQuery}
                         hasSelection={!!l.itemId}
-                        placeholder="Type item name or code…"
+                        placeholder={f.fromWarehouseId ? 'Type item name or code…' : 'Choose the From warehouse first'}
                         onQueryChange={v => setLine(l.key, { itemQuery: v, itemId: '' })}
-                        onSelect={it => setLine(l.key, { itemId: String(it.id), itemQuery: it.name })}
+                        onSelect={it => {
+                          const left = leftFor(String(it.id), l.key);
+                          setLine(l.key, { itemId: String(it.id), itemQuery: it.name, quantity: Math.min(Math.max(1, l.quantity || 1), Math.max(1, left)) });
+                        }}
                       />
                     </div>
 
                     <div className="mi-field">
-                      <label>Qty</label>
-                      <input className="mi-input" type="number" min="1" value={l.quantity} onChange={e => setLine(l.key, { quantity: Number(e.target.value) })} />
+                      <label>Qty{l.itemId ? ` (max ${leftFor(l.itemId, l.key)})` : ''}</label>
+                      <input
+                        className="mi-input"
+                        type="number"
+                        min="1"
+                        max={l.itemId ? Math.max(1, leftFor(l.itemId, l.key)) : undefined}
+                        disabled={!l.itemId}
+                        value={l.quantity}
+                        onChange={e => {
+                          const max = l.itemId ? leftFor(l.itemId, l.key) : Infinity;
+                          const v = Number(e.target.value);
+                          setLine(l.key, { quantity: Number.isFinite(v) ? Math.min(Math.max(0, v), max) : 1 });
+                        }}
+                      />
+                      {l.itemId && <span className="mi-qty-hint">{leftFor(l.itemId, l.key)} available</span>}
                     </div>
 
                     <div className="mi-field">
@@ -573,7 +679,55 @@ export default function TransfersPage() {
       )}
 
       <div className="panel">
-        <div className="panel-head"><h2>Transfer Orders</h2><SearchBox value={q} onChange={setQ} placeholder="Search transfer..." /></div>
+        <div className="panel-head">
+          <h2>Transfer Orders</h2>
+          <div className="head-tools">
+            <input type="search" className="q-search" value={q} onChange={e => setQ(e.target.value)}
+              placeholder="Search transfer, warehouse, person or item" aria-label="Search transfers" />
+            <button type="button" className="btn btn-export" onClick={doExport} disabled={!shown.length}>Download Excel</button>
+            <button type="button" className={`btn btn-ghost q-filter-btn${filtersOpen || activeFilters ? ' on' : ''}`}
+              onClick={() => setFiltersOpen(o => !o)} aria-expanded={filtersOpen}>
+              Filter{activeFilters > 0 && <span className="q-count">{activeFilters}</span>}
+            </button>
+          </div>
+        </div>
+
+        {filtersOpen && (
+          <div className="filter-bar">
+            <div className="fb-field">
+              <label htmlFor="tr-status">Status</label>
+              <select id="tr-status" className="tbar-select" value={statusF} onChange={e => setStatusF(e.target.value)}>
+                <option value="">All statuses</option>
+                {Object.keys(PILL).map(s => <option key={s} value={s}>{s[0] + s.slice(1).toLowerCase()}</option>)}
+              </select>
+            </div>
+            <div className="fb-field">
+              <label htmlFor="tr-from-wh">From warehouse</label>
+              <select id="tr-from-wh" className="tbar-select" value={fromWhF} onChange={e => setFromWhF(e.target.value)}>
+                <option value="">Any</option>
+                {warehouses.map(w => <option key={w.id} value={w.id}>{w.warehouseName}</option>)}
+              </select>
+            </div>
+            <div className="fb-field">
+              <label htmlFor="tr-to-wh">To warehouse</label>
+              <select id="tr-to-wh" className="tbar-select" value={toWhF} onChange={e => setToWhF(e.target.value)}>
+                <option value="">Any</option>
+                {warehouses.map(w => <option key={w.id} value={w.id}>{w.warehouseName}</option>)}
+              </select>
+            </div>
+            <div className="fb-field">
+              <label htmlFor="tr-from">Created from</label>
+              <input id="tr-from" type="date" value={fromDate} max={toDate || undefined} onChange={e => setFromDate(e.target.value)} />
+            </div>
+            <div className="fb-field">
+              <label htmlFor="tr-to">To</label>
+              <input id="tr-to" type="date" value={toDate} min={fromDate || undefined} onChange={e => setToDate(e.target.value)} />
+            </div>
+            <div className="fb-actions">
+              <button type="button" className="btn btn-ghost" onClick={clearFilters} disabled={!activeFilters}>Clear filters</button>
+            </div>
+          </div>
+        )}
         <div className="panel-body" style={{ overflowX: 'auto' }}>
           <table className="dtable">
             <thead><tr><th>Transfer No</th><th>Items</th><th>From &rarr; To</th><th style={{ textAlign: 'right' }}>Total Qty</th><th>Status</th><th>Action</th></tr></thead>
@@ -607,7 +761,7 @@ export default function TransfersPage() {
                   </tr>
                 );
               })}
-              {shown.length === 0 && <tr><td colSpan={6} className="empty">No transfers.</td></tr>}
+              {shown.length === 0 && <tr><td colSpan={6} className="empty">{rows.length ? 'No transfers match the search or filters.' : 'No transfers.'}</td></tr>}
             </tbody>
           </table>
         </div>

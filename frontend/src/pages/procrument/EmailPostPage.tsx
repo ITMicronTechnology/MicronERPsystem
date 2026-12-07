@@ -12,7 +12,7 @@ const cfg: QChannelCfg = {
   section: 'Email & Post', addLabel: 'New Quotation', dateMode: 'received',
   showReceivedMode: true, showContactNo: true, showClosingTime: true, showSendingMethod: true,
   showValidity: true, showCommission: true, showComplementary: true,
-  showAddCustomer: true, showViewDetails: true,
+  showAddCustomer: true, showViewDetails: true, hideHeading: true,
 };
 
 type View = 'QUOTATION' | 'TENDER';

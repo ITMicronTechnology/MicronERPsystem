@@ -6,10 +6,11 @@ import {
   emptyCustomerReq, imageSrc, printApiBase, statusPill, statusUrl,
 } from '../../api/quoteTypes';
 import { ClientRec } from '../../api/types';
-import { IcClose, IcExport, IcFilter, IcPrinter } from '../../components/icons';
+import { exportCsv, csvDate } from '../../lib/csv';
+import type { CsvColumn } from '../../lib/csv';
 import QuotationPrint from './QuotationPrint';
 import {
-  Crumbs, SecHead, Tabs, SubCard, Field, MoneyInput, SearchBox, AddButton, Pill,
+  SecHead, Tabs, SubCard, Field, MoneyInput, Pill,
 } from './ui';
 
 export interface QChannelCfg {
@@ -17,6 +18,8 @@ export interface QChannelCfg {
   apiBase: string;                 // '/api/proc/promises' | '/api/sales/quotations'
   usesChannelParam?: boolean;
   section: string;                 // breadcrumb / titles
+  /** Drop the page heading beside the action buttons (the top bar already names the page). */
+  hideHeading?: boolean;
   addLabel: string;
   dateMode: 'enter' | 'received';
   showReceivedMode?: boolean;
@@ -33,6 +36,8 @@ export interface QChannelCfg {
   showAddCustomer?: boolean;
   /** Read-only "View details" panel per row. */
   showViewDetails?: boolean;
+  /** Customer dropdown lists key customers only; "Add customer" registers a key customer. */
+  keyCustomersOnly?: boolean;
 }
 
 type Line = {
@@ -54,11 +59,20 @@ const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const isKnownStatus = (s: string | null | undefined) =>
   QUOTATION_STATUSES.some(v => v === (s ?? '').toUpperCase());
 
+/** Still waiting on the customer — neither won, lost nor cancelled. */
+const AWAITING = ['DRAFT', 'SENT', 'PENDING', 'OPEN'];
+
 export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
   const [rows, setRows] = useState<QuotationFull[]>([]);
   const [clients, setClients] = useState<ClientRec[]>([]);
   const [q, setQ] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [confFilter, setConfFilter] = useState('');
+  const [salesFilter, setSalesFilter] = useState('');
+  const [doneFilter, setDoneFilter] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [tab, setTab] = useState('General');
@@ -71,24 +85,114 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
   const [custOpen, setCustOpen] = useState(false);
   const [cust, setCust] = useState<QuoteCustomerReq>(emptyCustomerReq());
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [custErr, setCustErr] = useState('');
+  const [entityFilter, setEntityFilter] = useState('');
+  const [refPreview, setRefPreview] = useState('');
 
   const custUrl = `/api/${cfg.apiBase.split('/')[2]}/customers`;
 
-  /** List URL with the server-side channel / status / q filters applied. */
-  const listUrl = (status: string, search: string) => {
-    const p = new URLSearchParams();
-    if (cfg.usesChannelParam) p.set('channel', cfg.channel);
-    if (status) p.set('status', status);
-    if (search.trim()) p.set('q', search.trim());
-    const qs = p.toString();
-    return `${cfg.apiBase}${qs ? `?${qs}` : ''}`;
-  };
+  /* The whole channel is loaded once; search and filters run in the browser so they react as you type. */
+  const listUrl = cfg.usesChannelParam ? `${cfg.apiBase}?channel=${cfg.channel}` : cfg.apiBase;
 
-  const load = (status = statusFilter, search = q) =>
-    get<QuotationFull[]>(listUrl(status, search)).then(setRows).catch(e => setError(e.message));
+  const load = () => get<QuotationFull[]>(listUrl).then(setRows).catch(e => setError(e.message));
   const loadClients = () => get<ClientRec[]>(custUrl).then(setClients).catch(() => {});
 
-  useEffect(() => { load(statusFilter, q); loadClients(); /* eslint-disable-next-line */ }, [cfg.channel]);
+  useEffect(() => { load(); loadClients(); /* eslint-disable-next-line */ }, [cfg.channel]);
+
+  /* Esc closes the top-most pop-up — unless the printed letter is open on top of it. */
+  useEffect(() => {
+    if (!formOpen && !viewRow && !custOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || printId != null) return;
+      if (custOpen) setCustOpen(false);
+      else if (formOpen) setFormOpen(false);
+      else setViewRow(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [formOpen, viewRow, custOpen, printId]);
+
+  /* Our Reference is issued by the server on save. Until then — or when the entity is
+     switched on an existing record — show the reference the save will issue. */
+  const entity = f.entityCode ?? 'MTH';
+  const refPending = !editingId || !f.ourReference || !String(f.ourReference).startsWith(`${entity}/`);
+  useEffect(() => {
+    if (!formOpen || !refPending) { setRefPreview(''); return; }
+    const p = new URLSearchParams({ entity });
+    if (f.letterDate) p.set('date', f.letterDate);
+    let live = true;
+    get<{ ourReference: string }>(`${cfg.apiBase}/next-reference?${p}`)
+      .then(r => { if (live) setRefPreview(r.ourReference); })
+      .catch(() => { if (live) setRefPreview(''); });
+    return () => { live = false; };
+  }, [formOpen, refPending, entity, f.letterDate, cfg.apiBase]);
+
+  const entryDate = (r: QuotationFull) => (cfg.dateMode === 'enter' ? r.enterDate : r.receivedDate);
+  const customerOf = (r: QuotationFull) => r.customer?.customerName || r.customerName || '';
+
+  const salesPeople = useMemo(
+    () => [...new Set(rows.map(r => r.salesPerson?.trim()).filter((s): s is string => !!s))].sort(),
+    [rows],
+  );
+
+  const visible = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return rows.filter(r => {
+      if (statusFilter && (r.quotationStatus ?? '').toUpperCase() !== statusFilter) return false;
+      if (entityFilter && (r.entityCode ?? '') !== entityFilter) return false;
+      if (confFilter && r.orderConfirmation !== (confFilter === 'yes')) return false;
+      if (doneFilter && r.jobComplete !== (doneFilter === 'done')) return false;
+      if (salesFilter && (r.salesPerson ?? '').trim() !== salesFilter) return false;
+      const d = (entryDate(r) ?? '').slice(0, 10);
+      if (fromDate && (!d || d < fromDate)) return false;
+      if (toDate && (!d || d > toDate)) return false;
+      if (!needle) return true;
+      return [r.quotationNo, r.ourReference, customerOf(r), r.subject, r.salesPerson, r.customerReference]
+        .some(v => (v ?? '').toLowerCase().includes(needle));
+    });
+    /* eslint-disable-next-line */
+  }, [rows, q, statusFilter, entityFilter, confFilter, doneFilter, salesFilter, fromDate, toDate]);
+
+  const activeFilters = [statusFilter, entityFilter, confFilter, doneFilter, salesFilter, fromDate, toDate].filter(Boolean).length;
+  const clearFilters = () => {
+    setStatusFilter(''); setEntityFilter(''); setConfFilter(''); setDoneFilter(''); setSalesFilter(''); setFromDate(''); setToDate('');
+  };
+
+  const figures = useMemo(() => {
+    let awaiting = 0, won = 0, lost = 0, value = 0, margin = 0;
+    for (const r of visible) {
+      const s = (r.quotationStatus ?? '').toUpperCase();
+      if (AWAITING.includes(s)) awaiting++;
+      if (s === 'WON') won++;
+      if (s === 'LOST') lost++;
+      value += r.grandTotal ?? 0; margin += r.profitMargin ?? 0;
+    }
+    const decided = won + lost;
+    return { awaiting, won, value, margin, winRate: decided ? Math.round((won / decided) * 100) : null };
+  }, [visible]);
+
+  const doExport = () => {
+    const cols: CsvColumn<QuotationFull>[] = [
+      { header: 'Quotation No', value: r => r.quotationNo },
+      { header: 'Our Reference', value: r => r.ourReference },
+      { header: 'Entity', value: r => r.entityCode },
+      { header: cfg.dateMode === 'enter' ? 'Enter Date' : 'Received Date', value: r => csvDate(entryDate(r)) },
+      { header: 'Closing Date', value: r => csvDate(r.closingDate) },
+      { header: 'Customer', value: r => customerOf(r) },
+      { header: 'Customer Reference', value: r => r.customerReference },
+      { header: 'Sales Person', value: r => r.salesPerson },
+      { header: 'Subject', value: r => r.subject },
+      { header: 'Status', value: r => (r.quotationStatus ?? '').toUpperCase() },
+      { header: 'Sub Total', value: r => amt(r.subTotal ?? r.totalQuoted) },
+      { header: 'VAT', value: r => amt(r.totalVat) },
+      { header: 'Grand Total', value: r => amt(r.grandTotal) },
+      { header: 'Profit Margin', value: r => amt(r.profitMargin) },
+      { header: 'Order Confirmation', value: r => (r.orderConfirmation ? 'Confirmed' : 'Not Confirmed') },
+      ...(cfg.showPromiseWorkflow ? [{ header: 'Done', value: (r: QuotationFull) => (r.jobComplete ? 'Done' : 'Not Done') }] : []),
+      { header: 'Remark', value: r => r.remark },
+    ];
+    exportCsv(cfg.section.toLowerCase().replace(/[^a-z0-9]+/g, '-'), cols, visible);
+  };
 
   const set = (k: string, v: any) => setF(p => ({ ...p, [k]: v }));
   const setLine = (i: number, k: keyof Line, v: any) => setLines(ls => ls.map((l, idx) => idx === i ? { ...l, [k]: v } : l));
@@ -170,120 +274,189 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
   };
 
   /* ---------- inline add customer ---------- */
+  const openCustomer = () => { setCust(emptyCustomerReq()); setCustErr(''); setCustOpen(true); };
   const saveCustomer = async () => {
-    setError(''); setNotice('');
-    if (!cust.customerName.trim() || !cust.contactNo.trim()) { setError('Customer name and contact no are required.'); return; }
+    setCustErr('');
+    if (!cust.customerName.trim() || !cust.contactNo.trim()) { setCustErr('Customer name and contact no are required.'); return; }
     try {
-      const c = await post<ClientRec>(custUrl, cust);
+      const c = await post<ClientRec>(custUrl, { ...cust, customerType: cfg.keyCustomersOnly ? 'KEY' : undefined });
       setNotice(`Added ${c.customerName}.`);
       setCust(emptyCustomerReq()); setCustOpen(false);
       await loadClients();
-      if (formOpen) set('customerId', c.id);
-    } catch (err) { setError(err instanceof Error ? err.message : 'Could not add the customer'); }
+      if (formOpen) pickCustomer(c.id, c);
+    } catch (err) { setCustErr(err instanceof Error ? err.message : 'Could not add the customer'); }
   };
 
-  const runSearch = () => load(statusFilter, q);
-  const changeFilter = (s: string) => { setStatusFilter(s); load(s, q); };
+  /** Choosing a customer fills the printed address and contact no — only where they are still blank. */
+  const pickCustomer = (id: number | null, rec?: ClientRec) => {
+    const c = rec ?? clients.find(x => x.id === id);
+    setF(p => ({
+      ...p,
+      customerId: id,
+      customerAddress: p.customerAddress || (c ? [c.address, c.city].filter(Boolean).join(',\n') : '') || p.customerAddress,
+      contactNo: p.contactNo || c?.contactNo || p.contactNo,
+    }));
+  };
 
   return (
     <>
-      <Crumbs trail={[cfg.section]} />
-      <SecHead title={cfg.section}>
-        {cfg.showAddCustomer && (
-          <button className="btn btn-ghost btn-sm" onClick={() => { setCustOpen(o => !o); setError(''); }}>
-            {custOpen ? 'Hide customer form' : 'Add customer'}
-          </button>
-        )}
-        <button className="btn btn-ghost btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}><IcExport width={15} height={15} />Export</button>
-        <button className="btn btn-ghost btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}><IcFilter width={15} height={15} />Filter</button>
-        <AddButton label={cfg.addLabel} onClick={startCreate} />
+      <SecHead title={cfg.hideHeading ? undefined : cfg.section}>
+        <button type="button" className="btn btn-export" onClick={doExport} disabled={!visible.length}>
+          Download Excel
+        </button>
+        <button type="button" className="btn btn-primary" onClick={startCreate}>{cfg.addLabel}</button>
       </SecHead>
 
-      {error && <div className="error">{error}</div>}
+      <div className="figs figs-4">
+        <div className="fig">
+          <div className="k">{cfg.section} records</div>
+          <div className="v">{visible.length}</div>
+          <div className="s">{visible.length === rows.length ? 'All records' : `of ${rows.length} total`}</div>
+        </div>
+        <div className="fig amber">
+          <div className="k">Awaiting decision</div>
+          <div className="v">{figures.awaiting}</div>
+          <div className="s">Draft, sent or pending</div>
+        </div>
+        <div className="fig green">
+          <div className="k">Won</div>
+          <div className="v">{figures.won}</div>
+          <div className="s">{figures.winRate == null ? 'Nothing decided yet' : `${figures.winRate}% win rate`}</div>
+        </div>
+        <div className="fig">
+          <div className="k">Quoted value</div>
+          <div className="v q-fig-money">{money(figures.value)}</div>
+          <div className="s">{money(figures.margin)} margin</div>
+        </div>
+      </div>
+
+      {error && !formOpen && <div className="error">{error}</div>}
       {notice && <div className="ok">{notice}</div>}
 
-      {/* ---------- ADD CUSTOMER ---------- */}
-      {cfg.showAddCustomer && custOpen && (
-        <div className="panel" style={{ marginBottom: 18 }}>
-          <div className="panel-head">
-            <h2>Add Customer</h2>
-            <button className="btn btn-ghost btn-sm" onClick={() => setCustOpen(false)}>Close</button>
-          </div>
-          <div className="panel-body">
-            <div className="fgrid">
-              <Field label="Customer Name" required><input value={cust.customerName} onChange={e => setCust({ ...cust, customerName: e.target.value })} /></Field>
-              <Field label="Contact No" required><input value={cust.contactNo} onChange={e => setCust({ ...cust, contactNo: e.target.value })} /></Field>
-              <Field label="Company"><input value={cust.company} onChange={e => setCust({ ...cust, company: e.target.value })} /></Field>
-              <Field label="Email"><input value={cust.email} onChange={e => setCust({ ...cust, email: e.target.value })} /></Field>
-              <Field label="City"><input value={cust.city} onChange={e => setCust({ ...cust, city: e.target.value })} /></Field>
-              <Field label="Address" span={3}><textarea value={cust.address} onChange={e => setCust({ ...cust, address: e.target.value })} /></Field>
-            </div>
-            <div className="form-foot">
-              <button type="button" className="btn btn-ghost" onClick={() => { setCust(emptyCustomerReq()); setCustOpen(false); }}>Cancel</button>
-              <button type="button" className="btn btn-primary" onClick={saveCustomer}>Save customer</button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* ---------- LIST ---------- */}
-      <div className="panel">
-        <div className="panel-head">
-          <h2>{cfg.section} List</h2>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <select value={statusFilter} onChange={e => changeFilter(e.target.value)}
-              style={{ padding: '9px 12px', border: '1px solid var(--line)', borderRadius: 8, fontSize: 13.5, background: '#fff' }}>
-              <option value="">All statuses</option>
-              {QUOTATION_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
-            <form onSubmit={e => { e.preventDefault(); runSearch(); }} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <SearchBox value={q} onChange={setQ} placeholder="Search customer, ref or subject..." />
-              <button type="submit" className="btn btn-ghost btn-sm">Search</button>
-              {q && <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setQ(''); load(statusFilter, ''); }}>Clear</button>}
-            </form>
+      <div className="card">
+        <div className="card-head">
+          <div>
+            <h2>{cfg.section} list</h2>
+            <p className="q-sub">
+              {visible.length === rows.length ? `${rows.length} records` : `Showing ${visible.length} of ${rows.length}`}
+            </p>
+          </div>
+          <div className="head-tools">
+            <input
+              type="search" className="q-search" value={q} onChange={e => setQ(e.target.value)}
+              placeholder="Search customer, reference or subject" aria-label="Search"
+            />
+            <button type="button" className={`btn btn-ghost q-filter-btn${filtersOpen || activeFilters ? ' on' : ''}`}
+              onClick={() => setFiltersOpen(o => !o)} aria-expanded={filtersOpen}>
+              Filter{activeFilters > 0 && <span className="q-count">{activeFilters}</span>}
+            </button>
           </div>
         </div>
-        <div className="panel-body" style={{ overflowX: 'auto' }}>
+
+        {filtersOpen && (
+          <div className="filter-bar">
+            <div className="fb-field">
+              <label htmlFor="qf-status">Status</label>
+              <select id="qf-status" className="tbar-select" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+                <option value="">All statuses</option>
+                {QUOTATION_STATUSES.map(s => <option key={s} value={s}>{s[0] + s.slice(1).toLowerCase()}</option>)}
+              </select>
+            </div>
+            <div className="fb-field">
+              <label htmlFor="qf-entity">Entity</label>
+              <select id="qf-entity" className="tbar-select" value={entityFilter} onChange={e => setEntityFilter(e.target.value)}>
+                <option value="">MT and MTH</option>
+                {ENTITY_CODES.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+            <div className="fb-field">
+              <label htmlFor="qf-conf">Confirmation</label>
+              <select id="qf-conf" className="tbar-select" value={confFilter} onChange={e => setConfFilter(e.target.value)}>
+                <option value="">All</option>
+                <option value="yes">Confirmed</option>
+                <option value="no">Not confirmed</option>
+              </select>
+            </div>
+            <div className="fb-field">
+              <label htmlFor="qf-sales">Sales person</label>
+              <select id="qf-sales" className="tbar-select" value={salesFilter} onChange={e => setSalesFilter(e.target.value)}>
+                <option value="">Everyone</option>
+                {salesPeople.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            {cfg.showPromiseWorkflow && (
+              <div className="fb-field">
+                <label htmlFor="qf-done">Progress</label>
+                <select id="qf-done" className="tbar-select" value={doneFilter} onChange={e => setDoneFilter(e.target.value)}>
+                  <option value="">All</option>
+                  <option value="done">Done</option>
+                  <option value="not">Not done</option>
+                </select>
+              </div>
+            )}
+            <div className="fb-field">
+              <label htmlFor="qf-from">{cfg.dateMode === 'enter' ? 'Entered from' : 'Received from'}</label>
+              <input id="qf-from" type="date" value={fromDate} max={toDate || undefined} onChange={e => setFromDate(e.target.value)} />
+            </div>
+            <div className="fb-field">
+              <label htmlFor="qf-to">To</label>
+              <input id="qf-to" type="date" value={toDate} min={fromDate || undefined} onChange={e => setToDate(e.target.value)} />
+            </div>
+            <div className="fb-actions">
+              <button type="button" className="btn btn-ghost" onClick={clearFilters} disabled={!activeFilters}>Clear filters</button>
+            </div>
+          </div>
+        )}
+
+        <div className="q-table">
           <table className="dtable">
             <thead><tr>
-              <th>Quotation No</th><th>Our Reference</th><th>Customer</th><th>Subject</th><th>Status</th>
-              <th className="icell" style={{ textAlign: 'right' }}>Total</th><th className="icell" style={{ textAlign: 'right' }}>Margin</th>
-              <th>Confirmed</th><th>Action</th>
+              <th>Quotation</th><th>Customer</th><th>Subject</th><th>Closing</th><th>Status</th>
+              <th style={{ textAlign: 'right' }}>Total</th><th style={{ textAlign: 'right' }}>Margin</th>
+              <th>Confirmation</th><th />
             </tr></thead>
             <tbody>
-              {rows.map(r => (
+              {visible.map(r => (
                 <tr key={r.id} className={`row-click ${editingId === r.id ? 'row-sel' : ''}`}>
-                  <td className="doc" onClick={() => startEdit(r)}>{r.quotationNo}</td>
-                  <td className="mono">{r.ourReference ?? '—'}</td>
-                  <td onClick={() => startEdit(r)}><b>{r.customer?.customerName || r.customerName || '—'}</b>
-                    <div style={{ fontSize: 11, color: 'var(--muted)' }}>{r.salesPerson ?? '—'}</div></td>
-                  <td style={{ maxWidth: 220 }}>{r.subject ?? '—'}</td>
+                  <td onClick={() => startEdit(r)}>
+                    <span className="doc">{r.quotationNo}</span>
+                    <div className="q-meta mono">{r.ourReference ?? '—'}</div>
+                  </td>
+                  <td onClick={() => startEdit(r)}>
+                    <b>{customerOf(r) || '—'}</b>
+                    <div className="q-meta">{r.salesPerson ?? '—'}</div>
+                  </td>
+                  <td className="q-clip" title={r.subject ?? undefined}>{r.subject ?? '—'}</td>
+                  <td className="q-nowrap">{day(r.closingDate)}</td>
                   <td>
-                    <Pill cls={statusPill(r.quotationStatus)}>{(r.quotationStatus ?? '—').toUpperCase()}</Pill>
                     <select
+                      className={`q-status ${statusPill(r.quotationStatus)}`}
                       value={(r.quotationStatus ?? '').toUpperCase()}
                       disabled={busyId === r.id}
                       onChange={e => changeStatus(r, e.target.value)}
-                      style={{ marginTop: 6, padding: '4px 6px', border: '1px solid var(--line)', borderRadius: 6, fontSize: 12, background: '#fff', display: 'block' }}>
+                      aria-label={`Status of ${r.quotationNo}`}>
                       {!isKnownStatus(r.quotationStatus) &&
                         <option value={(r.quotationStatus ?? '').toUpperCase()}>{r.quotationStatus ?? '—'}</option>}
                       {QUOTATION_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
                     </select>
                   </td>
-                  <td className="icell" style={{ textAlign: 'right' }}>{money(r.grandTotal)}</td>
-                  <td className="icell" style={{ textAlign: 'right', color: r.profitMargin >= 0 ? 'var(--green)' : 'var(--red)' }}>{money(r.profitMargin)}</td>
-                  <td>{r.orderConfirmation ? <Pill cls="pill-green">Confirmed</Pill> : <Pill cls="pill-amber">Not Confirmed</Pill>}</td>
-                  <td><div className="inline-actions">
-                    <button className="btn btn-ghost btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }} onClick={() => setPrintId(r.id)}>
-                      <IcPrinter width={14} height={14} />Print
-                    </button>
-                    {cfg.showViewDetails && <button className="btn btn-ghost btn-sm" onClick={() => { setViewRow(r); setFormOpen(false); }}>View details</button>}
-                    <button className="btn btn-ghost btn-sm" onClick={() => startEdit(r)}>Edit</button>
-                    <button className="btn btn-danger btn-sm" onClick={() => remove(r)}>Delete</button>
+                  <td className="q-amt">{money(r.grandTotal)}</td>
+                  <td className={`q-amt ${r.profitMargin >= 0 ? 'pos' : 'neg'}`}>{money(r.profitMargin)}</td>
+                  <td>{r.orderConfirmation ? <Pill cls="pill-green">Confirmed</Pill> : <Pill cls="pill-amber">Not confirmed</Pill>}</td>
+                  <td><div className="q-acts">
+                    <button type="button" className="pd-textbtn" onClick={() => setPrintId(r.id)}>Print</button>
+                    {cfg.showViewDetails && <button type="button" className="pd-textbtn" onClick={() => { setViewRow(r); setFormOpen(false); }}>View details</button>}
+                    <button type="button" className="pd-textbtn" onClick={() => startEdit(r)}>Edit</button>
+                    <button type="button" className="pd-textbtn danger" onClick={() => remove(r)}>Delete</button>
                   </div></td>
                 </tr>
               ))}
-              {rows.length === 0 && <tr><td colSpan={9} className="empty">No records yet.</td></tr>}
+              {visible.length === 0 && (
+                <tr><td colSpan={9} className="empty">
+                  {rows.length === 0 ? 'No records yet.' : 'Nothing matches the current search or filters.'}
+                </td></tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -291,16 +464,17 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
 
       {/* ---------- VIEW DETAILS (read-only) ---------- */}
       {viewRow && (
-        <div className="panel" style={{ marginTop: 18 }}>
-          <div className="panel-head">
-            <h2>{viewRow.quotationNo} — Details</h2>
+        <div className="modal-overlay q-modal-overlay" onMouseDown={e => { if (e.target === e.currentTarget) setViewRow(null); }}>
+        <div className="modal-panel q-view" role="dialog" aria-modal="true" aria-labelledby="q-view-title">
+          <div className="modal-head">
+            <h3 id="q-view-title">{viewRow.quotationNo} — Details</h3>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button className="btn btn-ghost btn-sm" onClick={() => setPrintId(viewRow.id)}>Print</button>
-              <button className="btn btn-ghost btn-sm" onClick={() => startEdit(viewRow)}>Edit</button>
-              <button className="btn btn-ghost btn-sm" onClick={() => setViewRow(null)}>Close</button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPrintId(viewRow.id)}>Print</button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => startEdit(viewRow)}>Edit</button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setViewRow(null)}>Close</button>
             </div>
           </div>
-          <div className="panel-body">
+          <div className="modal-body">
             <div className="info-strip">
               <div><label>Our Reference</label><div className="val mono">{viewRow.ourReference ?? '—'}</div></div>
               <div><label>Entity</label><div className="val">{viewRow.entityCode ?? '—'}</div></div>
@@ -340,23 +514,45 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
             </table>
           </div>
         </div>
+        </div>
       )}
 
       {/* ---------- DETAIL FORM ---------- */}
       {formOpen && (
-        <form className="panel" onSubmit={save} style={{ marginTop: 18 }}>
-          <div className="panel-head">
-            <h2>{editingId ? `${cfg.section} Details` : `New ${cfg.section}`}</h2>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              {editingId && <button type="button" className="btn btn-ghost btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }} onClick={() => setPrintId(editingId)}>
-                <IcPrinter width={14} height={14} />Print
-              </button>}
-              <button type="button" className="btn btn-ghost btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }} onClick={() => setFormOpen(false)}><IcClose width={14} height={14} />Close</button>
+        <div className="modal-overlay q-modal-overlay" onMouseDown={e => { if (e.target === e.currentTarget) setFormOpen(false); }}>
+        <form className="modal-panel q-modal" onSubmit={save} role="dialog" aria-modal="true" aria-labelledby="q-modal-title">
+          <div className="q-modal-top">
+            <div className="modal-head">
+              <h3 id="q-modal-title">{editingId ? `${f.quotationNo ?? cfg.section} — Details` : `New ${cfg.section}`}</h3>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                {editingId && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPrintId(editingId)}>Print</button>}
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setFormOpen(false)}>Close</button>
+              </div>
             </div>
+            <div className="q-modal-tabs"><Tabs tabs={TABS} active={tab} onChange={setTab} /></div>
           </div>
-          <div style={{ padding: '0 20px' }}><Tabs tabs={TABS} active={tab} onChange={setTab} /></div>
 
-          <div className="panel-body">
+          <div className="q-modal-body">
+            {error && <div className="error">{error}</div>}
+            {tab === 'General' && (
+              <div className="q-refbar">
+                <div className="field">
+                  <label htmlFor="q-entity">Entity<span className="req">*</span></label>
+                  <select id="q-entity" value={entity} onChange={e => set('entityCode', e.target.value)}>
+                    {ENTITY_CODES.map(c => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="q-letter-date">Letter Date</label>
+                  <input id="q-letter-date" type="date" value={f.letterDate ?? ''} onChange={e => set('letterDate', e.target.value || null)} />
+                </div>
+                <div className="q-ref">
+                  <span className="k">Our Reference</span>
+                  <b className="mono">{refPending ? (refPreview || 'Generating…') : f.ourReference}</b>
+                  <span className="s">{refPending ? 'Generated automatically — issued when you save' : 'Issued'}</span>
+                </div>
+              </div>
+            )}
             {tab === 'General' && (
               <div className="subcards">
                 <SubCard title="Customer & Basic Details" span2>
@@ -375,10 +571,15 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
                         {QUOTATION_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
                       </select></Field>
                     <Field label="Customer" required>
-                      <select value={f.customerId ?? ''} onChange={e => set('customerId', e.target.value ? Number(e.target.value) : null)}>
-                        <option value="">— select / free text —</option>
-                        {clients.map(c => <option key={c.id} value={c.id}>{c.customerName}</option>)}
-                      </select></Field>
+                      <div className="q-pick">
+                        <select value={f.customerId ?? ''} onChange={e => pickCustomer(e.target.value ? Number(e.target.value) : null)}>
+                          <option value="">— select / free text —</option>
+                          {clients
+                            .filter(c => !cfg.keyCustomersOnly || c.customerType === 'KEY' || c.id === f.customerId)
+                            .map(c => <option key={c.id} value={c.id}>{c.customerName}</option>)}
+                        </select>
+                        {cfg.showAddCustomer && <button type="button" className="btn btn-ghost" onClick={openCustomer}>{cfg.keyCustomersOnly ? 'Add key customer' : 'Add customer'}</button>}
+                      </div></Field>
                     <Field label="Customer (free text)"><input value={f.customerName ?? ''} onChange={e => set('customerName', e.target.value)} /></Field>
                     <Field label="Customer Reference"><input value={f.customerReference ?? ''} onChange={e => set('customerReference', e.target.value)} placeholder="DHQC/PROC/2026/STY/16" /></Field>
                     <Field label="Sales Person" required><input value={f.salesPerson ?? ''} onChange={e => set('salesPerson', e.target.value)} /></Field>
@@ -390,14 +591,6 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
                 {/* everything the printed letter needs */}
                 <SubCard title="Quotation Letter" span2>
                   <div className="fgrid">
-                    <Field label="Entity" required>
-                      <select value={f.entityCode ?? 'MTH'} onChange={e => set('entityCode', e.target.value)}>
-                        {ENTITY_CODES.map(c => <option key={c} value={c}>{c}</option>)}
-                      </select></Field>
-                    <Field label="Our Reference">
-                      <input className="ro" readOnly value={editingId ? (f.ourReference ?? 'issued on save') : 'auto-generated'} />
-                    </Field>
-                    <Field label="Letter Date"><input type="date" value={f.letterDate ?? ''} onChange={e => set('letterDate', e.target.value || null)} /></Field>
                     <Field label="Subject" span={3}>
                       <input value={f.subject ?? ''} onChange={e => set('subject', e.target.value)} placeholder="Supply and Delivery of Canon 325 Toner" />
                     </Field>
@@ -548,12 +741,41 @@ export default function QuotationPage({ cfg }: { cfg: QChannelCfg }) {
               </div>
             )}
 
-            <div className="form-foot">
-              <button type="button" className="btn btn-ghost" onClick={() => setFormOpen(false)}>Cancel</button>
-              <button className="btn btn-primary">{editingId ? 'Save & Update' : 'Save & Submit'}</button>
-            </div>
+          </div>
+
+          <div className="q-modal-foot">
+            <button type="button" className="btn btn-ghost" onClick={() => setFormOpen(false)}>Cancel</button>
+            <button className="btn btn-primary">{editingId ? 'Save & Update' : 'Save & Submit'}</button>
           </div>
         </form>
+        </div>
+      )}
+
+      {/* ---------- ADD CUSTOMER (pop-up, opens over the form too) ---------- */}
+      {cfg.showAddCustomer && custOpen && (
+        <div className="modal-overlay" onMouseDown={e => { if (e.target === e.currentTarget) setCustOpen(false); }}>
+          <div className="modal-panel form-modal" role="dialog" aria-modal="true" aria-labelledby="q-cust-title">
+            <div className="modal-head">
+              <h3 id="q-cust-title">{cfg.keyCustomersOnly ? 'Add key customer' : 'Add customer'}</h3>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setCustOpen(false)}>Close</button>
+            </div>
+            <div className="modal-body">
+              {custErr && <div className="error" style={{ marginBottom: 14 }}>{custErr}</div>}
+              <div className="fgrid">
+                <Field label="Customer Name" required><input autoFocus value={cust.customerName} onChange={e => setCust({ ...cust, customerName: e.target.value })} /></Field>
+                <Field label="Contact No" required><input value={cust.contactNo} onChange={e => setCust({ ...cust, contactNo: e.target.value })} /></Field>
+                <Field label="Company"><input value={cust.company} onChange={e => setCust({ ...cust, company: e.target.value })} /></Field>
+                <Field label="Email"><input value={cust.email} onChange={e => setCust({ ...cust, email: e.target.value })} /></Field>
+                <Field label="City"><input value={cust.city} onChange={e => setCust({ ...cust, city: e.target.value })} /></Field>
+                <Field label="Address" span={3}><textarea value={cust.address} onChange={e => setCust({ ...cust, address: e.target.value })} /></Field>
+              </div>
+              <div className="modal-actions">
+                <button type="button" className="btn btn-ghost" onClick={() => setCustOpen(false)}>Cancel</button>
+                <button type="button" className="btn btn-primary" onClick={saveCustomer}>Save customer</button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* ---------- PRINTED LETTER ---------- */}

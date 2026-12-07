@@ -9,8 +9,8 @@ import {
   JobPriority, priorityLabel,
 } from '../../api/itTypes';
 import { csvDate, csvDateTime, exportCsv } from '../../lib/csv';
-import { IcClose, IcDownload, IcSearch } from '../../components/icons';
 import SerialListInput from '../../components/SerialListInput';
+import AdminFormModal from './AdminFormModal';
 
 /**
  * Admin -> Jobs -> Logistic Department.
@@ -356,144 +356,55 @@ export default function AdminDeliveryJobsPage() {
     { header: 'Created', value: j => csvDateTime(j.createdAt) },
   ], visibleRows);
 
+  const lateCount = jobs.filter(j => j.status !== 'COMPLETED' && j.status !== 'REJECTED' && (j.latePercent > 0 || overdue(j))).length;
+  const closeForm = () => { setShowForm(false); setEditingId(null); };
+
   return (
     <>
-      <div className="kpis">
-        <div className="kpi">
-          <div className="kpi-label">Delivery jobs</div>
-          <div className="kpi-value">{jobs.length}</div>
-          <div className="kpi-delta" style={{ color: 'var(--muted)' }}>All time</div>
+      <div className="adm-head">
+        <button type="button" className="btn btn-export" onClick={doExport} disabled={!visibleRows.length}>Download Excel</button>
+        <button type="button" className="btn btn-primary" onClick={startCreate}>New job</button>
+      </div>
+
+      <div className="figs figs-4">
+        <div className="fig">
+          <div className="k">Delivery jobs</div>
+          <div className="v">{jobs.length}</div>
+          <div className="s">All time</div>
         </div>
-        <div className="kpi">
-          <div className="kpi-label">Open</div>
-          <div className="kpi-value" style={{ color: 'var(--amber)' }}>{counts.pending}</div>
-          <div className="kpi-delta" style={{ color: 'var(--muted)' }}>Pending or in progress</div>
+        <div className={`fig ${lateCount ? 'red' : 'amber'}`}>
+          <div className="k">Open</div>
+          <div className="v">{counts.pending}</div>
+          <div className="s">{lateCount ? `${lateCount} running late` : 'Pending or in progress'}</div>
         </div>
-        <div className="kpi">
-          <div className="kpi-label">Completed</div>
-          <div className="kpi-value" style={{ color: 'var(--green)' }}>{counts.completed}</div>
-          <div className="kpi-delta" style={{ color: 'var(--muted)' }}>Delivered</div>
+        <div className="fig green">
+          <div className="k">Completed</div>
+          <div className="v">{counts.completed}</div>
+          <div className="s">Delivered</div>
         </div>
-        <div className="kpi">
-          <div className="kpi-label">Unassigned</div>
-          <div className="kpi-value" style={{ color: counts.unassigned ? 'var(--accent)' : undefined }}>{counts.unassigned}</div>
-          <div className="kpi-delta" style={{ color: 'var(--muted)' }}>No officer yet</div>
+        <div className="fig">
+          <div className="k">Unassigned</div>
+          <div className="v">{counts.unassigned}</div>
+          <div className="s">No officer yet</div>
         </div>
       </div>
 
-      {error && <div className="error">{error}</div>}
+      {error && !showForm && <div className="error">{error}</div>}
       {ok && <div className="ok">{ok}</div>}
-
-      {showForm && (
-        <div className="card">
-          <div className="card-head"><h2>{editingId ? 'Edit delivery job' : 'Create new delivery job'}</h2></div>
-          <div className="pad">
-            <div className="grid-2">
-              <CustomerSuggestBox
-                value={form.customerName}
-                customers={customers}
-                onType={typeCustomer}
-                onPick={pickCustomer}
-                linked={form.customerId != null}
-              />
-              <div className="f-input">
-                <label>Invoice</label>
-                <input value={form.invoice} onChange={e => set('invoice', e.target.value)} />
-              </div>
-              <div className="f-input full">
-                <label>Address</label>
-                <input value={form.address} onChange={e => set('address', e.target.value)} />
-              </div>
-              <div className="f-input full">
-                <label>Product details</label>
-                <textarea rows={2} value={form.productDetails} onChange={e => set('productDetails', e.target.value)} />
-              </div>
-              <div className="f-input">
-                <label>Quantity</label>
-                <input type="number" min={1} value={form.quantity} onChange={e => set('quantity', e.target.value)} />
-              </div>
-              <div className="f-input full">
-                <SerialListInput
-                  serials={form.serials}
-                  onChange={next => set('serials', next)}
-                  max={deliveryQty}
-                  label={`Serial numbers (${form.serials.length} of ${deliveryQty})`}
-                  placeholder="Type a serial and press Enter, or paste the whole list"
-                />
-              </div>
-              <div className="f-input">
-                <label>Delivery mode</label>
-                <select value={form.deliveryMode} onChange={e => set('deliveryMode', e.target.value as DeliveryMode)}>
-                  {DELIVERY_MODES.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
-                </select>
-              </div>
-              <div className="f-input">
-                <label>Priority</label>
-                <select value={form.priority} onChange={e => set('priority', e.target.value as JobPriority)}>
-                  {JOB_PRIORITIES.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
-                </select>
-              </div>
-              <div className="f-input">
-                <label>Expected delivery date</label>
-                <input type="date" value={form.expectedDeliveryDate} onChange={e => set('expectedDeliveryDate', e.target.value)} />
-              </div>
-              <div className="f-input">
-                <label>Delivery issue date &amp; time</label>
-                <input type="datetime-local" value={form.issueDate} onChange={e => set('issueDate', e.target.value)} />
-              </div>
-              <div className="f-input">
-                <label>Delivery officer</label>
-                <select value={form.assignEmployeeId} onChange={e => set('assignEmployeeId', e.target.value)}>
-                  <option value="">— not assigned —</option>
-                  {employees.map(emp => (
-                    <option key={emp.id} value={emp.id}>{emp.fullName}{emp.designation ? ` — ${emp.designation}` : ''}</option>
-                  ))}
-                </select>
-                <label style={{ marginTop: 6, fontWeight: 400, display: 'flex', gap: 6, alignItems: 'center' }}>
-                  <input
-                    type="checkbox"
-                    style={{ width: 'auto' }}
-                    checked={form.officerLocked}
-                    onChange={e => set('officerLocked', e.target.checked)}
-                  />
-                  Lock to this delivery officer
-                </label>
-                <span className="dbl-hint">A locked job cannot be moved to another officer until it is unlocked.</span>
-              </div>
-            </div>
-            <div style={{ marginTop: 16, display: 'flex', gap: 10 }}>
-              <button className="btn btn-primary" onClick={save} disabled={saving}>
-                {saving ? 'Saving…' : editingId ? 'Update job' : 'Create job'}
-              </button>
-              <button className="btn btn-ghost" onClick={() => { setShowForm(false); setEditingId(null); }}>Cancel</button>
-            </div>
-          </div>
-        </div>
-      )}
 
       <div className="card">
         <div className="card-head">
-          <h2>All delivery jobs</h2>
-          {!showForm && <button className="btn btn-primary" onClick={startCreate}>+ New job</button>}
+          <div>
+            <h2>All delivery jobs</h2>
+            <p className="q-sub">{visibleRows.length === jobs.length ? `${jobs.length} jobs` : `Showing ${visibleRows.length} of ${jobs.length}`}</p>
+          </div>
         </div>
 
         <div className="filter-bar">
           <div className="fb-field fb-grow">
             <label htmlFor="dj-search">Search</label>
-            <div className="searchbox clearable">
-              <span className="ico"><IcSearch /></span>
-              <input
-                id="dj-search"
-                value={q}
-                onChange={e => setQ(e.target.value)}
-                placeholder="Search…"
-              />
-              {q && (
-                <button type="button" className="clear-search" onClick={() => setQ('')} aria-label="Clear search">
-                  <IcClose width={14} height={14} />
-                </button>
-              )}
-            </div>
+            <input id="dj-search" type="search" className="q-search" style={{ width: '100%' }} value={q}
+              onChange={e => setQ(e.target.value)} placeholder="Job no, customer, officer, invoice, product, address…" />
           </div>
 
           <div className="fb-field">
@@ -545,80 +456,184 @@ export default function AdminDeliveryJobsPage() {
             <button type="button" className="btn btn-ghost" onClick={clearFilters} disabled={!filtersOn}>
               Clear filters
             </button>
-            <button type="button" className="btn btn-export" onClick={doExport} disabled={!visibleRows.length}>
-              <IcDownload width={16} height={16} /> Download Excel
-            </button>
           </div>
         </div>
-        <table>
-          <thead>
-            <tr>
-              <th>Job no</th><th>Customer</th><th>Address</th><th>Product</th><th>Qty</th>
-              <th>Invoice</th><th>Mode</th><th>Priority</th><th>Expected</th><th>Issued</th>
-              <th>Status</th><th>Delivery officer</th><th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {visibleRows.length === 0 && (
-              <tr><td colSpan={13} style={{ color: 'var(--muted)' }}>
-                {jobs.length === 0 ? 'No delivery jobs yet.' : 'No delivery jobs match this filter or search.'}
-              </td></tr>
-            )}
-            {visibleRows.map(j => (
-              <tr key={j.id}>
-                <td className="mono">{j.jobNo}</td>
-                <td><b>{j.customerName}</b></td>
-                <td style={{ maxWidth: 180 }}>{j.address ?? '—'}</td>
-                <td style={{ maxWidth: 200 }}>{j.productDetails ?? '—'}</td>
-                <td>{j.quantity ?? '—'}</td>
-                <td className="mono">{j.invoice ?? '—'}</td>
-                <td>{j.deliveryMode === 'PICK_ME' ? 'Pick me' : 'Vehicle'}</td>
-                <td><span className={`pill pill-${j.priority ?? 'MEDIUM'}`}>{priorityLabel(j.priority)}</span></td>
-                <td style={overdue(j) ? { color: 'var(--red)', fontWeight: 700 } : undefined}>
-                  {j.expectedDeliveryDate ? new Date(j.expectedDeliveryDate).toLocaleDateString('en-GB') : '—'}
-                </td>
-                <td>{dt(j.issueDate)}</td>
-                <td>
-                  <span className={badgeClass(j.status)}>{j.status}</span>
-                  {j.latePercent > 0 && j.status !== 'COMPLETED' && (
-                    <div><span className="badge b-red">Late</span></div>
-                  )}
-                </td>
-                <td>
-                  <select
-                    value={j.deliveryOfficerId ?? ''}
-                    onChange={e => assign(j, e.target.value)}
-                    disabled={j.officerLocked}
-                    title={j.officerLocked
-                      ? `Locked to ${j.deliveryOfficerName ?? 'this officer'} — unlock to reassign`
-                      : undefined}
-                    style={{ padding: '6px 8px', borderRadius: 7, border: '1px solid var(--line)', fontSize: 12 }}
-                  >
-                    <option value="">— assign —</option>
-                    {employees.map(emp => (
-                      <option key={emp.id} value={emp.id}>{emp.fullName}</option>
-                    ))}
-                  </select>
-                  {j.officerLocked && (
-                    <div style={{ marginTop: 4 }}>
-                      <span
-                        className="pill pill-soft"
-                        title={`Locked to ${j.deliveryOfficerName ?? 'this officer'} — unlock to reassign`}
-                      >Locked</span>
-                    </div>
-                  )}
-                </td>
-                <td>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button className="btn btn-ghost" onClick={() => startEdit(j)}>Edit</button>
-                    <button className="btn btn-danger" onClick={() => remove(j)}>Delete</button>
-                  </div>
-                </td>
+
+        <div className="q-table" style={{ borderTop: 'none' }}>
+          <table className="dtable">
+            <thead>
+              <tr>
+                <th>Job</th><th>Customer</th><th>Product</th><th style={{ textAlign: 'right' }}>Qty</th>
+                <th>Priority</th><th>Expected</th><th>Issued</th>
+                <th>Status</th><th>Delivery officer</th><th />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {visibleRows.length === 0 && (
+                <tr><td colSpan={10} className="empty">
+                  {jobs.length === 0 ? 'No delivery jobs yet.' : 'No delivery jobs match this filter or search.'}
+                </td></tr>
+              )}
+              {visibleRows.map(j => (
+                <tr key={j.id}>
+                  <td className="q-nowrap">
+                    <span className="doc">{j.jobNo}</span>
+                    <div className="q-meta">{j.deliveryMode === 'PICK_ME' ? 'Pick me' : 'Vehicle'}{j.invoice ? ` · ${j.invoice}` : ''}</div>
+                  </td>
+                  <td>
+                    <b>{j.customerName}</b>
+                    <div className="q-meta adm-clip">{j.address ?? '—'}</div>
+                  </td>
+                  <td className="adm-issue">{j.productDetails ?? '—'}</td>
+                  <td className="q-amt">{j.quantity ?? '—'}</td>
+                  <td><span className={`pill pill-${j.priority ?? 'MEDIUM'}`}>{priorityLabel(j.priority)}</span></td>
+                  <td className="q-nowrap">
+                    <span className={overdue(j) ? 'bd-soon' : undefined}>
+                      {j.expectedDeliveryDate ? new Date(j.expectedDeliveryDate).toLocaleDateString('en-GB') : '—'}
+                    </span>
+                  </td>
+                  <td className="q-nowrap">{dt(j.issueDate)}</td>
+                  <td>
+                    <span className={badgeClass(j.status)}>{j.status.replace('_', ' ').toLowerCase()}</span>
+                    {j.latePercent > 0 && j.status !== 'COMPLETED' && (
+                      <div style={{ marginTop: 4 }}><span className="badge b-red">Late</span></div>
+                    )}
+                  </td>
+                  <td>
+                    <select
+                      className="adm-assign"
+                      value={j.deliveryOfficerId ?? ''}
+                      onChange={e => assign(j, e.target.value)}
+                      disabled={j.officerLocked}
+                      title={j.officerLocked
+                        ? `Locked to ${j.deliveryOfficerName ?? 'this officer'} — unlock to reassign`
+                        : undefined}
+                    >
+                      <option value="">— assign —</option>
+                      {employees.map(emp => (
+                        <option key={emp.id} value={emp.id}>{emp.fullName}</option>
+                      ))}
+                    </select>
+                    {j.officerLocked && <div className="q-meta">Locked to this officer</div>}
+                  </td>
+                  <td>
+                    <div className="q-acts">
+                      <button type="button" className="pd-textbtn" onClick={() => startEdit(j)}>Edit</button>
+                      <button type="button" className="pd-textbtn danger" onClick={() => remove(j)}>Delete</button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
+
+      {showForm && (
+        <AdminFormModal
+          title={editingId ? 'Edit delivery job' : 'New delivery job'}
+          subtitle="Logistic Department — assigning puts the job in that officer's My Jobs"
+          error={error}
+          onClose={closeForm}
+          onSubmit={e => { e.preventDefault(); save(); }}
+          footer={<>
+            <button type="button" className="btn btn-ghost" onClick={closeForm}>Cancel</button>
+            <button className="btn btn-primary" disabled={saving}>
+              {saving ? 'Saving…' : editingId ? 'Update job' : 'Create job'}
+            </button>
+          </>}
+        >
+          <div className="adm-section">
+            <h4>Customer &amp; delivery</h4>
+            <div className="grid-2">
+              <CustomerSuggestBox
+                value={form.customerName}
+                customers={customers}
+                onType={typeCustomer}
+                onPick={pickCustomer}
+                linked={form.customerId != null}
+              />
+              <div className="f-input">
+                <label>Invoice</label>
+                <input value={form.invoice} onChange={e => set('invoice', e.target.value)} />
+              </div>
+              <div className="f-input full">
+                <label>Address</label>
+                <input value={form.address} onChange={e => set('address', e.target.value)} />
+              </div>
+            </div>
+          </div>
+
+          <div className="adm-section">
+            <h4>Products</h4>
+            <div className="grid-2">
+              <div className="f-input full">
+                <label>Product details</label>
+                <textarea rows={2} value={form.productDetails} onChange={e => set('productDetails', e.target.value)} />
+              </div>
+              <div className="f-input">
+                <label>Quantity</label>
+                <input type="number" min={1} value={form.quantity} onChange={e => set('quantity', e.target.value)} />
+              </div>
+              <div />
+              <div className="f-input full">
+                <SerialListInput
+                  serials={form.serials}
+                  onChange={next => set('serials', next)}
+                  max={deliveryQty}
+                  label={`Serial numbers (${form.serials.length} of ${deliveryQty})`}
+                  placeholder="Type a serial and press Enter, or paste the whole list"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="adm-section">
+            <h4>Schedule &amp; officer</h4>
+            <div className="grid-2">
+              <div className="f-input">
+                <label>Delivery mode</label>
+                <select value={form.deliveryMode} onChange={e => set('deliveryMode', e.target.value as DeliveryMode)}>
+                  {DELIVERY_MODES.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
+                </select>
+              </div>
+              <div className="f-input">
+                <label>Priority</label>
+                <select value={form.priority} onChange={e => set('priority', e.target.value as JobPriority)}>
+                  {JOB_PRIORITIES.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+                </select>
+              </div>
+              <div className="f-input">
+                <label>Expected delivery date</label>
+                <input type="date" value={form.expectedDeliveryDate} onChange={e => set('expectedDeliveryDate', e.target.value)} />
+              </div>
+              <div className="f-input">
+                <label>Delivery issue date &amp; time</label>
+                <input type="datetime-local" value={form.issueDate} onChange={e => set('issueDate', e.target.value)} />
+              </div>
+              <div className="f-input full">
+                <label>Delivery officer</label>
+                <select value={form.assignEmployeeId} onChange={e => set('assignEmployeeId', e.target.value)}>
+                  <option value="">— not assigned —</option>
+                  {employees.map(emp => (
+                    <option key={emp.id} value={emp.id}>{emp.fullName}{emp.designation ? ` — ${emp.designation}` : ''}</option>
+                  ))}
+                </select>
+                <label style={{ marginTop: 6, fontWeight: 400, display: 'flex', gap: 6, alignItems: 'center' }}>
+                  <input
+                    type="checkbox"
+                    style={{ width: 'auto' }}
+                    checked={form.officerLocked}
+                    onChange={e => set('officerLocked', e.target.checked)}
+                  />
+                  Lock to this delivery officer
+                </label>
+                <span className="dbl-hint">A locked job cannot be moved to another officer until it is unlocked.</span>
+              </div>
+            </div>
+          </div>
+        </AdminFormModal>
+      )}
     </>
   );
 }

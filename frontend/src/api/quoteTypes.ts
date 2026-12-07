@@ -172,6 +172,8 @@ export interface QuoteCustomerReq {
   email: string;
   address: string;
   city: string;
+  /** 'KEY' registers the customer as a key customer. */
+  customerType?: 'KEY';
 }
 
 export const emptyCustomerReq = (): QuoteCustomerReq =>

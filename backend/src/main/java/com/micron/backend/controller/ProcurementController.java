@@ -8,9 +8,11 @@ import com.micron.backend.entity.Client;
 import com.micron.backend.entity.Quotation;
 import com.micron.backend.service.ProcurementService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -43,6 +45,12 @@ public class ProcurementController {
     public List<Quotation> promises(@RequestParam(required = false) String status,
                                     @RequestParam(required = false) String q) {
         return service.promises(status, q);
+    }
+    /** Preview of the "Our Reference" the next save issues, e.g. MTH/26/09/28-03. */
+    @GetMapping("/promises/next-reference")
+    public Map<String, String> nextReference(@RequestParam(required = false) String entity,
+                                             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return Map.of("ourReference", service.nextOurReference(entity, date));
     }
     @GetMapping("/promises/{id}")
     public Quotation get(@PathVariable Long id) { return service.get(id); }

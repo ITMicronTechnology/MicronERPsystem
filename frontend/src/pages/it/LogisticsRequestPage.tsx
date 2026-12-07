@@ -7,6 +7,7 @@ import {
 import { dateTime } from '../../api/itTypes';
 import { exportCsv, csvDateTime } from '../../lib/csv';
 import type { CsvColumn } from '../../lib/csv';
+import DetailsModal, { DetailRow } from '../../components/DetailsModal';
 import { IcDownload, IcSearch, IcClose } from '../../components/icons';
 
 /**
@@ -69,11 +70,12 @@ const STATUS_OPTIONS: { key: StatusFilter; label: string }[] = [
   { key: 'REJECTED', label: 'Rejected' },
 ];
 
-const badgeClass = (s: DeliveryJobRec['status']) =>
-  s === 'COMPLETED' ? 'badge b-COMPLETED'
-    : s === 'REJECTED' ? 'badge b-red'
-      : s === 'IN_PROGRESS' ? 'badge b-IN_PROGRESS'
-        : 'badge b-PENDING';
+/** Completed is settled, rejected is a refusal, in progress is moving. */
+const tone = (s: DeliveryJobRec['status']) =>
+  s === 'COMPLETED' ? 'ok'
+    : s === 'REJECTED' ? 'bad'
+    : s === 'IN_PROGRESS' ? 'busy'
+    : 'wait';
 
 export default function LogisticsRequestPage() {
   const { user } = useAuth();
@@ -85,6 +87,9 @@ export default function LogisticsRequestPage() {
 
   const [q, setQ] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
+  const [modeFilter, setModeFilter] = useState('');
+  const [officerFilter, setOfficerFilter] = useState('');
+  const [details, setDetails] = useState<DeliveryJobRec | null>(null);
 
   const load = () =>
     get<DeliveryJobRec[]>('/api/logistics/it-requests')
@@ -110,11 +115,49 @@ export default function LogisticsRequestPage() {
     const n = q.trim().toLowerCase();
     return (rows ?? []).filter(r => {
       if (statusFilter !== 'ALL' && r.status !== statusFilter) return false;
+      if (modeFilter && (r.deliveryMode ?? '') !== modeFilter) return false;
+      if (officerFilter === '—none—' ? !!r.deliveryOfficerName
+        : officerFilter && r.deliveryOfficerName !== officerFilter) return false;
       if (!n) return true;
       return [r.jobNo, r.customerName, r.address, r.productDetails, r.invoice, r.deliveryOfficerName]
         .some(v => (v ?? '').toLowerCase().includes(n));
     });
-  }, [rows, q, statusFilter]);
+  }, [rows, q, statusFilter, modeFilter, officerFilter]);
+
+  /** Only the modes and officers actually on your requests. */
+  const modes = useMemo(
+    () => Array.from(new Set(
+      (rows ?? []).map(r => r.deliveryMode).filter((m): m is DeliveryMode => !!m),
+    )).sort(),
+    [rows],
+  );
+  const officers = useMemo(
+    () => Array.from(new Set((rows ?? []).map(r => r.deliveryOfficerName ?? '').filter(Boolean))).sort(),
+    [rows],
+  );
+  const unassigned = (rows ?? []).filter(r => !r.deliveryOfficerName).length;
+
+  const filtersOn = !!q.trim() || statusFilter !== 'ALL' || !!modeFilter || !!officerFilter;
+  const clearFilters = () => {
+    setQ(''); setStatusFilter('ALL'); setModeFilter(''); setOfficerFilter('');
+  };
+
+  const detailRows = (r: DeliveryJobRec): DetailRow[] => [
+    { label: 'Job no', value: <b className="mono">{r.jobNo}</b> },
+    { label: 'Status', value: <span className={`state ${tone(r.status)}`}>{statusLabel(r.status)}</span> },
+    { label: 'Customer / supplier', value: r.customerName },
+    { label: 'Address', value: r.address },
+    { label: 'Quantity', value: r.quantity == null ? '—' : String(r.quantity) },
+    { label: 'Invoice', value: <span className="mono">{r.invoice || '—'}</span> },
+    { label: 'Delivery mode', value: modeLabel(r.deliveryMode) },
+    { label: 'Delivery officer', value: r.deliveryOfficerName },
+    { label: 'Requested by', value: r.requestedByName },
+    { label: 'Issued', value: dateTime(r.issueDate) },
+    { label: 'Handover', value: dateTime(r.handoverDate) },
+    { label: 'Completed', value: dateTime(r.completedAt) },
+    { label: 'Product details', value: r.productDetails, full: true },
+    { label: 'Reject reason', value: r.rejectReason, full: true },
+  ];
 
   const doExport = () => {
     const tag = statusFilter === 'ALL' ? 'logistics-requests'
@@ -155,22 +198,26 @@ export default function LogisticsRequestPage() {
 
   return (
     <>
-      <div className="kpis">
-        <div className="kpi">
-          <div className="kpi-label">Requests sent</div>
-          <div className="kpi-value">{counts.total}</div>
+      <div className="figs figs-4">
+        <div className="fig">
+          <div className="k">Requests sent</div>
+          <div className="v">{counts.total}</div>
+          <div className="s">{visible.length} shown by the filters</div>
         </div>
-        <div className="kpi">
-          <div className="kpi-label">Pending</div>
-          <div className="kpi-value" style={{ color: 'var(--amber)' }}>{counts.pending}</div>
+        <div className={`fig${counts.pending ? ' amber' : ''}`}>
+          <div className="k">Pending</div>
+          <div className="v">{counts.pending}</div>
+          <div className="s">nobody has picked them up</div>
         </div>
-        <div className="kpi">
-          <div className="kpi-label">In progress</div>
-          <div className="kpi-value" style={{ color: 'var(--blue)' }}>{counts.inProgress}</div>
+        <div className="fig">
+          <div className="k">In progress</div>
+          <div className="v">{counts.inProgress}</div>
+          <div className="s">on the road now</div>
         </div>
-        <div className="kpi">
-          <div className="kpi-label">Completed</div>
-          <div className="kpi-value" style={{ color: 'var(--green)' }}>{counts.completed}</div>
+        <div className="fig green">
+          <div className="k">Completed</div>
+          <div className="v">{counts.completed}</div>
+          <div className="s">delivered and closed</div>
         </div>
       </div>
 
@@ -180,7 +227,7 @@ export default function LogisticsRequestPage() {
       <form className="card" onSubmit={submit}>
         <div className="card-head">
           <h2>New request</h2>
-          <span className="chip">IT → Logistics</span>
+          <span className="muted" style={{ fontSize: 11.5, fontWeight: 600 }}>IT → Logistics</span>
         </div>
 
         <div className="section-title">Destination</div>
@@ -267,19 +314,9 @@ export default function LogisticsRequestPage() {
         <div className="card-head">
           <h2>My requests</h2>
           <div className="head-tools">
-            <select className="stage-filter" value={statusFilter}
-              onChange={e => setStatusFilter(e.target.value as StatusFilter)}>
-              {STATUS_OPTIONS.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
-            </select>
-            <div className="searchbox clearable">
-              <span className="ico"><IcSearch /></span>
-              <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search requests…" />
-              {q && (
-                <button type="button" className="clear-search" onClick={() => setQ('')} aria-label="Clear search">
-                  <IcClose width={14} height={14} />
-                </button>
-              )}
-            </div>
+            <button type="button" className="btn btn-ghost" onClick={clearFilters} disabled={!filtersOn}>
+              Clear filters
+            </button>
             <button
               type="button"
               className="btn btn-export"
@@ -288,8 +325,72 @@ export default function LogisticsRequestPage() {
             >
               <IcDownload width={16} height={16} /> Download Excel
             </button>
-            <span className="chip">{visible.length}</span>
           </div>
+        </div>
+
+        <div className="filter-bar">
+          <div className="fb-field fb-grow">
+            <label htmlFor="lr-q">Search</label>
+            <div className="searchbox clearable">
+              <span className="ico"><IcSearch /></span>
+              <input
+                id="lr-q"
+                value={q}
+                onChange={e => setQ(e.target.value)}
+                placeholder="Search..."
+              />
+              {q && (
+                <button type="button" className="clear-search" onClick={() => setQ('')} aria-label="Clear search">
+                  <IcClose width={14} height={14} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="fb-field">
+            <label htmlFor="lr-status">Status</label>
+            <select id="lr-status" className="tbar-select" value={statusFilter}
+                    onChange={e => setStatusFilter(e.target.value as StatusFilter)}>
+              {STATUS_OPTIONS.map(o => (
+                <option key={o.key} value={o.key}>
+                  {o.label} ({o.key === 'ALL' ? rows.length : rows.filter(r => r.status === o.key).length})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {modes.length > 1 && (
+            <div className="fb-field">
+              <label htmlFor="lr-mode">Mode</label>
+              <select id="lr-mode" className="tbar-select" value={modeFilter}
+                      onChange={e => setModeFilter(e.target.value)}>
+                <option value="">All modes</option>
+                {modes.map(m => (
+                  <option key={m} value={m}>
+                    {modeLabel(m)} ({rows.filter(r => r.deliveryMode === m).length})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="fb-field">
+            <label htmlFor="lr-officer">Officer</label>
+            <select id="lr-officer" className="tbar-select" value={officerFilter}
+                    onChange={e => setOfficerFilter(e.target.value)}>
+              <option value="">Any officer</option>
+              {unassigned > 0 && <option value="—none—">Not picked up yet ({unassigned})</option>}
+              {officers.map(o => (
+                <option key={o} value={o}>
+                  {o} ({rows.filter(r => r.deliveryOfficerName === o).length})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="dbl-hint" style={{ padding: '10px 20px 0' }}>
+          Double-click a request to see full details.
         </div>
         <table>
           <thead>
@@ -303,12 +404,12 @@ export default function LogisticsRequestPage() {
             {visible.length === 0 && (
               <tr>
                 <td colSpan={9} style={{ color: 'var(--muted)' }}>
-                  {rows.length === 0 ? 'No requests sent yet.' : 'No requests match.'}
+                  {rows.length === 0 ? 'No requests sent yet.' : 'No request matches these filters.'}
                 </td>
               </tr>
             )}
             {visible.map(r => (
-              <tr key={r.id}>
+              <tr key={r.id} className="dbl" onDoubleClick={() => setDetails(r)}>
                 <td className="mono" style={{ color: 'var(--accent-dark)' }}>{r.jobNo}</td>
                 <td>
                   <b>{r.customerName}</b>
@@ -321,7 +422,7 @@ export default function LogisticsRequestPage() {
                   {r.deliveryOfficerName ?? <span style={{ color: 'var(--muted)' }}>—</span>}
                 </td>
                 <td>
-                  <span className={badgeClass(r.status)}>{statusLabel(r.status)}</span>
+                  <span className={`state ${tone(r.status)}`}>{statusLabel(r.status)}</span>
                   {r.status === 'REJECTED' && r.rejectReason && (
                     <div style={{ fontSize: 11, color: 'var(--red)' }}>{r.rejectReason}</div>
                   )}
@@ -333,6 +434,15 @@ export default function LogisticsRequestPage() {
           </tbody>
         </table>
       </div>
+
+      {details && (
+        <DetailsModal
+          title={`Request ${details.jobNo}`}
+          subtitle={[details.customerName, modeLabel(details.deliveryMode)].filter(Boolean).join(' · ')}
+          rows={detailRows(details)}
+          onClose={() => setDetails(null)}
+        />
+      )}
     </>
   );
 }

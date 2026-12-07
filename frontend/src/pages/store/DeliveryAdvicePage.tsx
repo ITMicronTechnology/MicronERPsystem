@@ -4,6 +4,7 @@ import { Warehouse } from '../../api/invTypes';
 import { DeliveryAdvice, DeliveryAdviceLine, day, today } from '../../api/storeTypes';
 import { SecHead, SubCard, Field, SearchBox, AddButton, Pill } from '../procrument/ui';
 import { IcClose, IcPrinter } from '../../components/icons';
+import { printAdvice } from './advicePrint';
 import logoRed from '../store/logo_red.png';
 
 const PILL: Record<string, string> = { DRAFT: 'pill-amber', ISSUED: 'pill-blue', DELIVERED: 'pill-green', CANCELLED: 'pill-red' };
@@ -23,7 +24,7 @@ export default function DeliveryAdvicePage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [f, setF] = useState<Record<string, any>>({});
   const [lines, setLines] = useState<DeliveryAdviceLine[]>([emptyLine()]);
-  const [printDoc, setPrintDoc] = useState<DeliveryAdvice | null>(null);
+  const [viewDoc, setViewDoc] = useState<DeliveryAdvice | null>(null);
   const [error, setError] = useState(''); const [notice, setNotice] = useState('');
 
   const load = () => {
@@ -56,16 +57,18 @@ export default function DeliveryAdvicePage() {
     } catch (err) { setError(err instanceof Error ? err.message : 'Save failed'); }
   };
 
-  const doPrint = (a: DeliveryAdvice) => setPrintDoc(a);
-  useEffect(() => { if (!printDoc) return; const t = setTimeout(() => window.print(), 120); return () => clearTimeout(t); }, [printDoc]);
+  /* Print opens the advice rather than firing at the printer: you see what is
+     about to come out, then send it. The sheet itself is written to a hidden
+     iframe — see advicePrint.ts for why the live DOM cannot be printed. */
+  const openAdvice = (a: DeliveryAdvice) => setViewDoc(a);
 
   const shown = useMemo(() => {
     const n = q.trim().toLowerCase();
     return rows.filter(a => !n || [a.adviceNo, a.customerName, a.reference, a.vehicleNo].some(v => (v ?? '').toLowerCase().includes(n)));
   }, [rows, q]);
 
-  const totalQty = printDoc ? printDoc.lines.reduce((s, l) => s + (Number(l.quantity) || 0), 0) : 0;
-  const stamp = printDoc ? (STAMP[printDoc.status] ?? STAMP.DRAFT) : STAMP.DRAFT;
+  const totalQty = viewDoc ? viewDoc.lines.reduce((s, l) => s + (Number(l.quantity) || 0), 0) : 0;
+  const stamp = viewDoc ? (STAMP[viewDoc.status] ?? STAMP.DRAFT) : STAMP.DRAFT;
 
   return (
     <>
@@ -135,12 +138,15 @@ export default function DeliveryAdvicePage() {
 
       <div className="panel no-print">
         <div className="panel-head"><h2>Delivery Advices</h2><SearchBox value={q} onChange={setQ} placeholder="Search advice / customer..." /></div>
+        <div className="dbl-hint" style={{ padding: '10px 16px 0' }}>
+          Double-click an advice to open it, or use Print to preview before sending it to the printer.
+        </div>
         <div className="panel-body" style={{ overflowX: 'auto' }}>
           <table className="dtable">
             <thead><tr><th>Advice No</th><th>Customer</th><th>Delivery Date</th><th>Vehicle</th><th>Lines</th><th>Status</th><th>Action</th></tr></thead>
             <tbody>
               {shown.map(a => (
-                <tr key={a.id}>
+                <tr key={a.id} className="dbl" onDoubleClick={() => openAdvice(a)}>
                   <td className="doc">{a.adviceNo}</td>
                   <td><b>{a.customerName ?? '—'}</b>{a.reference && <div className="muted">{a.reference}</div>}</td>
                   <td>{day(a.deliveryDate)}</td>
@@ -148,7 +154,7 @@ export default function DeliveryAdvicePage() {
                   <td>{a.lines.length}</td>
                   <td><Pill cls={PILL[a.status]}>{a.status}</Pill></td>
                   <td><div className="inline-actions">
-                    <button className="btn btn-primary btn-sm" onClick={() => doPrint(a)} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><IcPrinter width={14} height={14} />Print</button>
+                    <button className="btn btn-primary btn-sm" onClick={() => openAdvice(a)} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><IcPrinter width={14} height={14} />Print</button>
                     <button className="btn btn-ghost btn-sm" onClick={() => startEdit(a)}>Edit</button>
                   </div></td>
                 </tr>
@@ -159,75 +165,115 @@ export default function DeliveryAdvicePage() {
         </div>
       </div>
 
-      {/* print document */}
-      {printDoc && (
-        <div className="print-area">
-          <div className="da-doc">
-            <div className="da-letterhead">
-              <div className="da-brand">
-                <img src={logoRed} alt="Micron" />
-                <div className="da-brand-text">
-                  <div className="name">MICRON</div>
-                  <div className="sub">Technology Holdings (Pvt) Ltd</div>
+      {/* ---- the advice itself, as a pop-up: read it, then print it ---- */}
+      {viewDoc && (
+        <div
+          className="modal-overlay paper-overlay no-print"
+          onClick={e => { if (e.target === e.currentTarget) setViewDoc(null); }}
+        >
+          <div className="modal-panel paper-modal" role="dialog" aria-modal="true"
+               aria-label={`Delivery advice ${viewDoc.adviceNo}`}>
+            <div className="modal-head">
+              <div>
+                <h3>Delivery Advice {viewDoc.adviceNo}</h3>
+                <div className="muted" style={{ fontSize: 12 }}>
+                  {viewDoc.customerName ?? '—'} · {day(viewDoc.deliveryDate)}
                 </div>
               </div>
-              <div className="da-title-block">
-                <div className="title">DELIVERY ADVICE</div>
-                <div className="no">{printDoc.adviceNo}</div>
-                <div className="date">{day(printDoc.deliveryDate)}</div>
-                <div className="da-stamp" style={{ background: stamp.bg, color: stamp.fg, borderColor: stamp.border }}>{printDoc.status}</div>
-              </div>
+              <button type="button" className="modal-close" onClick={() => setViewDoc(null)} aria-label="Close">
+                &times;
+              </button>
             </div>
 
-            <div className="da-meta">
-              <div className="da-meta-col">
-                <div className="row"><span className="k">Customer</span><span className="v">{printDoc.customerName ?? '—'}</span></div>
-                <div className="row"><span className="k">Address</span><span className="v">{printDoc.address ?? '—'}</span></div>
-                <div className="row"><span className="k">Contact No</span><span className="v">{printDoc.contactNo ?? '—'}</span></div>
-              </div>
-              <div className="da-meta-col">
-                <div className="row"><span className="k">Reference</span><span className="v">{printDoc.reference ?? '—'}</span></div>
-                <div className="row"><span className="k">Vehicle No</span><span className="v">{printDoc.vehicleNo ?? '—'}</span></div>
-                <div className="row"><span className="k">Driver</span><span className="v">{printDoc.driverName ?? '—'}</span></div>
+            <div className="modal-body">
+        <div className="da-doc">
+          <div className="da-letterhead">
+            <div className="da-brand">
+              <img src={logoRed} alt="Micron" />
+              <div className="da-brand-text">
+                <div className="name">MICRON</div>
+                <div className="sub">Technology Holdings (Pvt) Ltd</div>
               </div>
             </div>
+            <div className="da-title-block">
+              <div className="title">DELIVERY ADVICE</div>
+              <div className="no">{viewDoc.adviceNo}</div>
+              <div className="date">{day(viewDoc.deliveryDate)}</div>
+              <div className="da-stamp" style={{ background: stamp.bg, color: stamp.fg, borderColor: stamp.border }}>{viewDoc.status}</div>
+            </div>
+          </div>
 
-            <table className="items">
-              <thead>
-                <tr><th style={{ width: 34 }}>#</th><th>Item Code</th><th>Description</th><th>Serial No</th><th className="num" style={{ width: 50 }}>Qty</th><th>Warranty</th></tr>
-              </thead>
-              <tbody>
-                {printDoc.lines.map((l, i) => (
-                  <tr key={i}>
-                    <td>{i + 1}</td>
-                    <td>{l.itemCode ?? ''}</td>
-                    <td>{l.description}</td>
-                    <td>{l.serialNo ?? ''}</td>
-                    <td className="num">{l.quantity}</td>
-                    <td>{l.warranty ?? ''}</td>
-                  </tr>
-                ))}
-                {printDoc.lines.length === 0 && <tr><td colSpan={6} style={{ textAlign: 'center', color: '#999' }}>No items</td></tr>}
-              </tbody>
-              {printDoc.lines.length > 0 && (
-                <tfoot>
-                  <tr><td colSpan={4} style={{ textAlign: 'right' }}>Total Quantity</td><td className="num">{totalQty}</td><td /></tr>
-                </tfoot>
-              )}
-            </table>
+          <div className="da-meta">
+            <div className="da-meta-col">
+              <div className="row"><span className="k">Customer</span><span className="v">{viewDoc.customerName ?? '—'}</span></div>
+              <div className="row"><span className="k">Address</span><span className="v">{viewDoc.address ?? '—'}</span></div>
+              <div className="row"><span className="k">Contact No</span><span className="v">{viewDoc.contactNo ?? '—'}</span></div>
+            </div>
+            <div className="da-meta-col">
+              <div className="row"><span className="k">Reference</span><span className="v">{viewDoc.reference ?? '—'}</span></div>
+              <div className="row"><span className="k">Vehicle No</span><span className="v">{viewDoc.vehicleNo ?? '—'}</span></div>
+              <div className="row"><span className="k">Driver</span><span className="v">{viewDoc.driverName ?? '—'}</span></div>
+            </div>
+          </div>
 
-            {printDoc.remarks && <div className="da-remarks"><b>Remarks: </b>{printDoc.remarks}</div>}
+          <table className="items">
+            <thead>
+              <tr><th style={{ width: 34 }}>#</th><th>Item Code</th><th>Description</th><th>Serial No</th><th className="num" style={{ width: 50 }}>Qty</th><th>Warranty</th></tr>
+            </thead>
+            <tbody>
+              {viewDoc.lines.map((l, i) => (
+                <tr key={i}>
+                  <td>{i + 1}</td>
+                  <td>{l.itemCode ?? ''}</td>
+                  <td>{l.description}</td>
+                  <td>{l.serialNo ?? ''}</td>
+                  <td className="num">{l.quantity}</td>
+                  <td>{l.warranty ?? ''}</td>
+                </tr>
+              ))}
+              {viewDoc.lines.length === 0 && <tr><td colSpan={6} style={{ textAlign: 'center', color: '#999' }}>No items</td></tr>}
+            </tbody>
+            {viewDoc.lines.length > 0 && (
+              <tfoot>
+                <tr><td colSpan={4} style={{ textAlign: 'right' }}>Total Quantity</td><td className="num">{totalQty}</td><td /></tr>
+              </tfoot>
+            )}
+          </table>
 
-            <div className="da-sign">
-              <div className="box">Prepared by{printDoc.preparedBy ? `: ${printDoc.preparedBy}` : ''}</div>
-              <div className="box">Driver / Carrier</div>
-              <div className="box">Received by (Name, Signature &amp; Date)</div>
+          {viewDoc.remarks && <div className="da-remarks"><b>Remarks: </b>{viewDoc.remarks}</div>}
+
+          <div className="da-sign">
+            <div className="box">Prepared by{viewDoc.preparedBy ? `: ${viewDoc.preparedBy}` : ''}</div>
+            <div className="box">Driver / Carrier</div>
+            <div className="box">Received by (Name, Signature &amp; Date)</div>
+          </div>
+
+          <div className="da-footnote">This is a computer-generated document issued by Micron Technology Holdings (Pvt) Ltd.</div>
+        </div>
             </div>
 
-            <div className="da-footnote">This is a computer-generated document issued by Micron Technology Holdings (Pvt) Ltd.</div>
+            <div className="modal-actions" style={{ padding: '0 20px 18px' }}>
+              <button type="button" className="btn btn-ghost" onClick={() => setViewDoc(null)}>Close</button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => { const a = viewDoc; setViewDoc(null); startEdit(a); }}
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => printAdvice(viewDoc, logoRed)}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              >
+                <IcPrinter width={15} height={15} /> Print
+              </button>
+            </div>
           </div>
         </div>
       )}
+
     </>
   );
 }

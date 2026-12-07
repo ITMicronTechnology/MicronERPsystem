@@ -14,6 +14,11 @@ import AccountsLayout from './layout/AccountsLayout';
 
 /* ---------- shared by every section ---------- */
 import ProfilePage from './pages/common/ProfilePage';
+import MessagesPage from './pages/common/MessagesPage';
+import AdminAccountsJobsPage from './pages/admin/AdminAccountsJobsPage';
+import AccountsMyJobsPage from './pages/accounts/AccountsMyJobsPage';
+import DeliveryRequestsPage from './pages/accounts/DeliveryRequestsPage';
+import AccountsDashboardPage from './pages/accounts/AccountsDashboardPage';
 import LeavesPage from './pages/common/LeavesPage';
 import AuditPage from './pages/common/AuditPage';
 
@@ -69,9 +74,7 @@ import SysUsersPage from './pages/systemadmin/SysUsersPage';
 
 /* ---------- Inventory ---------- */
 import InvOverviewPage from './pages/inv/InvOverviewPage';
-import InvCategoriesPage from './pages/inv/InvCategoriesPage';
-import InvBrandsPage from './pages/inv/InvBrandsPage';
-import InvTypesPage from './pages/inv/InvTypesPage';
+import InvCatalogPage from './pages/inv/InvCatalogPage';
 import InvItemsPage from './pages/inv/InvItemsPage';
 import InvWarehousesPage from './pages/inv/InvWarehousesPage';
 import InvStockPage from './pages/inv/InvStockPage';
@@ -82,6 +85,8 @@ import InvMovementsPage from './pages/inv/InvMovementsPage';
 /* ---------- Procurement ---------- */
 import CommercialDashboard from './pages/procrument/CommercialDashboard';
 import PromisePage from './pages/procrument/PromisePage';
+import ProcurementMyJobsPage from './pages/procrument/MyJobsPage';
+import AdminProcurementJobsPage from './pages/admin/AdminProcurementJobsPage';
 import KeyCustomersPage from './pages/procrument/KeyCustomersPage';
 import EmailPostPage from './pages/procrument/EmailPostPage';
 import TendersPage from './pages/procrument/TendersPage';
@@ -89,7 +94,6 @@ import TenderReadingsPage from './pages/procrument/TenderReadingsPage';
 import BondsPage from './pages/procrument/BondsPage';
 import PosPage from './pages/procrument/PosPage';
 import CommissionsPage from './pages/procrument/CommissionsPage';
-import ProcurementStockPage from './pages/procrument/ProcurementStockPage';
 
 /* ---------- Logistics ---------- */
 import LogisticsDashboard from './pages/logistics/LogisticsDashboard';
@@ -139,6 +143,7 @@ export default function App() {
               <Route path="/logistics-request" element={<LogisticsRequestPage />} />
               <Route path="/leaves" element={<LeavesPage />} />
               <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/messages" element={<MessagesPage />} />
             </Route>
 
             {/* ============ Admin & System Admin ============ */}
@@ -146,6 +151,8 @@ export default function App() {
               <Route index element={<AdminDashboardPage />} />
               <Route path="jobs" element={<AdminJobsPage />} />
               <Route path="delivery-jobs" element={<AdminDeliveryJobsPage />} />
+              <Route path="procurement-jobs" element={<AdminProcurementJobsPage />} />
+              <Route path="accounts-jobs" element={<AdminAccountsJobsPage />} />
               <Route path="employees" element={<AdminEmployeesPage />} />
               <Route path="clients" element={<AdminClientsPage />} />
               <Route path="suppliers" element={<AdminSuppliersPage />} />
@@ -178,9 +185,12 @@ export default function App() {
               <Route path="sys/users" element={<SysUsersPage />} />
               {/* Inventory */}
               <Route path="inv" element={<InvOverviewPage />} />
-              <Route path="inv/categories" element={<InvCategoriesPage />} />
-              <Route path="inv/brands" element={<InvBrandsPage />} />
-              <Route path="inv/types" element={<InvTypesPage />} />
+              {/* Categories, brands and product types share one page. The old
+                  paths still resolve so existing links keep working. */}
+              <Route path="inv/catalog" element={<InvCatalogPage />} />
+              <Route path="inv/categories" element={<InvCatalogPage />} />
+              <Route path="inv/brands" element={<InvCatalogPage />} />
+              <Route path="inv/types" element={<InvCatalogPage />} />
               <Route path="inv/items" element={<InvItemsPage />} />
               <Route path="inv/warehouses" element={<InvWarehousesPage />} />
               <Route path="inv/stock" element={<InvStockPage />} />
@@ -190,11 +200,13 @@ export default function App() {
               {/* My own leave + profile, for admins too */}
               <Route path="my-leaves" element={<LeavesPage />} />
               <Route path="profile" element={<ProfilePage />} />
+              <Route path="messages" element={<MessagesPage />} />
             </Route>
 
             {/* ============ Procurement ============ */}
             <Route path="/procurement" element={<CommercialLayout />}>
               <Route index element={<CommercialDashboard />} />
+              <Route path="my-jobs" element={<ProcurementMyJobsPage />} />
               <Route path="promise" element={<PromisePage />} />
               <Route path="key-customers" element={<KeyCustomersPage />} />
               <Route path="email-post" element={<EmailPostPage />} />
@@ -203,9 +215,12 @@ export default function App() {
               <Route path="bonds" element={<BondsPage />} />
               <Route path="pos" element={<PosPage />} />
               <Route path="commissions" element={<CommissionsPage />} />
-              <Route path="stock" element={<ProcurementStockPage />} />
+              {/* Store's own stock pages, read-only — same data and look as the Store section. */}
+              <Route path="stock" element={<StockPage readOnly />} />
+              <Route path="stock/history" element={<StockHistoryPage />} />
               <Route path="leaves" element={<LeavesPage />} />
               <Route path="profile" element={<ProfilePage />} />
+              <Route path="messages" element={<MessagesPage />} />
             </Route>
 
             {/* ============ Logistics (delivery officer) ============ */}
@@ -220,6 +235,7 @@ export default function App() {
               <Route path="delivery" element={<DeliveryAdvicePage />} />
               <Route path="leaves" element={<LeavesPage />} />
               <Route path="profile" element={<ProfilePage />} />
+              <Route path="messages" element={<MessagesPage />} />
             </Route>
 
             {/* ============ IT Admin ============ */}
@@ -231,6 +247,7 @@ export default function App() {
               <Route path="audit" element={<AuditPage department="IT" title="IT user activity" />} />
               <Route path="leaves" element={<LeavesPage />} />
               <Route path="profile" element={<ProfilePage />} />
+              <Route path="messages" element={<MessagesPage />} />
             </Route>
 
             {/* ============ Store & Inventory (store keeper) ============ */}
@@ -246,6 +263,7 @@ export default function App() {
               <Route path="delivery" element={<DeliveryAdvicePage />} />
               <Route path="leaves" element={<LeavesPage />} />
               <Route path="profile" element={<ProfilePage />} />
+              <Route path="messages" element={<MessagesPage />} />
             </Route>
 
             {/* ============ Accounts ============
@@ -253,10 +271,14 @@ export default function App() {
                 read-only — the same pages the store keeper works in, so the
                 two sections can never show different numbers. */}
             <Route path="/accounts" element={<AccountsLayout />}>
-              <Route index element={<StockPage readOnly />} />
+              <Route path="my-jobs" element={<AccountsMyJobsPage />} />
+              <Route path="delivery-requests" element={<DeliveryRequestsPage />} />
+              <Route index element={<AccountsDashboardPage />} />
+              <Route path="stock" element={<StockPage readOnly />} />
               <Route path="stock/history" element={<StockHistoryPage />} />
               <Route path="leaves" element={<LeavesPage />} />
               <Route path="profile" element={<ProfilePage />} />
+              <Route path="messages" element={<MessagesPage />} />
             </Route>
 
           </Route>

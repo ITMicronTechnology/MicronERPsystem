@@ -34,6 +34,8 @@ public class LogisticsService {
     private final ClientRepository clientRepo;
     private final TodoRepository todoRepo;
     private final AuthService authService;
+    private final MessageService messages;
+    private final UserRepository userRepo;
 
     @Value("${app.job.late-warn-hours:1}")
     private int warnHours;
@@ -81,7 +83,8 @@ public class LogisticsService {
                 // Always all-time -- this one feeds the sidebar badge.
                 if (j.getSource() == DeliveryJobSource.ADMIN
                         || j.getSource() == DeliveryJobSource.SYSTEM_ADMIN
-                        || j.getSource() == DeliveryJobSource.IT_DEPARTMENT) fresh++;
+                        || j.getSource() == DeliveryJobSource.IT_DEPARTMENT
+                        || j.getSource() == DeliveryJobSource.ACCOUNTS) fresh++;
 
                 if (inWindow(j.getCreatedAt(), from)) {
                     pending++;
@@ -161,6 +164,16 @@ public class LogisticsService {
      */
     @Transactional
     public DeliveryJobDto updateMyJob(Long id, DeliveryJobRequest r) {
+        DeliveryJobDto out = updateMyJobInner(id, r);
+        DeliveryJob j = get(id);
+        if (j.getStatus() == DeliveryJobStatus.COMPLETED && "COMPLETED".equalsIgnoreCase(r.status()))
+            notifyRequester(j, j.getJobNo() + " delivered — " + j.getCustomerName(),
+                    MessageService.lines("Delivered by", j.getDeliveryOfficer() != null ? j.getDeliveryOfficer().getFullName() : null,
+                            "Customer", j.getCustomerName(), "Products", j.getProductDetails(), "Invoice", j.getInvoice()));
+        return out;
+    }
+
+    private DeliveryJobDto updateMyJobInner(Long id, DeliveryJobRequest r) {
         DeliveryJob j = get(id);
         Employee me = me();
         if (j.getDeliveryOfficer() == null || !j.getDeliveryOfficer().getId().equals(me.getId()))
@@ -187,7 +200,10 @@ public class LogisticsService {
         j.setStatus(DeliveryJobStatus.REJECTED);
         j.setRejectReason(reason.trim());
         j.setDraft(false);
-        return dto(jobRepo.save(j));
+        DeliveryJob saved = jobRepo.save(j);
+        notifyRequester(saved, saved.getJobNo() + " rejected — " + saved.getCustomerName(),
+                MessageService.lines("Rejected by", me.getFullName(), "Reason", saved.getRejectReason()));
+        return dto(saved);
     }
 
     /* ==================== DAILY MILEAGE ==================== */
@@ -233,11 +249,109 @@ public class LogisticsService {
         j.setJobNo(nextJobNo());
         j.setSource(DeliveryJobSource.IT_DEPARTMENT);
         j.setRequestedByName(me.getFullName());
+        j.setRequestedById(me.getId());
         apply(j, r);
         if (j.getCustomerName() == null || j.getCustomerName().isBlank())
             throw new IllegalArgumentException("Customer is required");
         if (r.assignEmployeeId() != null) j.setDeliveryOfficer(employee(r.assignEmployeeId()));
-        return dto(jobRepo.save(j));
+        DeliveryJob saved = jobRepo.save(j);
+        notifyAssigned(null, saved);
+        return dto(saved);
+    }
+
+    /* ==================== ACCOUNTS -> LOGISTICS ==================== */
+
+    /**
+     * An accounts officer gives a delivery job straight to a logistics
+     * officer. It lands in that officer's My Jobs and, with every detail, in
+     * their Messages.
+     */
+    @Transactional
+    public DeliveryJobDto createAccountsRequest(DeliveryJobRequest r) {
+        if (r.assignEmployeeId() == null) throw new IllegalArgumentException("Choose the logistics officer");
+        Employee me = me();
+        DeliveryJob j = new DeliveryJob();
+        j.setJobNo(nextJobNo());
+        j.setSource(DeliveryJobSource.ACCOUNTS);
+        j.setRequestedByName(me.getFullName());
+        j.setRequestedById(me.getId());
+        apply(j, r);
+        if (j.getCustomerName() == null || j.getCustomerName().isBlank())
+            throw new IllegalArgumentException("Customer is required");
+        j.setDeliveryOfficer(employee(r.assignEmployeeId()));
+        DeliveryJob saved = jobRepo.save(j);
+        notifyAssigned(null, saved);
+        return dto(saved);
+    }
+
+    /** Delivery jobs this accounts officer has given out, newest first. */
+    public List<DeliveryJobDto> myAccountsRequests() {
+        Employee me = me();
+        return jobRepo.findAllByOrderByCreatedAtDesc().stream()
+                .filter(j -> j.getSource() == DeliveryJobSource.ACCOUNTS)
+                .filter(j -> me.getId().equals(j.getRequestedById()) || me.getFullName().equals(j.getRequestedByName()))
+                .map(this::dto)
+                .toList();
+    }
+
+    /** Employees who can take a delivery job: a logistics role, or the logistics department. */
+    public List<Map<String, Object>> logisticsOfficers() {
+        java.util.Set<String> roles = java.util.Set.of("LOGISTICS_OFFICER", "LOGISTICS", "DELIVERY_OFFICER", "DELIVERY");
+        java.util.Map<Long, Employee> out = new java.util.LinkedHashMap<>();
+        for (User u : userRepo.findAll()) {
+            String role = u.getRole() == null ? "" : u.getRole().getRoleName();
+            String norm = role == null ? "" : role.trim().toUpperCase().replace(' ', '_').replace('-', '_');
+            if (u.getEmployee() != null && roles.contains(norm)) out.put(u.getEmployee().getId(), u.getEmployee());
+        }
+        for (Employee e : employeeRepo.findAll()) {
+            String dept = e.getDepartment() == null ? "" : e.getDepartment().getDepartmentName();
+            if (dept != null && dept.toLowerCase().matches(".*(logistic|deliver|transport).*")) out.putIfAbsent(e.getId(), e);
+        }
+        return out.values().stream()
+                .filter(e -> e.getStatus() == null || !"Inactive".equalsIgnoreCase(e.getStatus()))
+                .sorted((a, b) -> a.getFullName().compareToIgnoreCase(b.getFullName()))
+                .map(e -> Map.<String, Object>of(
+                        "id", e.getId(),
+                        "name", e.getFullName(),
+                        "designation", e.getDesignation() == null ? "" : e.getDesignation()))
+                .toList();
+    }
+
+    /** Message the officer a delivery job is now theirs, with the whole brief. */
+    private void notifyAssigned(Long before, DeliveryJob j) {
+        messages.jobAssignedIfChanged(before, j.getDeliveryOfficer(), "LOGISTICS", j.getJobNo(),
+                "Delivery to " + j.getCustomerName(),
+                MessageService.lines(
+                        "From", j.getRequestedByName() != null
+                                ? j.getRequestedByName() + " (" + sourceLabel(j.getSource()) + ")" : sourceLabel(j.getSource()),
+                        "Customer", j.getCustomerName(),
+                        "Address", j.getAddress(),
+                        "Products", j.getProductDetails(),
+                        "Quantity", j.getQuantity(),
+                        "Invoice", j.getInvoice(),
+                        "Priority", j.getPriority(),
+                        "Delivery mode", j.getDeliveryMode() == DeliveryMode.PICK_ME ? "Pick me" : "Vehicle",
+                        "Expected delivery", j.getExpectedDeliveryDate(),
+                        "Serials", j.getSerials() == null ? null : j.getSerials().replace('\n', ',')));
+    }
+
+    private void notifyRequester(DeliveryJob j, String subject, String body) {
+        if (j.getRequestedById() == null) return;
+        String link = j.getSource() == DeliveryJobSource.ACCOUNTS ? "/accounts/delivery-requests"
+                : j.getSource() == DeliveryJobSource.IT_DEPARTMENT ? "/logistics-request" : "/admin/delivery-jobs";
+        employeeRepo.findById(j.getRequestedById()).ifPresent(to ->
+                messages.jobUpdate(to, "LOGISTICS", j.getJobNo(), subject, body, link));
+    }
+
+    private static String sourceLabel(DeliveryJobSource s) {
+        if (s == null) return "Admin";
+        return switch (s) {
+            case ACCOUNTS -> "Accounts";
+            case IT_DEPARTMENT -> "IT department";
+            case SYSTEM_ADMIN -> "System Admin";
+            case EMERGENCY -> "Emergency";
+            default -> "Admin";
+        };
     }
 
     /** Requests this IT officer has sent to logistics, newest first. */
@@ -275,16 +389,22 @@ public class LogisticsService {
         if (j.getCustomerName() == null || j.getCustomerName().isBlank())
             throw new IllegalArgumentException("Customer is required");
         if (r.assignEmployeeId() != null) j.setDeliveryOfficer(employee(r.assignEmployeeId()));
-        return dto(jobRepo.save(j));
+        try { j.setRequestedById(me().getId()); } catch (RuntimeException ignored) { /* admin login without an employee */ }
+        DeliveryJob saved = jobRepo.save(j);
+        notifyAssigned(null, saved);
+        return dto(saved);
     }
 
     @Transactional
     public DeliveryJobDto updateJob(Long id, DeliveryJobRequest r) {
         DeliveryJob j = get(id);
+        Long before = j.getDeliveryOfficer() != null ? j.getDeliveryOfficer().getId() : null;
         apply(j, r);
         if (r.source() != null) j.setSource(parseSource(r.source(), j.getSource()));
         if (r.assignEmployeeId() != null) j.setDeliveryOfficer(employee(r.assignEmployeeId()));
-        return dto(jobRepo.save(j));
+        DeliveryJob saved = jobRepo.save(j);
+        notifyAssigned(before, saved);
+        return dto(saved);
     }
 
     /** Hand the job to a delivery officer - it appears in their My Jobs queue. */
@@ -297,9 +417,12 @@ public class LogisticsService {
                     "This job is locked to " + j.getDeliveryOfficer().getFullName()
                             + " — unlock it before reassigning");
         }
+        Long before = j.getDeliveryOfficer() != null ? j.getDeliveryOfficer().getId() : null;
         j.setDeliveryOfficer(employee(employeeId));
         if (j.getStatus() == DeliveryJobStatus.REJECTED) j.setStatus(DeliveryJobStatus.PENDING);
-        return dto(jobRepo.save(j));
+        DeliveryJob saved = jobRepo.save(j);
+        notifyAssigned(before, saved);
+        return dto(saved);
     }
 
     @Transactional

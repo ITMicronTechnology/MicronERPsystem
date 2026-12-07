@@ -16,7 +16,15 @@ public record AdminDashboardResponse(
         List<JobCardDto> recentCompleted,
         /** Last 6 calendar months: jobs raised vs jobs closed. */
         List<MonthPoint> monthlyGraph,
-        String period                 // WEEK | MONTH | YEAR | ALL
+        String period,                // WEEK | MONTH | YEAR | ALL
+        /** Procurement-department jobs - live queue, not windowed (same as the IT totals). */
+        DeptSummary procurement,
+        /** Newest procurement jobs, open and closed. */
+        List<ProcurementJobDto> recentProcurementJobs,
+        /** Logistic-department (delivery) jobs - live queue, not windowed. */
+        DeptSummary logistics,
+        /** Newest delivery jobs, open and closed. */
+        List<DeliveryJobDto> recentDeliveryJobs
 ) {
     /**
      * Per-employee performance over the requested period.
@@ -28,7 +36,14 @@ public record AdminDashboardResponse(
     public record EmployeeStat(Long id, String name, String designation, String department,
                                /** Ready-to-use data URL, or null when no photo is on file. */
                                String image,
-                               long completed, long pending) {}
+                               long completed, long pending,
+                               /** Procurement and logistics jobs over the same window - kept apart so the IT Admin console can ignore them. */
+                               long procurementCompleted, long procurementPending,
+                               long logisticsCompleted, long logisticsPending) {}
+
+    /** Live counts for one department's job queue. overdue = open and past its due / expected date. */
+    public record DeptSummary(long total, long pending, long inProgress, long completed,
+                              long rejected, long overdue, long unassigned, long drafts) {}
 
     /** One column on the six-month trend chart. */
     public record MonthPoint(String month, long raised, long completed) {}

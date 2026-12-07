@@ -39,3 +39,6 @@ export const IcWarning = (p: P) => (<svg {...base(p)}><path d="M12 3 2 20h20L12 
 export const IcPackagePlus = (p: P) => (<svg {...base(p)}><path d="M21 10V8l-9-5-9 5v8l9 5 4-2.2" /><path d="M3 8l9 5 9-5" /><path d="M18 15v6M15 18h6" /></svg>);
 export const IcChart = (p: P) => (<svg {...base(p)}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>);
 export const IcValue = (p: P) => (<svg {...base(p)}><circle cx="12" cy="12" r="9" /><path d="M12 7v10M9.5 9.5a2.5 2 0 0 1 2.5-1.5c1.4 0 2.5.7 2.5 1.8 0 2.4-5 1.6-5 4 0 1.1 1.1 1.9 2.5 1.9a2.6 2 0 0 0 2.5-1.4" /></svg>);
+
+/* Sidebar: Messages. */
+export const IcMessage = (p: P) => (<svg {...base(p)}><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /><path d="M8 10h8M8 13h5" /></svg>);

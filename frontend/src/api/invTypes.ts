@@ -29,6 +29,20 @@ export interface Item {
   status: string;
   quantity: number | null;
   serial: string | null;
+  /* Store-side extras (returned by GET /api/inv/items/{id}) */
+  emi?: string | null;
+  invoice?: string | null;
+  productType?: string | null;
+  sourceType?: 'SUPPLIER' | 'CUSTOMER' | 'THIRD_PARTY' | null;
+  supplier?: { id: number; supplierCode: string | null; supplierName: string; contactPerson: string | null;
+    phone: string | null; mobile: string | null; email: string | null; address: string | null } | null;
+  sourceName?: string | null;
+  officeSerialNo?: string | null;
+  barcodeFormat?: string | null;
+  stickerSizeKey?: string | null;
+  stickerWidthMm?: number | null;
+  stickerHeightMm?: number | null;
+  createdAt?: string | null;
 }
 
 export interface ItemReq {

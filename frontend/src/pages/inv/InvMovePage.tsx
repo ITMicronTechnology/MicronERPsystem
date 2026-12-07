@@ -1,8 +1,45 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { get, post } from '../../api/client';
-import { Item, Warehouse, SerialEntry, nn } from '../../api/invTypes';
+import { Item, StockTransaction, Warehouse, SerialEntry, nn } from '../../api/invTypes';
+import { csvDateTime, exportCsv } from '../../lib/csv';
+import type { CsvColumn } from '../../lib/csv';
+import DetailsModal, { DetailRow } from '../../components/DetailsModal';
+import { IcClose, IcDownload, IcSearch } from '../../components/icons';
+
+/**
+ * Stock Movements — record a movement, and see the ones just recorded.
+ *
+ * The form alone gave no confirmation beyond a one-line notice, so the log
+ * below it is part of the page: post a movement and it appears at the top,
+ * which is how you check you posted the right thing.
+ */
 
 type Mode = 'IN' | 'OUT' | 'ADJUSTMENT' | 'TRANSFER';
+
+const MODES: { key: Mode; label: string }[] = [
+  { key: 'IN', label: 'Goods In — receive stock' },
+  { key: 'OUT', label: 'Goods Out — issue stock' },
+  { key: 'ADJUSTMENT', label: 'Stock adjustment' },
+  { key: 'TRANSFER', label: 'Warehouse transfer' },
+];
+
+/** OUT and TRANSFER_OUT leave the shelf; everything else adds to it. */
+const isOutward = (t: string) => t === 'OUT' || t === 'TRANSFER_OUT';
+const txnLabel = (t: string) => t.replace(/_/g, ' ').toLowerCase();
+
+const MOVEMENT_CSV: CsvColumn<StockTransaction>[] = [
+  { header: 'Txn No', value: t => t.txnNo },
+  { header: 'Date', value: t => csvDateTime(t.createdAt) },
+  { header: 'Type', value: t => t.txnType },
+  { header: 'Item', value: t => t.item?.name },
+  { header: 'Item Code', value: t => t.item?.itemCode },
+  { header: 'Warehouse', value: t => t.warehouse?.warehouseName },
+  { header: 'Quantity', value: t => t.quantity },
+  { header: 'Balance After', value: t => t.balanceAfter },
+  { header: 'Reference', value: t => t.reference },
+  { header: 'Remarks', value: t => t.remarks },
+  { header: 'By', value: t => t.performedBy },
+];
 
 export default function InvMovePage() {
   const [items, setItems] = useState<Item[]>([]);
@@ -20,10 +57,70 @@ export default function InvMovePage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
+  /* the log below the form */
+  const [moves, setMoves] = useState<StockTransaction[]>([]);
+  const [q, setQ] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
+  const [whFilter, setWhFilter] = useState('');
+  const [details, setDetails] = useState<StockTransaction | null>(null);
+
+  const loadMoves = () =>
+    get<StockTransaction[]>('/api/inv/transactions').then(setMoves).catch(() => {});
+
   useEffect(() => {
     get<Item[]>('/api/inv/items').then(setItems).catch(e => setError(e.message));
     get<Warehouse[]>('/api/inv/warehouses').then(setWarehouses).catch(() => {});
+    loadMoves();
   }, []);
+
+  const visible = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    return moves.filter(t => {
+      if (typeFilter && t.txnType !== typeFilter) return false;
+      if (whFilter && (t.warehouse?.warehouseName ?? '') !== whFilter) return false;
+      if (!term) return true;
+      return [t.txnNo, t.item?.name, t.item?.itemCode, t.warehouse?.warehouseName,
+        t.reference, t.remarks, t.performedBy]
+        .some(v => (v ?? '').toString().toLowerCase().includes(term));
+    });
+  }, [moves, q, typeFilter, whFilter]);
+
+  /** Only what is actually in the log, so no option returns nothing. */
+  const txnTypes = useMemo(
+    () => Array.from(new Set(moves.map(t => t.txnType).filter(Boolean))).sort(),
+    [moves],
+  );
+  const storeNames = useMemo(
+    () => Array.from(new Set(moves.map(t => t.warehouse?.warehouseName ?? '').filter(Boolean))).sort(),
+    [moves],
+  );
+
+  const logFiltersOn = !!q.trim() || !!typeFilter || !!whFilter;
+  const clearLogFilters = () => { setQ(''); setTypeFilter(''); setWhFilter(''); };
+
+  const detailRows = (t: StockTransaction): DetailRow[] => [
+    { label: 'Txn no', value: <span className="mono">{t.txnNo}</span> },
+    {
+      label: 'Movement',
+      value: <span className={`state ${isOutward(t.txnType) ? 'wait' : 'ok'}`}>{txnLabel(t.txnType)}</span>,
+    },
+    { label: 'Date', value: csvDateTime(t.createdAt) || '—' },
+    { label: 'Performed by', value: t.performedBy },
+    { label: 'Item', value: t.item?.name },
+    { label: 'Item code', value: <span className="mono">{t.item?.itemCode ?? '—'}</span> },
+    { label: 'Warehouse', value: t.warehouse?.warehouseName },
+    {
+      label: 'Quantity',
+      value: (
+        <b style={{ color: isOutward(t.txnType) ? 'var(--red)' : 'var(--green)' }}>
+          {isOutward(t.txnType) ? '−' : '+'}{Math.abs(t.quantity)}
+        </b>
+      ),
+    },
+    { label: 'Balance after', value: t.balanceAfter == null ? '—' : String(t.balanceAfter) },
+    { label: 'Reference', value: t.reference, full: true },
+    { label: 'Remarks', value: t.remarks, full: true },
+  ];
 
   const reset = () => {
     setItemId(''); setWarehouseId(''); setToWarehouseId(''); setQuantity('');
@@ -57,6 +154,7 @@ export default function InvMovePage() {
         setNotice(`Stock ${mode === 'IN' ? 'received' : mode === 'OUT' ? 'issued' : 'adjusted'} — ${quantity} unit(s).`);
       }
       reset();
+      loadMoves();
     } catch (err) { setError(err instanceof Error ? err.message : 'Movement failed'); }
   };
 
@@ -64,25 +162,24 @@ export default function InvMovePage() {
 
   return (
     <>
-      <div className="toolbar">
-        <div className="seg" style={{ flexWrap: 'wrap' }}>
-          {(['IN', 'OUT', 'ADJUSTMENT', 'TRANSFER'] as Mode[]).map(m => (
-            <button key={m} type="button" className={mode === m ? 'on-yes' : ''}
-                    onClick={() => { setMode(m); setError(''); setNotice(''); }}>
-              {m === 'IN' ? 'Goods In' : m === 'OUT' ? 'Goods Out' : m === 'ADJUSTMENT' ? 'Adjustment' : 'Transfer'}
-            </button>
-          ))}
-        </div>
-      </div>
       {error && <div className="error">{error}</div>}
       {notice && <div className="ok">{notice}</div>}
 
       <form className="card" onSubmit={submit}>
         <div className="card-head">
-          <h2>{mode === 'IN' ? 'Goods In — receive stock' : mode === 'OUT' ? 'Goods Out — issue stock'
-               : mode === 'ADJUSTMENT' ? 'Stock adjustment' : 'Warehouse transfer'}</h2>
+          <h2>Record a stock movement</h2>
+          <div className="head-tools">
+            <select
+              className="tbar-select"
+              aria-label="Movement type"
+              value={mode}
+              onChange={e => { setMode(e.target.value as Mode); setError(''); setNotice(''); }}
+            >
+              {MODES.map(m => <option key={m.key} value={m.key}>{m.label}</option>)}
+            </select>
+          </div>
         </div>
-        <div className="grid-2" style={{ padding: '0 20px 16px' }}>
+        <div className="grid-2" style={{ padding: '16px 20px' }}>
           <div className="f-input"><label>Item *</label>
             <select required value={itemId} onChange={e => setItemId(e.target.value)}>
               <option value="">— select item —</option>
@@ -124,12 +221,15 @@ export default function InvMovePage() {
               Serial numbers {mode === 'IN' ? '(register received units)' : mode === 'OUT' ? '(units leaving stock)' : '(units to move)'} — optional
             </div>
             {serials.map((s, i) => (
-              <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
-                <input placeholder="Serial no" value={s.serialNo} onChange={e => setSerial(i, 'serialNo', e.target.value)}
-                       style={{ flex: '1 1 160px', padding: '8px 10px', border: '1px solid var(--line)', borderRadius: 6 }} />
-                {mode === 'IN' && <input placeholder="IMEI (optional)" value={s.imei} onChange={e => setSerial(i, 'imei', e.target.value)}
-                       style={{ flex: '1 1 140px', padding: '8px 10px', border: '1px solid var(--line)', borderRadius: 6 }} />}
-                <button type="button" className="btn btn-danger" style={{ padding: '6px 10px' }} onClick={() => removeSerial(i)}>✕</button>
+              <div key={i} className="serial-row">
+                <input placeholder="Serial no" value={s.serialNo}
+                       onChange={e => setSerial(i, 'serialNo', e.target.value)} />
+                {mode === 'IN' && (
+                  <input placeholder="IMEI (optional)" value={s.imei}
+                         onChange={e => setSerial(i, 'imei', e.target.value)} />
+                )}
+                <button type="button" className="ph-del" onClick={() => removeSerial(i)}
+                        aria-label="Remove serial">✕</button>
               </div>
             ))}
             <button type="button" className="btn btn-ghost" onClick={addSerial}>＋ Add serial</button>
@@ -144,6 +244,118 @@ export default function InvMovePage() {
           </button>
         </div>
       </form>
+
+      {/* ---- what has been posted ---- */}
+      <div className="card">
+        <div className="card-head">
+          <h2>Movements</h2>
+          <div className="head-tools">
+            <button type="button" className="btn btn-ghost" onClick={clearLogFilters} disabled={!logFiltersOn}>
+              Clear filters
+            </button>
+            <button
+              type="button"
+              className="btn btn-export"
+              onClick={() => exportCsv('stock-movements', MOVEMENT_CSV, visible)}
+              disabled={!visible.length}
+            >
+              <IcDownload width={16} height={16} /> Download Excel
+            </button>
+          </div>
+        </div>
+
+        <div className="filter-bar">
+          <div className="fb-field fb-grow">
+            <label htmlFor="mv-q">Search</label>
+            <div className="searchbox clearable">
+              <span className="ico"><IcSearch /></span>
+              <input
+                id="mv-q"
+                value={q}
+                onChange={e => setQ(e.target.value)}
+                placeholder="Search..."
+              />
+              {q && (
+                <button type="button" className="clear-search" onClick={() => setQ('')} aria-label="Clear search">
+                  <IcClose width={14} height={14} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="fb-field">
+            <label htmlFor="mv-type">Movement</label>
+            <select id="mv-type" className="tbar-select"
+                    value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
+              <option value="">All movements ({moves.length})</option>
+              {txnTypes.map(t => (
+                <option key={t} value={t}>
+                  {txnLabel(t)} ({moves.filter(m => m.txnType === t).length})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="fb-field">
+            <label htmlFor="mv-wh">Store</label>
+            <select id="mv-wh" className="tbar-select"
+                    value={whFilter} onChange={e => setWhFilter(e.target.value)}>
+              <option value="">All stores</option>
+              {storeNames.map(w => <option key={w} value={w}>{w}</option>)}
+            </select>
+          </div>
+        </div>
+
+
+
+        <table>
+          <thead>
+            <tr>
+              <th>Txn No</th><th>Date</th><th>Movement</th><th>Item</th>
+              <th>Store</th><th>Qty</th><th>Balance</th><th>By</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visible.length === 0 && (
+              <tr>
+                <td colSpan={8} style={{ color: 'var(--muted)' }}>
+                  {moves.length === 0 ? 'Nothing posted yet.' : 'No movement matches these filters.'}
+                </td>
+              </tr>
+            )}
+            {visible.map(t => (
+              <tr key={t.id} className="dbl" onDoubleClick={() => setDetails(t)}>
+                <td className="mono" style={{ color: 'var(--accent-dark)' }}>{t.txnNo}</td>
+                <td style={{ whiteSpace: 'nowrap', fontSize: 11 }}>{csvDateTime(t.createdAt) || '—'}</td>
+                <td>
+                  <span className={`state ${isOutward(t.txnType) ? 'wait' : 'ok'}`}>{txnLabel(t.txnType)}</span>
+                </td>
+                <td>
+                  <b>{t.item?.name ?? '—'}</b>
+                  {t.item?.itemCode && (
+                    <div className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>{t.item.itemCode}</div>
+                  )}
+                </td>
+                <td>{t.warehouse?.warehouseName ?? '—'}</td>
+                <td style={{ fontWeight: 700, color: isOutward(t.txnType) ? 'var(--red)' : 'var(--green)' }}>
+                  {isOutward(t.txnType) ? '−' : '+'}{Math.abs(t.quantity)}
+                </td>
+                <td>{t.balanceAfter ?? '—'}</td>
+                <td style={{ color: 'var(--muted)', fontSize: 11 }}>{t.performedBy || '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {details && (
+        <DetailsModal
+          title={`Movement ${details.txnNo}`}
+          subtitle={[details.item?.name, details.warehouse?.warehouseName].filter(Boolean).join(' · ')}
+          rows={detailRows(details)}
+          onClose={() => setDetails(null)}
+        />
+      )}
     </>
   );
 }

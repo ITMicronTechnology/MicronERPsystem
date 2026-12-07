@@ -5,6 +5,9 @@ import {
   DELAY_REASONS, DELIVERY_MODES, DelayReasonKey,
   DeliveryJobRec, DeliveryJobReq, DeliveryMode,
 } from '../../api/logisticsTypes';
+import { csvDateTime, exportCsv } from '../../lib/csv';
+import type { CsvColumn } from '../../lib/csv';
+import { IcClose, IcDownload, IcSearch } from '../../components/icons';
 
 /**
  * Logistics "My Jobs" — same left-list / right-detail shape as the IT portal's
@@ -44,11 +47,51 @@ const toLocalInput = (iso: string | null | undefined) => (iso ? iso.slice(0, 16)
 /** true for the "customer picks up" delivery mode, whatever its enum value is called. */
 const isPickup = (m: DeliveryMode) => String(m).toUpperCase().includes('PICK');
 
-const badgeClass = (s: DeliveryJobRec['status']) =>
-  s === 'COMPLETED' ? 'badge b-COMPLETED'
-    : s === 'REJECTED' ? 'badge b-red'
-    : s === 'IN_PROGRESS' ? 'badge b-IN_PROGRESS'
-    : 'badge b-PENDING';
+/** Completed is settled, rejected is a refusal, in progress is moving. */
+const tone = (s: DeliveryJobRec['status']) =>
+  s === 'COMPLETED' ? 'ok'
+    : s === 'REJECTED' ? 'bad'
+    : s === 'IN_PROGRESS' ? 'busy'
+    : 'wait';
+
+const statusLabel = (s: DeliveryJobRec['status']) => s.replace(/_/g, ' ').toLowerCase();
+
+const sourceLabel = (src: DeliveryJobRec['source']) =>
+  src === 'IT_DEPARTMENT' ? 'IT department'
+    : src === 'EMERGENCY' ? 'Emergency'
+    : src === 'SYSTEM_ADMIN' ? 'System admin'
+    : src === 'ADMIN' ? 'Admin'
+    : '—';
+
+/** The delay ticks, collapsed into one readable cell for the export. */
+const delaysOf = (j: DeliveryJobRec) => DELAY_REASONS
+  .filter(r => j[r.key])
+  .map(r => r.label)
+  .join('; ');
+
+const JOB_CSV: CsvColumn<DeliveryJobRec>[] = [
+  { header: 'Job No', value: j => j.jobNo },
+  { header: 'Customer', value: j => j.customerName },
+  { header: 'Address', value: j => j.address },
+  { header: 'Product', value: j => j.productDetails },
+  { header: 'Quantity', value: j => j.quantity },
+  { header: 'Serials', value: j => (j.serials ?? []).join(' | ') },
+  { header: 'Invoice', value: j => j.invoice },
+  { header: 'Delivery Mode', value: j => j.deliveryMode },
+  { header: 'Pick-up Details', value: j => j.pickupDetails },
+  { header: 'Status', value: j => j.status },
+  { header: 'Source', value: j => sourceLabel(j.source) },
+  { header: 'Sent By', value: j => j.requestedByName },
+  { header: 'Delivery Officer', value: j => j.deliveryOfficerName },
+  { header: 'Issued', value: j => csvDateTime(j.issueDate) },
+  { header: 'Handover', value: j => csvDateTime(j.handoverDate) },
+  { header: 'Completed At', value: j => csvDateTime(j.completedAt) },
+  { header: 'Hours Open', value: j => j.hoursOpen },
+  { header: 'Delay Reasons', value: j => delaysOf(j) },
+  { header: 'Delay Note', value: j => j.delayReason },
+  { header: 'Reject Reason', value: j => j.rejectReason },
+  { header: 'Raised On', value: j => csvDateTime(j.createdAt) },
+];
 
 /* ---------- the editable form behind the detail panel ---------- */
 
@@ -125,6 +168,7 @@ export default function LogisticsMyJobsPage() {
   const { user } = useAuth();
   const [jobs, setJobs] = useState<DeliveryJobRec[]>([]);
   const [tab, setTab] = useState<TabKey>('QUEUE');
+  const [q, setQ] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [form, setForm] = useState<JobForm>(blankForm);
   const [newJob, setNewJob] = useState(false);
@@ -137,7 +181,15 @@ export default function LogisticsMyJobsPage() {
 
   useEffect(() => { load(); }, []);
 
-  const rows = useMemo(() => bucket(jobs, tab), [jobs, tab]);
+  const rows = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    const inTab = bucket(jobs, tab);
+    if (!term) return inTab;
+    return inTab.filter(j =>
+      [j.jobNo, j.customerName, j.address, j.productDetails, j.invoice,
+        j.requestedByName, sourceLabel(j.source), j.delayReason]
+        .some(v => (v ?? '').toLowerCase().includes(term)));
+  }, [jobs, tab, q]);
   const selected = useMemo(() => jobs.find(j => j.id === selectedId) ?? null, [jobs, selectedId]);
 
   /* keep the detail panel in sync with the list */
@@ -235,39 +287,63 @@ export default function LogisticsMyJobsPage() {
 
   return (
     <>
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-        <div className="tabs">
-          {TABS.map(t => {
-            const count = bucket(jobs, t.key).length;
-            return (
-              <button
-                key={t.key}
-                className={`tab${tab === t.key ? ' active' : ''}`}
-                onClick={() => { setTab(t.key); setNewJob(false); }}
-              >
-                {t.label}
-                {count > 0 && (
-                  <span
-                    className="chip"
-                    style={{
-                      marginLeft: 8,
-                      ...(t.key === 'QUEUE' && flaggedCount > 0
-                        ? { background: 'var(--accent)', color: '#fff' }
-                        : {}),
-                    }}
-                  >
-                    {count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+      <div className="card">
+        <div className="filter-bar solo">
+          <div className="fb-field fb-grow">
+            <label htmlFor="lj-q">Search</label>
+            <div className="searchbox clearable">
+              <span className="ico"><IcSearch /></span>
+              <input
+                id="lj-q"
+                value={q}
+                onChange={e => setQ(e.target.value)}
+                placeholder="Job no, customer, address, product, invoice…"
+              />
+              {q && (
+                <button type="button" className="clear-search" onClick={() => setQ('')} aria-label="Clear search">
+                  <IcClose width={14} height={14} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="fb-field fb-report">
+            <label htmlFor="lj-view">View</label>
+            <select
+              id="lj-view"
+              className="tbar-select"
+              value={tab}
+              onChange={e => { setTab(e.target.value as TabKey); setNewJob(false); }}
+            >
+              {TABS.map(t => (
+                <option key={t.key} value={t.key}>
+                  {t.label} ({bucket(jobs, t.key).length})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="fb-actions">
+            <button type="button" className="btn btn-ghost" onClick={() => setQ('')} disabled={!q.trim()}>
+              Clear filters
+            </button>
+            <button
+              type="button"
+              className="btn btn-export"
+              onClick={() => exportCsv(`logistics-${tab.toLowerCase()}-jobs`, JOB_CSV, rows)}
+              disabled={rows.length === 0}
+            >
+              <IcDownload width={16} height={16} /> Download Excel
+            </button>
+            <button type="button" className="btn btn-primary" onClick={startEmergency}>
+              ＋ Emergency job
+            </button>
+          </div>
         </div>
-        <button className="btn btn-primary" onClick={startEmergency}>+ Emergency job</button>
       </div>
 
       {flaggedCount > 0 && (
-        <div className="ok" style={{ background: 'var(--accent-soft)', color: 'var(--accent-dark)' }}>
+        <div className="notice">
           {flaggedCount} job{flaggedCount === 1 ? '' : 's'} sent by Admin or the IT department are waiting in your queue
           {queueCount !== flaggedCount ? ` (${queueCount} open in total).` : '.'}
         </div>
@@ -281,16 +357,15 @@ export default function LogisticsMyJobsPage() {
         <div className="card">
           <div className="card-head">
             <h2>{TABS.find(t => t.key === tab)?.label}</h2>
-            <span className="chip">{rows.length}</span>
           </div>
           {rows.length === 0 && !newJob && (
             <div className="pad" style={{ color: 'var(--muted)', fontSize: 12.5, paddingTop: 8 }}>
-              Nothing in this tab.
+              {q.trim() ? 'No job here matches your search.' : 'Nothing in this view.'}
             </div>
           )}
           {newJob && (
             <button className="req-item sel">
-              <div className="r1"><b>New emergency job</b><span className="badge b-PENDING">DRAFT</span></div>
+              <div className="r1"><b>New emergency job</b><span className="state wait">draft</span></div>
               <div className="r2">Fill in the details and submit</div>
             </button>
           )}
@@ -302,11 +377,11 @@ export default function LogisticsMyJobsPage() {
             >
               <div className="r1">
                 <b>{j.customerName}</b>
-                <span className={badgeClass(j.status)}>{j.status}</span>
+                <span className={`state ${tone(j.status)}`}>{statusLabel(j.status)}</span>
               </div>
               <div className="r2">
                 <span className="mono">{j.jobNo}</span>
-                {' · '}{j.source === 'IT_DEPARTMENT' ? 'IT dept' : j.source === 'EMERGENCY' ? 'Emergency' : 'Admin'}
+                {' · '}{sourceLabel(j.source)}
                 {j.latePercent > 0 && isOpen(j) && <span style={{ color: 'var(--red)', fontWeight: 700 }}> · late</span>}
                 {j.draft && <span style={{ color: 'var(--muted)' }}> · draft</span>}
               </div>
@@ -324,7 +399,9 @@ export default function LogisticsMyJobsPage() {
             <>
               <div className="card-head">
                 <h2>{newJob ? 'New emergency job' : `Job ${selected!.jobNo}`}</h2>
-                {!newJob && <span className={badgeClass(selected!.status)}>{selected!.status}</span>}
+                {!newJob && (
+                  <span className={`state ${tone(selected!.status)}`}>{statusLabel(selected!.status)}</span>
+                )}
               </div>
 
               {!newJob && (
@@ -335,7 +412,7 @@ export default function LogisticsMyJobsPage() {
                   </div>
                   <div>
                     <label>Source</label>
-                    <div className="val">{selected!.source === 'IT_DEPARTMENT' ? 'IT department' : selected!.source}</div>
+                    <div className="val">{sourceLabel(selected!.source)}</div>
                   </div>
                   <div>
                     <label>Open for</label>

@@ -2,12 +2,29 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { get, post, put } from '../../api/client';
 import { Item, Warehouse } from '../../api/invTypes';
 import { StockRequest, day, today } from '../../api/storeTypes';
-import { SecHead, SubCard, Field, SearchBox, AddButton, Pill } from '../procrument/ui';
-import { IcClose } from '../../components/icons';
+import { SubCard, Field } from '../procrument/ui';
+import { csvDate, csvDateTime, exportCsv } from '../../lib/csv';
+import type { CsvColumn } from '../../lib/csv';
+import DetailsModal, { DetailRow } from '../../components/DetailsModal';
+import { IcClose, IcDownload, IcSearch } from '../../components/icons';
 import { useAuth } from '../../auth/AuthContext';
 import MicronLogo from './micronLogo.png';
 
-const PILL: Record<string, string> = { PENDING: 'pill-amber', APPROVED: 'pill-blue', ISSUED: 'pill-green', REJECTED: 'pill-red', CANCELLED: 'pill-blue' };
+/** Issued is done, approved is moving, rejected is a refusal. */
+const tone = (s: string) =>
+  s === 'ISSUED' ? 'ok'
+    : s === 'APPROVED' ? 'busy'
+    : s === 'REJECTED' ? 'bad'
+    : s === 'CANCELLED' ? 'off'
+    : 'wait';
+
+type ViewKey = 'MINE' | 'ACCEPTED' | 'ALL';
+
+const VIEWS: { key: ViewKey; label: string }[] = [
+  { key: 'MINE', label: 'My requests' },
+  { key: 'ACCEPTED', label: 'Accepted' },
+  { key: 'ALL', label: 'All requests' },
+];
 
 // Statuses that still belong to the employee's own working list.
 const MINE_STATUSES = ['PENDING', 'REJECTED', 'CANCELLED'];
@@ -520,7 +537,9 @@ export default function EmployeeRequestsPage() {
   const [items, setItems] = useState<Item[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [q, setQ] = useState('');
-  const [tab, setTab] = useState<'MINE' | 'ACCEPTED'>('MINE');
+  const [view, setView] = useState<ViewKey>('MINE');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [details, setDetails] = useState<StockRequest | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [f, setF] = useState<Record<string, any>>({});
@@ -615,29 +634,112 @@ export default function EmployeeRequestsPage() {
   const mine = useMemo(() => rows.filter(r => MINE_STATUSES.includes(r.status)), [rows]);
   const accepted = useMemo(() => rows.filter(r => ACCEPTED_STATUSES.includes(r.status)), [rows]);
 
+  const inView = (v: ViewKey) => (v === 'MINE' ? mine : v === 'ACCEPTED' ? accepted : rows);
+
   const shown = useMemo(() => {
     const n = q.trim().toLowerCase();
-    const base = tab === 'MINE' ? mine : accepted;
-    return base.filter(r => {
+    return inView(view).filter(r => {
+      if (statusFilter && r.status !== statusFilter) return false;
       if (!n) return true;
       const itemNames = linesOf(r).map(l => l.item?.name ?? '');
-      return [(r as any).requestNo, (r as any).department, ...itemNames].some(v => (v ?? '').toLowerCase().includes(n));
+      return [(r as any).requestNo, (r as any).department, (r as any).remarks, ...itemNames]
+        .some(v => (v ?? '').toLowerCase().includes(n));
     });
-  }, [mine, accepted, tab, q]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, mine, accepted, view, statusFilter, q]);
+
+  /** Only the statuses present in this view, so no option returns nothing. */
+  const statuses = useMemo(
+    () => Array.from(new Set(inView(view).map(r => r.status))).sort(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rows, mine, accepted, view],
+  );
+
+  const filtersOn = !!q.trim() || !!statusFilter;
+  const clearFilters = () => { setQ(''); setStatusFilter(''); };
+
+  const qtyOf = (r: StockRequest) =>
+    linesOf(r).reduce((sum, l) => sum + (Number(l.quantity) || 0), 0);
+
+  /* One CSV line per requested item, with the request header repeated — that
+     is the shape the store picks against, not one row per request. */
+  type ExportRow = { r: StockRequest; l: StockRequestLine; n: number };
+  const exportRows: ExportRow[] = shown.flatMap(r => {
+    const lines = linesOf(r);
+    return lines.length
+      ? lines.map((l, i) => ({ r, l, n: i + 1 }))
+      : [{ r, l: { quantity: 0 } as StockRequestLine, n: 1 }];
+  });
+
+  const REQUEST_CSV: CsvColumn<ExportRow>[] = [
+    { header: 'Request No', value: x => (x.r as any).requestNo },
+    { header: 'Raised On', value: x => csvDateTime((x.r as any).createdAt) },
+    { header: 'Requested By', value: x => (x.r as any).requestedBy },
+    { header: 'Department', value: x => (x.r as any).department },
+    { header: 'Needed Date', value: x => csvDate((x.r as any).neededDate) },
+    { header: 'Status', value: x => x.r.status },
+    { header: 'Line', value: x => x.n },
+    { header: 'Item Code', value: x => x.l.item?.itemCode },
+    { header: 'Item', value: x => x.l.item?.name },
+    { header: 'Warehouse', value: x => x.l.warehouse?.warehouseName },
+    { header: 'Quantity', value: x => x.l.quantity },
+    { header: 'Line Remarks', value: x => x.l.remarks },
+    { header: 'Purpose / Notes', value: x => (x.r as any).remarks },
+  ];
+
+  const detailRows = (r: StockRequest): DetailRow[] => [
+    { label: 'Request no', value: <b className="mono">{(r as any).requestNo}</b> },
+    { label: 'Status', value: <span className={`state ${tone(r.status)}`}>{r.status.toLowerCase()}</span> },
+    { label: 'Requested by', value: (r as any).requestedBy },
+    { label: 'Department', value: (r as any).department },
+    { label: 'Needed date', value: day((r as any).neededDate) },
+    { label: 'Raised on', value: csvDateTime((r as any).createdAt) || '—' },
+    { label: 'Items', value: String(linesOf(r).length) },
+    { label: 'Total quantity', value: <b>{qtyOf(r)}</b> },
+    { label: 'Purpose / notes', value: (r as any).remarks, full: true },
+  ];
 
   return (
     <>
-      <SecHead title=""><AddButton label="New Request" onClick={startCreate} /></SecHead>
       {error && <div className="error">{error}</div>}
       {notice && <div className="ok">{notice}</div>}
 
+      <div className="figs figs-4">
+        <div className="fig">
+          <div className="k">Requests</div>
+          <div className="v">{shown.length}</div>
+          <div className="s">of {rows.length} you have raised</div>
+        </div>
+        <div className={`fig${rows.filter(r => r.status === 'PENDING').length ? ' amber' : ''}`}>
+          <div className="k">Pending</div>
+          <div className="v">{rows.filter(r => r.status === 'PENDING').length}</div>
+          <div className="s">waiting on the store</div>
+        </div>
+        <div className="fig green">
+          <div className="k">Accepted</div>
+          <div className="v">{accepted.length}</div>
+          <div className="s">approved or issued</div>
+        </div>
+        <div className="fig">
+          <div className="k">Units requested</div>
+          <div className="v">{shown.reduce((n, r) => n + qtyOf(r), 0).toLocaleString()}</div>
+          <div className="s">across the filtered requests</div>
+        </div>
+      </div>
+
       {formOpen && (
-        <form className="panel" onSubmit={save} style={{ marginBottom: 18 }}>
-          <div className="panel-head">
-            <h2>{editingId ? 'Edit Request' : 'New Stock Request'}</h2>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setFormOpen(false)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><IcClose width={14} height={14} />Close</button>
+        <div
+          className="modal-overlay"
+          onClick={e => { if (e.target === e.currentTarget) setFormOpen(false); }}
+        >
+        <form className="modal-panel form-modal wide" onSubmit={save} role="dialog" aria-modal="true">
+          <div className="modal-head">
+            <h3>{editingId ? 'Edit request' : 'New stock request'}</h3>
+            <button type="button" className="modal-close" onClick={() => setFormOpen(false)} aria-label="Close">
+              &times;
+            </button>
           </div>
-          <div className="panel-body">
+          <div className="modal-body">
             <div className="subcards one"><SubCard title="Request Details">
               <div className="fgrid">
                 <Field label="Requested By"><input value={f.requestedBy ?? myName} disabled /></Field>
@@ -702,21 +804,83 @@ export default function EmployeeRequestsPage() {
               </div>
             </div>
 
-            <div className="form-foot">
+            <div className="modal-actions">
               <button type="button" className="btn btn-ghost" onClick={() => setFormOpen(false)}>Cancel</button>
-              <button className="btn btn-primary">{editingId ? 'Save' : 'Submit Request'}</button>
+              <button className="btn btn-primary">{editingId ? 'Save changes' : 'Submit request'}</button>
             </div>
           </div>
         </form>
+        </div>
       )}
 
       <div className="panel">
         <div className="panel-head">
-          <div className="seg-filter">
-            <button type="button" className={tab === 'MINE' ? 'on' : ''} onClick={() => setTab('MINE')}>My Requests</button>
-            <button type="button" className={tab === 'ACCEPTED' ? 'on' : ''} onClick={() => setTab('ACCEPTED')}>Accepted</button>
+          <h2>{VIEWS.find(v => v.key === view)?.label}</h2>
+          <div className="head-tools">
+            <button type="button" className="btn btn-ghost" onClick={clearFilters} disabled={!filtersOn}>
+              Clear filters
+            </button>
+            <button
+              type="button"
+              className="btn btn-export"
+              onClick={() => exportCsv(`stock-requests-${view.toLowerCase()}`, REQUEST_CSV, exportRows)}
+              disabled={exportRows.length === 0}
+            >
+              <IcDownload width={16} height={16} /> Download Excel
+            </button>
+            <button type="button" className="btn btn-primary" onClick={startCreate}>
+              ＋ New request
+            </button>
           </div>
-          <SearchBox value={q} onChange={setQ} placeholder="Search request..." />
+        </div>
+
+        <div className="filter-bar">
+          <div className="fb-field fb-grow">
+            <label htmlFor="er-q">Search</label>
+            <div className="searchbox clearable">
+              <span className="ico"><IcSearch /></span>
+              <input
+                id="er-q"
+                value={q}
+                onChange={e => setQ(e.target.value)}
+                placeholder="Search..."
+              />
+              {q && (
+                <button type="button" className="clear-search" onClick={() => setQ('')} aria-label="Clear search">
+                  <IcClose width={14} height={14} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="fb-field fb-report">
+            <label htmlFor="er-view">View</label>
+            <select id="er-view" className="tbar-select" value={view}
+                    onChange={e => { setView(e.target.value as ViewKey); setStatusFilter(''); }}>
+              {VIEWS.map(v => (
+                <option key={v.key} value={v.key}>
+                  {v.label} ({v.key === 'MINE' ? mine.length : v.key === 'ACCEPTED' ? accepted.length : rows.length})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="fb-field">
+            <label htmlFor="er-status">Status</label>
+            <select id="er-status" className="tbar-select"
+                    value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+              <option value="">All statuses ({inView(view).length})</option>
+              {statuses.map(st => (
+                <option key={st} value={st}>
+                  {st.toLowerCase()} ({inView(view).filter(r => r.status === st).length})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="dbl-hint" style={{ padding: '10px 16px 0' }}>
+          Double-click a request to see full details.
         </div>
         <div className="panel-body" style={{ overflowX: 'auto' }}>
           <table className="dtable">
@@ -726,7 +890,7 @@ export default function EmployeeRequestsPage() {
                 const lines = linesOf(r);
                 const totalQty = lines.reduce((sum, l) => sum + (Number(l.quantity) || 0), 0);
                 return (
-                  <tr key={r.id}>
+                  <tr key={r.id} className="dbl" onDoubleClick={() => setDetails(r)}>
                     <td className="doc">{(r as any).requestNo}<div className="muted">{day((r as any).createdAt)}</div></td>
                     <td>
                       {lines.length === 0 && '—'}
@@ -740,9 +904,9 @@ export default function EmployeeRequestsPage() {
                     </td>
                     <td style={{ textAlign: 'right' }}>{totalQty}</td>
                     <td>{day((r as any).neededDate)}</td>
-                    <td><Pill cls={PILL[r.status]}>{r.status}</Pill></td>
+                    <td><span className={`state ${tone(r.status)}`}>{r.status.toLowerCase()}</span></td>
                     <td><div className="inline-actions">
-                      {tab === 'MINE' && r.status === 'PENDING' && <>
+                      {r.status === 'PENDING' && <>
                         <button className="btn btn-ghost btn-sm" onClick={() => startEdit(r)}>Edit</button>
                         <button className="btn btn-danger btn-sm" onClick={() => cancel(r)}>Cancel</button>
                       </>}
@@ -757,11 +921,68 @@ export default function EmployeeRequestsPage() {
                   </tr>
                 );
               })}
-              {shown.length === 0 && <tr><td colSpan={6} className="empty">{tab === 'MINE' ? 'No requests.' : 'Nothing accepted yet.'}</td></tr>}
+              {shown.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="empty">
+                    {rows.length === 0
+                      ? 'No requests yet.'
+                      : filtersOn ? 'No request matches these filters.' : 'Nothing in this view.'}
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
       </div>
+
+      {details && (
+        <DetailsModal
+          title={`Request ${(details as any).requestNo}`}
+          subtitle={[(details as any).department, day((details as any).neededDate)].filter(Boolean).join(' · ')}
+          rows={detailRows(details)}
+          onClose={() => setDetails(null)}
+          footer={
+            <>
+              {details.status === 'PENDING' && (
+                <button type="button" className="btn btn-ghost"
+                        onClick={() => { const r = details; setDetails(null); startEdit(r); }}>
+                  Edit request
+                </button>
+              )}
+              <button type="button" className="btn btn-primary" onClick={() => printStockRequest(details)}>
+                Print
+              </button>
+            </>
+          }
+        >
+          {linesOf(details).length > 0 && (
+            <>
+              <h4 style={{ margin: '16px 0 8px', fontSize: 13 }}>Requested items</h4>
+              <table>
+                <thead>
+                  <tr><th>#</th><th>Item</th><th>Warehouse</th><th>Qty</th><th>Remarks</th></tr>
+                </thead>
+                <tbody>
+                  {linesOf(details).map((l, i) => (
+                    <tr key={l.id ?? i}>
+                      <td>{i + 1}</td>
+                      <td>
+                        <b>{l.item?.name ?? '—'}</b>
+                        {l.item?.itemCode && (
+                          <div className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>{l.item.itemCode}</div>
+                        )}
+                      </td>
+                      <td>{l.warehouse?.warehouseName ?? '—'}</td>
+                      <td style={{ fontWeight: 700 }}>{l.quantity}</td>
+                      <td>{l.remarks || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
+        </DetailsModal>
+      )}
     </>
   );
 }

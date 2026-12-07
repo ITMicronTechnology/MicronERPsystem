@@ -19,6 +19,15 @@ import java.util.List;
 public class AdminService {
 
     private final SupportJobRepository jobRepo;
+    private final ProcurementJobRepository procurementJobRepo;
+    private final InventoryService inventoryService;
+    private final MessageService messages;
+    private final DeliveryJobRepository deliveryJobRepo;
+
+    @org.springframework.beans.factory.annotation.Value("${app.job.late-warn-hours:1}")
+    private int lateWarnHours;
+    @org.springframework.beans.factory.annotation.Value("${app.job.late-danger-hours:4}")
+    private int lateDangerHours;
     private final ClientRepository clientRepo;
     private final RoleRepository roleRepo;
     private final DepartmentRepository departmentRepo;
@@ -45,6 +54,33 @@ public class AdminService {
         String window = ReportPeriod.normalise(period == null ? "MONTH" : period);
         LocalDateTime from = ReportPeriod.startOf(window);
 
+        /* Procurement jobs: counted per officer with the same window rules as IT
+           (completions by when they closed, open work by when it was raised). */
+        List<ProcurementJob> prJobs = procurementJobRepo.findAllByOrderByCreatedAtDesc();
+        java.util.Map<Long, long[]> prByEmployee = new java.util.HashMap<>();
+        for (ProcurementJob pj : prJobs) {
+            if (pj.getAssignedTo() == null) continue;
+            long[] slot = prByEmployee.computeIfAbsent(pj.getAssignedTo().getId(), k -> new long[2]);
+            if (pj.getStatus() == ProcurementJobStatus.COMPLETED) {
+                if (from == null || (pj.getCompletedAt() != null && pj.getCompletedAt().isAfter(from))) slot[0]++;
+            } else if (pj.getStatus() != ProcurementJobStatus.REJECTED) {
+                if (from == null || (pj.getCreatedAt() != null && pj.getCreatedAt().isAfter(from))) slot[1]++;
+            }
+        }
+
+        /* Delivery jobs: the same rules, per delivery officer. */
+        List<DeliveryJob> dlJobs = deliveryJobRepo.findAllByOrderByCreatedAtDesc();
+        java.util.Map<Long, long[]> dlByEmployee = new java.util.HashMap<>();
+        for (DeliveryJob dj : dlJobs) {
+            if (dj.getDeliveryOfficer() == null) continue;
+            long[] slot = dlByEmployee.computeIfAbsent(dj.getDeliveryOfficer().getId(), k -> new long[2]);
+            if (dj.getStatus() == DeliveryJobStatus.COMPLETED) {
+                if (from == null || (dj.getCompletedAt() != null && dj.getCompletedAt().isAfter(from))) slot[0]++;
+            } else if (dj.getStatus() != DeliveryJobStatus.REJECTED) {
+                if (from == null || (dj.getCreatedAt() != null && dj.getCreatedAt().isAfter(from))) slot[1]++;
+            }
+        }
+
         List<AdminDashboardResponse.EmployeeStat> stats = employeeRepo.findAll().stream()
                 .map(e -> new AdminDashboardResponse.EmployeeStat(
                         e.getId(), e.getFullName(), e.getDesignation(),
@@ -55,7 +91,11 @@ public class AdminService {
                                 : jobRepo.countByAssignedToIdAndStatusAndCompletedAtAfter(e.getId(), JobStatus.COMPLETED, from),
                         from == null
                                 ? jobRepo.countByAssignedToIdAndStatusNot(e.getId(), JobStatus.COMPLETED)
-                                : jobRepo.countByAssignedToIdAndStatusNotAndCreatedAtAfter(e.getId(), JobStatus.COMPLETED, from)))
+                                : jobRepo.countByAssignedToIdAndStatusNotAndCreatedAtAfter(e.getId(), JobStatus.COMPLETED, from),
+                        prByEmployee.getOrDefault(e.getId(), new long[2])[0],
+                        prByEmployee.getOrDefault(e.getId(), new long[2])[1],
+                        dlByEmployee.getOrDefault(e.getId(), new long[2])[0],
+                        dlByEmployee.getOrDefault(e.getId(), new long[2])[1]))
                 .toList();
         List<JobCardDto> recent = jobRepo.findAllByOrderByCreatedAtDesc().stream()
                 .limit(8).map(JobCardDto::of).toList();
@@ -75,7 +115,49 @@ public class AdminService {
                 jobRepo.countByStatus(JobStatus.IN_PROGRESS),
                 jobRepo.countByStatus(JobStatus.COMPLETED),
                 employeeRepo.count(), clientRepo.count(), itemRepo.count(),
-                stats, recent, recentDone, monthlyGraph(), window);
+                stats, recent, recentDone, monthlyGraph(), window,
+                procurementSummary(prJobs),
+                prJobs.stream().limit(8).map(ProcurementJobDto::of).toList(),
+                logisticsSummary(dlJobs),
+                dlJobs.stream().limit(8).map(j -> DeliveryJobDto.of(j, lateWarnHours, lateDangerHours)).toList());
+    }
+
+    private static AdminDashboardResponse.DeptSummary logisticsSummary(List<DeliveryJob> jobs) {
+        long pending = 0, inProgress = 0, completed = 0, rejected = 0, overdue = 0, unassigned = 0, drafts = 0;
+        LocalDate today = LocalDate.now();
+        for (DeliveryJob j : jobs) {
+            boolean open = j.getStatus() == DeliveryJobStatus.PENDING || j.getStatus() == DeliveryJobStatus.IN_PROGRESS;
+            switch (j.getStatus()) {
+                case PENDING -> pending++;
+                case IN_PROGRESS -> inProgress++;
+                case COMPLETED -> completed++;
+                case REJECTED -> rejected++;
+            }
+            if (open && j.getExpectedDeliveryDate() != null && j.getExpectedDeliveryDate().isBefore(today)) overdue++;
+            if (open && j.getDeliveryOfficer() == null) unassigned++;
+            if (open && j.isDraft()) drafts++;
+        }
+        return new AdminDashboardResponse.DeptSummary(
+                jobs.size(), pending, inProgress, completed, rejected, overdue, unassigned, drafts);
+    }
+
+    private static AdminDashboardResponse.DeptSummary procurementSummary(List<ProcurementJob> jobs) {
+        long pending = 0, inProgress = 0, completed = 0, rejected = 0, overdue = 0, unassigned = 0, drafts = 0;
+        LocalDate today = LocalDate.now();
+        for (ProcurementJob j : jobs) {
+            boolean open = j.getStatus() == ProcurementJobStatus.PENDING || j.getStatus() == ProcurementJobStatus.IN_PROGRESS;
+            switch (j.getStatus()) {
+                case PENDING -> pending++;
+                case IN_PROGRESS -> inProgress++;
+                case COMPLETED -> completed++;
+                case REJECTED -> rejected++;
+            }
+            if (open && j.getDueDate() != null && j.getDueDate().isBefore(today)) overdue++;
+            if (open && j.getAssignedTo() == null) unassigned++;
+            if (open && j.isDraft()) drafts++;
+        }
+        return new AdminDashboardResponse.DeptSummary(
+                jobs.size(), pending, inProgress, completed, rejected, overdue, unassigned, drafts);
     }
 
     /**
@@ -193,8 +275,21 @@ public class AdminService {
         if (employeeId == null) return;
         Employee emp = employeeRepo.findById(employeeId)
                 .orElseThrow(() -> new IllegalArgumentException("Employee not found: " + employeeId));
+        Long before = job.getAssignedTo() != null ? job.getAssignedTo().getId() : null;
         job.setAssignedTo(emp);
         if (job.getAcceptedAt() == null) job.setAcceptedAt(LocalDateTime.now());
+        // The job number is set before this runs on create, so the message can name it.
+        messages.jobAssignedIfChanged(before, emp, "IT", job.getJobNo(),
+                job.getClient() != null ? job.getClient().getCustomerName() : "IT job",
+                MessageService.lines(
+                        "Customer", job.getClient() != null ? job.getClient().getCustomerName() : null,
+                        "Contact", job.getContactPerson(),
+                        "Contact no", job.getContactNo(),
+                        "Priority", job.getPriority(),
+                        "Support type", job.getSupportType(),
+                        "Product", job.getProductName(),
+                        "Serial", job.getSerial(),
+                        "Reported issue", job.getReportedIssue()));
     }
 
     private Client resolveCustomer(CreateJobRequest req) {
@@ -251,6 +346,9 @@ public class AdminService {
                 .orElseThrow(() -> new IllegalArgumentException("Employee not found: " + id));
         jobRepo.findByAssignedToIdOrderByCreatedAtDesc(id)
                 .forEach(j -> { j.setAssignedTo(null); jobRepo.save(j); });
+        messages.forgetEmployee(id);
+        procurementJobRepo.findByAssignedToIdOrderByCreatedAtDesc(id)
+                .forEach(j -> { j.setAssignedTo(null); procurementJobRepo.save(j); });
         userRepo.findByEmployeeId(id).ifPresent(userRepo::delete);
         try {
             employeeRepo.delete(emp);
@@ -374,7 +472,8 @@ public class AdminService {
         return itemRepo.save(item);
     }
 
-    public void deleteItem(Long id) { itemRepo.deleteById(id); }
+    /** Same rules as the inventory module: Inactive items delete with their stock records. */
+    public void deleteItem(Long id) { inventoryService.deleteItem(id); }
 
     /** "HIGH"/"MEDIUM"/"LOW" from the form, defaulting to MEDIUM. */
     private static Priority parsePriority(String v) {
